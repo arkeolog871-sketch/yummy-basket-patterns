@@ -207,7 +207,18 @@ export function OnboardingPermissions({
         İzin vermeseniz de devam edebilir, dilediğiniz zaman ayarlardan açabilirsiniz.
       </p>
 
-      <Button type="button" className="w-full rounded-full" size="lg" onClick={onContinue}>
+      <Button
+        type="button"
+        className="w-full rounded-full"
+        size="lg"
+        onClick={() => {
+          // Kart hiç dokunulmadan geçildiyse (ne izin verildi ne reddedildi)
+          // "reddedildi" olarak işaretlenir: aksi halde anasayfaya varır
+          // varmaz kayan kart aynı isteği saniyeler içinde tekrar sorardı.
+          if (notifStatus === "idle" && user) writePushPromptState(user.id, "declined");
+          onContinue();
+        }}
+      >
         Devam et
       </Button>
     </div>
