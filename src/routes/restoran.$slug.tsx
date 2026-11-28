@@ -263,7 +263,7 @@ function RestaurantDetail() {
 
         {isOnsiteOnly ? (
           <div className="mt-4 rounded-3xl border border-border bg-warm px-4 py-3 text-sm text-warm-foreground">
-            Bu işletme sipariş almıyor, yalnızca yerinde hizmet veriyor. Sepete ürün ekleyemezsiniz.
+            Yerinde hizmet
           </div>
         ) : withinHours ? null : (
           <div className="mt-4 rounded-3xl border border-border bg-warm px-4 py-3 text-sm text-warm-foreground">
@@ -438,9 +438,7 @@ function RestaurantDetail() {
           <aside className="h-fit min-w-0 rounded-3xl border border-border/70 bg-card p-5 shadow-card lg:sticky lg:top-24">
             <h2 className="text-lg">Sepetim</h2>
             {isOnsiteOnly ? (
-              <p className="mt-3 text-sm text-muted-foreground">
-                Bu işletme sipariş almıyor, yalnızca yerinde hizmet veriyor.
-              </p>
+              <p className="mt-3 text-sm text-muted-foreground">Yerinde hizmet</p>
             ) : cart.lines.length === 0 || cart.restaurant?.id !== restaurant.id ? (
               <p className="mt-3 text-sm text-muted-foreground">
                 Sepetiniz bu restoran için henüz boş. Menüden ürün ekleyin.

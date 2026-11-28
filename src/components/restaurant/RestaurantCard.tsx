@@ -180,7 +180,7 @@ export function RestaurantCard({
           className={`flex flex-wrap items-center gap-y-1 text-xs text-muted-foreground ${compact ? "gap-x-2 [overflow-wrap:anywhere]" : "gap-x-4"}`}
         >
           {isOnsiteOnly ? (
-            <span>Sipariş alınmıyor, yalnızca yerinde hizmet veriliyor</span>
+            <span>Yerinde hizmet</span>
           ) : (
             <>
               <span className="flex items-center gap-1">
