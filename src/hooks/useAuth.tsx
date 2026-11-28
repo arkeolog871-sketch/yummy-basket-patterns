@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { writeSessionHintCookie } from "@/lib/session-hint-cookie";
 
 type AuthContextValue = {
   session: Session | null;
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
         setSession(nextSession);
         setLoading(false);
+        writeSessionHintCookie(Boolean(nextSession));
       });
 
       void supabase.auth
@@ -26,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .then(({ data: current }) => {
           setSession(current.session);
           setLoading(false);
+          writeSessionHintCookie(Boolean(current.session));
         })
         .catch(() => setLoading(false));
 

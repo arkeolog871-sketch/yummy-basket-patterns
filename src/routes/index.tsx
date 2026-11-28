@@ -17,6 +17,7 @@ import { seedFromHex, themeBackgroundHex } from "@/lib/theme-palette";
 import { fetchPublicBanners } from "@/lib/advertisements";
 import { HeroBannerSlider, legacySlidesToBanners } from "@/components/home/HeroBannerSlider";
 import { BusinessApplyCta } from "@/components/home/BusinessApplyCta";
+import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { useAppCategories } from "@/hooks/useTaxonomy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,12 @@ export const Route = createFileRoute("/")({
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
+    // Anasayfa artık kayıt duvarının arkasında (HomeAuthGate): oturum ipucu
+    // yoksa (anonim ziyaretçi/crawler) tüm işletme listesini sunucu
+    // yanıtına gömmeden geç — yalnızca kayıt tamamlandıktan sonra, istemci
+    // tarafında yüklenir. Gerçek oturumlu bir tarayıcıda bu hiç devreye
+    // girmez (bkz. session-hint-cookie.ts).
+    if (skipEagerServerFetch()) return { businesses: undefined, loadedAt: 0 };
     try {
       // Sonuç DÖNDÜRÜLÜR: yükleyici verisi sunucudan istemciye taşınır, sorgu
       // önbelleği taşınmaz. Döndürülmezse istemci hidrasyonda listeyi

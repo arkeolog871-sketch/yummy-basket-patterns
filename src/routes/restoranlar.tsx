@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, Suspense, lazy } from "react";
 import { Search } from "lucide-react";
 import { restaurantsQuery, categoriesQuery, type RestoranSearch } from "@/lib/catalog.queries";
+import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,9 @@ export const Route = createFileRoute("/restoranlar")({
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
+    // bkz. index.tsx: anasayfayla aynı gerekçe, oturum ipucu yoksa listeyi
+    // sunucu yanıtına gömmeden geç.
+    if (skipEagerServerFetch()) return;
     try {
       await Promise.all([
         context.queryClient.ensureQueryData(restaurantsQuery(deps)),
