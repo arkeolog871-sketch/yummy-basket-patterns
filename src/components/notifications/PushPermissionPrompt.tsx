@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { BellRing, PlusSquare, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,9 +57,12 @@ export function PushPermissionPrompt() {
   const [isBusiness, setIsBusiness] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Kayıt kapısının kendi "İzinler" adımı (OnboardingPermissions) /auth
+  // sayfasında aynı izni zaten soruyor — ikisi aynı anda görünmesin.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
-    if (!user) {
+    if (!user || pathname === "/auth") {
       setOpen(false);
       return;
     }
@@ -104,7 +108,7 @@ export function PushPermissionPrompt() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [user, checkStatus, web.status]);
+  }, [user, checkStatus, web.status, pathname]);
 
   if (!open || !user) return null;
 

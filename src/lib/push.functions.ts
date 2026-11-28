@@ -107,6 +107,24 @@ export const saveFcmToken = createServerFn({ method: "POST" })
         if (cleanupError) console.error("[push] eski cihaz jetonu silinemedi");
       }
 
+      // YAŞANDI: aynı test cihazında art arda farklı hesaplarla giriş
+      // yapılınca (ör. Apple test hesapları) Firebase bazen AYNI jetonu
+      // tekrar veriyor. `token` tekil olduğu için upsert bu durumda var olan
+      // satırı GÜNCELLEMEYE çalışıyor; o satır başka bir kullanıcıya aitse
+      // RLS (yalnızca kendi satırını güncelleyebilir) isteği sessizce
+      // reddediyor ve kullanıcı "Kayıt şu anda yapılamadı" görüyordu — aynı
+      // jetonun eski sahibi önceden temizlenmezse `push_subscriptions`'ta da
+      // yaşanan sınıf hata. Eski sahip service-role ile silinir, upsert
+      // ardından güvenle kendi satırını açar/günceller.
+      const { supabaseAdmin: adminForToken } =
+        await import("@/integrations/supabase/client.server");
+      const { error: tokenCleanupError } = await adminForToken
+        .from("fcm_tokens")
+        .delete()
+        .eq("token", data.token)
+        .neq("user_id", context.userId);
+      if (tokenCleanupError) console.error("[push] aynı jetonun eski sahibi temizlenemedi");
+
       const { error } = await context.supabase.from("fcm_tokens").upsert(
         {
           user_id: context.userId,
