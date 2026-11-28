@@ -47,6 +47,11 @@ import {
   readPostLoginIntent,
   resolvePostLoginTarget,
 } from "@/lib/post-login-intent";
+import { OnboardingPermissions } from "@/components/auth/OnboardingPermissions";
+import {
+  hasSeenOnboardingPermissions,
+  markOnboardingPermissionsSeen,
+} from "@/lib/onboarding-permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -122,7 +127,9 @@ function AuthPage() {
     toast.error(userMessage);
   }
   const [portal, setPortal] = useState<"customer" | "vendor">("customer");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  // Bu sayfa artık yalnızca bir seçenek değil, kayıt olmamış herkesin ilk
+  // karşılaştığı kapı (bkz. HomeAuthGate): varsayılan sekme "Kayıt ol".
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [method, setMethod] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -161,6 +168,11 @@ function AuthPage() {
   // doğrulandıktan sonra burada tamamlanması istenir.
   const [needsFullName, setNeedsFullName] = useState(false);
   const [fullNameInput, setFullNameInput] = useState("");
+  // Kayıt kapısının son adımı: anasayfaya geçmeden önce bildirim/konum izni
+  // bir kez istenir (bkz. OnboardingPermissions). "Devam et" ile kapanınca
+  // localStorage'a yazılır, bir daha hiç çıkmaz.
+  const [needsPermissions, setNeedsPermissions] = useState(false);
+  const [permissionsAcknowledged, setPermissionsAcknowledged] = useState(false);
   const isCustomerAccount = !access.isVendor && !access.isFounder && !access.isPageManager;
   const profileQuery = useQuery({
     queryKey: ["my-profile-gate", user?.id ?? "anon"],
@@ -295,6 +307,14 @@ function AuthPage() {
     }
     setNeedsFullName(false);
 
+    // Yalnızca müşteri hesaplarında, hesap başına bir kez: anasayfaya
+    // geçmeden önce bildirim/konum izni açıkça istenir.
+    if (isCustomerAccount && !permissionsAcknowledged && !hasSeenOnboardingPermissions(user.id)) {
+      setNeedsPermissions(true);
+      return;
+    }
+    setNeedsPermissions(false);
+
     // Kullanıcı hangi sayfadan girişe başladıysa oraya geri döner (beyaz liste).
     let target: string | null = null;
     try {
@@ -331,6 +351,7 @@ function AuthPage() {
     isCustomerAccount,
     profileQuery.isLoading,
     profileQuery.data,
+    permissionsAcknowledged,
     redirect,
     navigate,
   ]);
@@ -353,6 +374,12 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function finishPermissions() {
+    if (user) markOnboardingPermissionsSeen(user.id);
+    setPermissionsAcknowledged(true);
+    setNeedsPermissions(false);
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -544,8 +571,42 @@ function AuthPage() {
     );
   }
 
+  if (needsPermissions) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-16">
+        <OnboardingPermissions isBusiness={access.isVendor} onContinue={finishPermissions} />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-md px-4 py-16">
+      {mode === "signup" && !vendorPortal ? (
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img
+            src="/logo-mark-transparent.png"
+            alt=""
+            className="size-14 object-contain"
+            width={56}
+            height={56}
+          />
+          <p className="mt-2 text-sm text-muted-foreground">
+            Silvan'ın yerel pazarı. Devam etmek için hesabınızı oluşturun.
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              Yerel işletmeler
+            </span>
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              Hızlı teslimat
+            </span>
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              Güvenli hesap
+            </span>
+          </div>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm">
         {(
           [

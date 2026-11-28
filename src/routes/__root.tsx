@@ -25,6 +25,7 @@ import { AppRealtimeBridge } from "@/hooks/useAppRealtime";
 import { FcmTokenBridge } from "@/hooks/useFcmTokenBridge";
 import { PushPermissionPrompt } from "@/components/notifications/PushPermissionPrompt";
 import { GoogleOAuthRelayBridge } from "@/components/auth/GoogleOAuthRelayBridge";
+import { HomeAuthGate } from "@/components/auth/HomeAuthGate";
 import { LegalConsentGate } from "@/components/legal/LegalConsentGate";
 import { ErrorCollector } from "@/components/system/ErrorCollector";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
@@ -225,7 +226,9 @@ function AppChrome() {
             taşırıyordu. min-w-0 ile ana içerik viewport'a küçülür, yatay kaydırma
             oluşmaz. */}
         <main className="w-full min-w-0 flex-1">
-          <Outlet />
+          <HomeAuthGate>
+            <Outlet />
+          </HomeAuthGate>
         </main>
         {framed ? null : <Footer />}
       </div>

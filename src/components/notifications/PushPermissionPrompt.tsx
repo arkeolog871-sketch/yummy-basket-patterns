@@ -14,46 +14,12 @@ import {
 import { isNativeApp } from "@/lib/native-notify";
 import { detectIosInstallKind } from "@/lib/iphone-install";
 import { reportAppError } from "@/lib/errors.functions";
-
-type StoredStatus = "registered" | "declined" | "home-screen-hint-shown";
-type StoredState = { status: StoredStatus; at: number };
-
-const STATE_KEY = (userId: string) => `silvan.push-prompt.v2.${userId}`;
-/**
- * "Reddedildi"/"ana ekrana ekle ipucu gösterildi" durumları SONSUZA KADAR
- * sessiz kalmaz: kullanıcı fikrini Ayarlar'dan değiştirmiş ya da siteyi artık
- * ana ekrana eklemiş olabilir, bunu asla öğrenemeyiz. Bu süre sonunda bir kez
- * daha sorulur. "registered" bu kurala tabi değil — kalıcı.
- */
-const RETRY_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
-
-function readState(userId: string): StoredState | null {
-  try {
-    const raw = window.localStorage.getItem(STATE_KEY(userId));
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      "status" in parsed &&
-      "at" in parsed &&
-      typeof (parsed as StoredState).at === "number"
-    ) {
-      return parsed as StoredState;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function writeState(userId: string, status: StoredStatus) {
-  try {
-    window.localStorage.setItem(STATE_KEY(userId), JSON.stringify({ status, at: Date.now() }));
-  } catch {
-    /* yok say */
-  }
-}
+import {
+  PUSH_PROMPT_RETRY_COOLDOWN_MS as RETRY_COOLDOWN_MS,
+  readPushPromptState as readState,
+  writePushPromptState as writeState,
+  type StoredPushStatus as StoredStatus,
+} from "@/lib/push-prompt-storage";
 
 /**
  * Hesabında hiç kayıtlı bildirim cihazı olmayan HER girişli kullanıcıya
