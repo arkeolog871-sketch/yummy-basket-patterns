@@ -365,6 +365,14 @@ function AuthPage() {
       toast.error("Ad soyad girin.");
       return;
     }
+    // Sunucu (checkFullName) tek kelimeyi reddediyor; burada erken
+    // yakalamak bir ağ turu beklemeden net bir mesaj gösterir. YAŞANDI:
+    // yalnızca "İsmail" yazılıp gönderildi, sunucu reddetti ama ekranda
+    // tam olarak neden reddedildiği belirsizdi.
+    if (!trimmed.includes(" ")) {
+      toast.error('Ad ve soyadınızı birlikte yazın (ör. "Ahmet Yılmaz").');
+      return;
+    }
     setBusy(true);
     try {
       await saveFullName({ data: { full_name: trimmed } });
@@ -710,6 +718,7 @@ function AuthPage() {
               <Input
                 id="complete-full-name"
                 autoComplete="name"
+                placeholder="Ad Soyad (ör. Ahmet Yılmaz)"
                 value={fullNameInput}
                 onChange={(event) => setFullNameInput(event.target.value)}
                 required
