@@ -11,7 +11,26 @@
  */
 export const POST_LOGIN_INTENT_KEY = "silvan.post-login-intent.v1";
 
-const ALLOWED_PATHS = ["/isletme-basvuru", "/odeme"] as const;
+const ALLOWED_PATHS = [
+  "/isletme-basvuru",
+  "/odeme",
+  "/",
+  "/restoranlar",
+  "/sepet",
+  "/adreslerim",
+  "/siparislerim",
+  "/hesabim",
+  "/bildirimler",
+] as const;
+
+// Anasayfa kayıt duvarı (HomeAuthGate) /restoran/<slug> ve /siparis/<id> gibi
+// dinamik yollara da yönlendirebiliyor; bunları tek tek ALLOWED_PATHS'e
+// eklemek mümkün değil, bu yüzden şekil bazlı (yalnızca kendi rotalarımızın
+// biçimi) bir ek liste var — yine de dış adrese izin vermez.
+const ALLOWED_PATH_PATTERNS = [
+  /^\/restoran\/[a-zA-Z0-9-]{1,80}$/,
+  /^\/siparis\/[a-zA-Z0-9-]{1,80}$/,
+];
 
 /** Beyaz listedeki bir yol ise normalize edilmiş hâlini, değilse null döner. */
 export function sanitizePostLoginPath(value: string | null | undefined): string | null {
@@ -20,8 +39,9 @@ export function sanitizePostLoginPath(value: string | null | undefined): string 
   // Protokol veya protokole benzer başlangıçlar (`//example.com`) dış adrestir.
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
   const path = trimmed.split(/[?#]/)[0] ?? "";
-  const match = ALLOWED_PATHS.find((allowed) => path === allowed);
-  return match ?? null;
+  if (ALLOWED_PATHS.includes(path as (typeof ALLOWED_PATHS)[number])) return path;
+  if (ALLOWED_PATH_PATTERNS.some((pattern) => pattern.test(path))) return path;
+  return null;
 }
 
 export function rememberPostLoginIntent(path: string): void {

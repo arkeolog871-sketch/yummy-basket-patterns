@@ -6,6 +6,10 @@ const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "
 
 const prompt = read("src/components/notifications/PushPermissionPrompt.tsx");
 const iosPush = read("src/lib/ios-native-push.ts");
+// Kalıcı durum (RETRY_COOLDOWN_MS, StoredStatus, oku/yaz) artık paylaşılan
+// bir modülde: kayıt kapısındaki tek seferlik İzinler adımı da aynı anahtarı
+// kullanıyor (bkz. onboarding-permissions.test.ts).
+const pushStorage = read("src/lib/push-prompt-storage.ts");
 
 /**
  * YAŞANDI: "izin verdim ama sürekli soruyor" şikâyeti iki ayrı sebepten
@@ -43,12 +47,12 @@ describe("bildirim izni: iOS güvenilirlik düzeltmesi", () => {
     const body = prompt.slice(start, prompt.indexOf("const allow = async"));
     expect(body).toContain("reportError");
     expect(body).toContain('finish("declined")');
-    expect(prompt).toContain("RETRY_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000");
+    expect(pushStorage).toContain("PUSH_PROMPT_RETRY_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000");
   });
 
   it("'registered' durumu kalıcı, 'declined'/ipucu durumları zaman damgalı", () => {
-    expect(prompt).toContain(
-      'type StoredStatus = "registered" | "declined" | "home-screen-hint-shown"',
+    expect(pushStorage).toContain(
+      'type StoredPushStatus = "registered" | "declined" | "home-screen-hint-shown"',
     );
     expect(prompt).toContain('saved?.status === "registered") return');
     expect(prompt).toContain("Date.now() - saved.at < RETRY_COOLDOWN_MS");
