@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "YP8PRJ4Q6M.online.uygulamamcebimde.app",
+        "appIDs": ["YP8PRJ4Q6M.online.uygulamamcebimde.app"],
+        "paths": ["/restoran/*"],
+        "components": [
+          {
+            "/": "/restoran/*",
+            "comment": "Paylasilan isletme sayfalari uygulamada acilir; giris (/auth) ve diger yollar tarayicida kalir."
+          }
+        ]
+      }
+    ]
+  }
+}

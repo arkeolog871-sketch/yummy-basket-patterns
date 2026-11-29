@@ -13,6 +13,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+
+        // Uygulama kapalıyken paylaşılan bir işletme bağlantısıyla açıldıysa
+        // (Universal Link) bağlantı burada gelir. Köprü önce ana sayfayı
+        // yüklemeye başlıyor; bir sonraki turda işletme sayfası yüklenir ve
+        // o yüklemenin yerini alır.
+        if let url = connectionOptions.userActivities.compactMap({ Self.sharedPageURL(from: $0) }).first {
+            DispatchQueue.main.async { [weak self] in self?.openInWebView(url) }
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -25,6 +33,37 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        // Uygulama arka plandayken gelen paylaşılan işletme bağlantısı.
+        if let url = Self.sharedPageURL(from: userActivity) {
+            openInWebView(url)
+            return
+        }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+
+    /**
+     Paylaşılan işletme sayfası bağlantısı (Universal Link) mı?
+
+     Sitedeki apple-app-site-association yalnızca /restoran/* yollarını
+     uygulamaya veriyor; burada da aynı sınır uygulanır. Uygulama sitenin
+     kendisini (server.url) yüklediği için bağlantı aynı web görünümünde
+     açılır: kullanıcı doğrudan paylaşılan işletmenin sayfasına gelir.
+     */
+    static func sharedPageURL(from activity: NSUserActivity) -> URL? {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb,
+              let url = activity.webpageURL,
+              url.scheme == "https",
+              url.host == "uygulamamcebimde.online",
+              url.path.hasPrefix("/restoran/") else {
+            return nil
+        }
+        return url
+    }
+
+    private func openInWebView(_ url: URL) {
+        guard let bridge = window?.rootViewController as? CAPBridgeViewController else { return }
+        bridge.loadViewIfNeeded()
+        guard let webView = bridge.webView else { return }
+        webView.load(URLRequest(url: url))
     }
 }
