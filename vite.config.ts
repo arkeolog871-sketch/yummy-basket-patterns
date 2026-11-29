@@ -96,6 +96,30 @@ function apkLinkRevPlugin(): Plugin {
   };
 }
 
+/**
+ * Paylaşım kartı (src/lib/share-card) üç WebAssembly modülü kullanıyor ve
+ * bunları "?module" son ekiyle içe aktarıyor. Cloudflare Workers çalışma
+ * anında bayttan WebAssembly derlemeye izin vermez; modül olarak gelmeleri
+ * gerekir. Bu dönüşümü Nitro'nun son paketleme adımı (unwasm) yapıyor, ama
+ * önce derlenen SSR ortamı bu içe aktarmayı tanımıyor ("Could not load …
+ * .wasm?module"). SSR ortamında dış bağımlılık olarak bırakılır, Nitro
+ * paketlerken .wasm dosyasını ayrı modül olarak çıkarır.
+ */
+function wasmModuleExternalPlugin(): Plugin {
+  return {
+    name: "wasm-module-external",
+    enforce: "pre",
+    applyToEnvironment: (env) => env.name !== "nitro" && env.config.consumer === "server",
+    async resolveId(source, importer) {
+      if (!source.endsWith(".wasm?module")) return null;
+      const bare = source.slice(0, -"?module".length);
+      const resolved = await this.resolve(bare, importer, { skipSelf: true });
+      if (!resolved) return null;
+      return { id: `${resolved.id}?module`, external: true };
+    },
+  };
+}
+
 function apkVersionName(): string {
   const gradle = path.resolve(import.meta.dirname, "android-wrapper/app/build.gradle.kts");
   if (!existsSync(gradle)) return "";
@@ -124,7 +148,12 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [iphoneProfileHeadersPlugin(), apkLinkRevPlugin(), assetlinksHeadersPlugin()],
+    plugins: [
+      iphoneProfileHeadersPlugin(),
+      apkLinkRevPlugin(),
+      assetlinksHeadersPlugin(),
+      wasmModuleExternalPlugin(),
+    ],
     resolve: {
       alias: {
         "entities/lib/decode.js": path.resolve(
