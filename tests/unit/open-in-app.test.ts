@@ -18,11 +18,15 @@ const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "
  * Google Play'e ya da App Store'daki Silvan Cebimde'ye gitsin.
  */
 describe("paylaşılan bağlantıdan uygulamaya", () => {
-  it("yalnızca paylaşım bağlantısı (?v=) tetikler, siteyi normal gezen etkilenmez", () => {
-    expect(sharedBusinessPath("/restoran/kahve-diyari", "?v=mx1i5kkk")).toBe(
-      "/restoran/kahve-diyari",
-    );
-    expect(sharedBusinessPath("/restoran/kahve-diyari", "")).toBeNull();
+  it("paylaşım bağlantısı ve dışarıdan gelen eski bağlantı tetikler, site içi gezinti tetiklemez", () => {
+    const origin = "https://uygulamamcebimde.online";
+    const path = "/restoran/kahve-diyari";
+    expect(sharedBusinessPath(path, "?v=mx1i5kkk", `${origin}/`, origin)).toBe(path);
+    // Özellikten önce paylaşılan (etiketsiz) bağlantı, WhatsApp'tan: referrer boş.
+    expect(sharedBusinessPath(path, "", "", origin)).toBe(path);
+    expect(sharedBusinessPath(path, "", "https://l.instagram.com/", origin)).toBe(path);
+    // Sitenin içinden gelen: yönlendirilmez.
+    expect(sharedBusinessPath(path, "", `${origin}/restoranlar`, origin)).toBeNull();
     expect(sharedBusinessPath("/", "?v=1")).toBeNull();
     expect(sharedBusinessPath("/restoran/../kurucu", "?v=1")).toBeNull();
   });
@@ -77,5 +81,39 @@ describe("paylaşılan bağlantıdan uygulamaya", () => {
     expect(prompt).toContain("if (initial.current === undefined) initial.current = readTarget();");
     expect(read("src/routes/__root.tsx")).toContain("<OpenInAppPrompt />");
     expect(read("src/lib/post-login-intent.ts")).toContain("restoran");
+  });
+});
+
+/**
+ * iOS (1.3): uygulama yüklüyse paylaşılan işletme bağlantısı doğrudan
+ * uygulamada, o işletmenin sayfasında açılsın (Universal Links).
+ */
+describe("iOS Universal Links", () => {
+  it("sitedeki apple-app-site-association yalnızca işletme sayfalarını uygulamaya veriyor", () => {
+    const aasa = JSON.parse(read("public/.well-known/apple-app-site-association")) as {
+      applinks: { details: { appIDs: string[]; components: { "/": string }[] }[] };
+    };
+    const detail = aasa.applinks.details[0]!;
+    expect(detail.appIDs).toEqual(["YP8PRJ4Q6M.online.uygulamamcebimde.app"]);
+    expect(detail.components.map((c) => c["/"])).toEqual(["/restoran/*"]);
+    // Giriş/OAuth dönüşü (/auth) tarayıcıda kalmalı.
+    expect(JSON.stringify(aasa)).not.toContain('"/auth');
+    expect(read("public/_headers")).toMatch(
+      /\/\.well-known\/apple-app-site-association\n\s+Content-Type: application\/json/,
+    );
+  });
+
+  it("uygulama ilişkili alan adını bildiriyor ve gelen bağlantıyı web görünümünde açıyor", () => {
+    expect(read("ios/App/App/App.entitlements")).toContain(
+      "<string>applinks:uygulamamcebimde.online</string>",
+    );
+    const scene = read("ios/App/App/SceneDelegate.swift");
+    expect(scene).toContain("connectionOptions.userActivities");
+    expect(scene).toContain("func scene(_ scene: UIScene, continue userActivity: NSUserActivity)");
+    expect(scene).toContain('url.path.hasPrefix("/restoran/")');
+    expect(scene).toContain("webView.load(URLRequest(url: url))");
+    // YAŞANDI: Swift blok yorumları iç içe geçer; açıklamadaki "/restoran/*"
+    // yeni bir yorum açıp derlemeyi bozdu ("Unterminated '/*' comment").
+    expect(scene).not.toContain("/*");
   });
 });

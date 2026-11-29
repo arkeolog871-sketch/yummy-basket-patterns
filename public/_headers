@@ -13,6 +13,11 @@
   Cache-Control: public, max-age=300
   X-Content-Type-Options: nosniff
 
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
+
 /silvan-cebimde.apk
   Content-Disposition: attachment; filename="silvan-cebimde.apk"
   Content-Type: application/vnd.android.package-archive
