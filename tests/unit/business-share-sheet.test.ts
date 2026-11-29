@@ -56,6 +56,15 @@ describe("işletme paylaşımı: adresler ve önizleme metni", () => {
     );
   });
 
+  it("veritabanındaki göreli görsel yolu tam adrese çevriliyor (WhatsApp/Facebook göreli adresi yok sayar)", () => {
+    expect(
+      businessShareImage({
+        cover_image_url: "/api/public/media/business-images/a/b.png",
+        logo_url: null,
+      }),
+    ).toBe("https://uygulamamcebimde.online/api/public/media/business-images/a/b.png");
+  });
+
   it("platform adresleri doğru kodlanıyor", () => {
     const payload = businessSharePayload(business);
     expect(shareTargetUrl("whatsapp", payload)).toMatch(/^https:\/\/wa\.me\/\?text=/);
