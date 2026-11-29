@@ -26,6 +26,7 @@ import { FcmTokenBridge } from "@/hooks/useFcmTokenBridge";
 import { PushPermissionPrompt } from "@/components/notifications/PushPermissionPrompt";
 import { GoogleOAuthRelayBridge } from "@/components/auth/GoogleOAuthRelayBridge";
 import { HomeAuthGate } from "@/components/auth/HomeAuthGate";
+import { OpenInAppPrompt } from "@/components/app/OpenInAppPrompt";
 import { LegalConsentGate } from "@/components/legal/LegalConsentGate";
 import { ErrorCollector } from "@/components/system/ErrorCollector";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
@@ -290,6 +291,7 @@ function RootComponent() {
                 <AppRealtimeBridge />
                 <FcmTokenBridge />
                 <PushPermissionPrompt />
+                <OpenInAppPrompt />
                 <GoogleOAuthRelayBridge />
                 <LegalConsentGate />
                 <ErrorCollector />
