@@ -61,6 +61,10 @@ import { CategoryPanel } from "@/components/founder/CategoryPanel";
 import { ServiceAreaPanel } from "@/components/founder/ServiceAreaPanel";
 import { ApplicationsPanel } from "@/components/founder/ApplicationsPanel";
 import { PageManagerPanel } from "@/components/founder/PageManagerPanel";
+import {
+  BusinessDeleteDialog,
+  type BusinessDeleteTarget,
+} from "@/components/founder/BusinessDeleteDialog";
 import { useAppCategories, useBusinessCategoryCatalog } from "@/hooks/useTaxonomy";
 import { resolveCatalogSector } from "@/lib/business-category-catalog";
 import { CategorySearchField } from "@/components/business/CategorySearchField";
@@ -924,14 +928,17 @@ function BusinessPanel({
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
   });
 
+  const [deleteTarget, setDeleteTarget] = useState<BusinessDeleteTarget | null>(null);
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => remove({ data: { id } }),
+    mutationFn: (input: { id: string; mode: "hide" | "permanent"; confirmName?: string }) =>
+      remove({ data: input }),
     onSuccess: (result: { softHidden?: boolean }) => {
       toast.success(
         result?.softHidden
-          ? "Bu işletmenin sipariş geçmişi olduğu için tamamen silinemedi; bunun yerine yayından kaldırıldı (müşteriler artık göremez)."
-          : "İşletme silindi",
+          ? "İşletme yayından kaldırıldı. Müşteriler artık göremez; düzenle ekranından geri açabilirsiniz."
+          : "İşletme kalıcı olarak silindi",
       );
+      setDeleteTarget(null);
       onDone();
     },
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
@@ -939,6 +946,15 @@ function BusinessPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <BusinessDeleteDialog
+        target={deleteTarget}
+        pending={deleteMutation.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onHide={(id) => deleteMutation.mutate({ id, mode: "hide" })}
+        onDeletePermanently={(id, confirmName) =>
+          deleteMutation.mutate({ id, mode: "permanent", confirmName })
+        }
+      />
       <form
         className="space-y-3 rounded-3xl border border-border bg-card p-6"
         onSubmit={(event) => {
@@ -1439,8 +1455,16 @@ function BusinessPanel({
                             size="icon"
                             variant="outline"
                             className="rounded-full"
-                            aria-label="Sil"
-                            onClick={() => deleteMutation.mutate(business.id)}
+                            aria-label={
+                              business.is_active ? "Yayından kaldır" : "Kalıcı olarak sil"
+                            }
+                            onClick={() =>
+                              setDeleteTarget({
+                                id: business.id,
+                                name: business.name,
+                                is_active: business.is_active,
+                              })
+                            }
                           >
                             <Trash2 className="size-4" />
                           </Button>
