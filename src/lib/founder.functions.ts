@@ -1385,9 +1385,28 @@ export const reviewDeletionRequest = createServerFn({ method: "POST" })
           return { ok: true, deleted: false };
         }
 
-        // Onay: talebi önce 'approved' işaretle (audit/görünürlük için), sonra
-        // hesabı gerçekten sil. auth.users silinince bu talep satırı da
-        // ON DELETE CASCADE ile birlikte kalkar — bu beklenen davranış.
+        // Onay: ÖNCE hesap gerçekten silinir, talep yalnızca BAŞARILI silme
+        // sonrasında 'approved' işaretlenir.
+        //
+        // YAŞANDI: sıra eskiden tersti — talep önce 'approved'/completed_at
+        // ile işaretleniyor, SONRA silme deneniyordu. Silme bir FK kusuru
+        // yüzünden başarısız olunca (bkz. 20261128230000_fix_user_deletion_fk_blockers
+        // migration'ı) talep kalıcı olarak "onaylanmış" görünüyor ama hesap
+        // hâlâ duruyordu; yalnızca 'pending' talepler işleme alınabildiği
+        // için tekrar denemenin hiçbir yolu kalmıyordu — kurucu "müdahale
+        // edemiyorum" durumunda kalıyordu. Artık silme başarısız olursa talep
+        // 'pending' kalır, "Onayla" güvenle tekrar denenebilir.
+        const { anonymizeUserOrders } = await import("./founder.server");
+        await anonymizeUserOrders(request.user_id);
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(request.user_id);
+        if (deleteError) throw new Error(deleteError.message);
+
+        // Hesap silindi; auth.users ON DELETE CASCADE ile bu talep satırını
+        // da genelde kaldırır. Yine de kısa bir an için satır kalabileceğinden
+        // işaretlemeyi dener — bulunamazsa (zaten kaskadla silinmişse) ya da
+        // bu adım başarısız olursa, asıl kritik işlem (hesabın silinmesi)
+        // zaten tamamlandığı için hata fırlatılmaz.
         const { error: markError } = await context.supabase
           .from("account_deletion_requests")
           .update({
@@ -1403,13 +1422,11 @@ export const reviewDeletionRequest = createServerFn({ method: "POST" })
           })
           .eq("id", request.id)
           .eq("status", "pending");
-        if (markError) throw new Error(markError.message);
-
-        const { anonymizeUserOrders } = await import("./founder.server");
-        await anonymizeUserOrders(request.user_id);
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(request.user_id);
-        if (deleteError) throw new Error(deleteError.message);
+        if (markError) {
+          console.error("[account-deletion] onay notu yazılamadı (hesap zaten silindi)", {
+            message: markError.message,
+          });
+        }
         return { ok: true, deleted: true };
       },
     );
