@@ -106,3 +106,18 @@ export function checkFullName(rawName: string): NameCheckResult {
 
   return { ok: true };
 }
+
+/**
+ * Kayıt kapısının "ad soyad tamamlandı mı" kontrolü için: yalnızca boş
+ * olup olmadığına değil, `checkFullName` ile AYNI kurala (ad VE soyad
+ * birlikte) bakar.
+ *
+ * YAŞANDI: bu kural eklenmeden önce oluşturulmuş bazı hesaplarda
+ * `profiles.full_name` tek kelimeydi (ör. "İsmail"). Kapı yalnızca
+ * "boş mu" diye baktığı için bu hesaplar "tamamlanmış" sayılıp anasayfaya
+ * geçebiliyordu — oysa gerçek ad soyad hiç girilmemişti.
+ */
+export function hasCompleteFullName(fullName: string | null | undefined): boolean {
+  if (!fullName || !fullName.trim()) return false;
+  return checkFullName(fullName).ok;
+}
