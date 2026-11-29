@@ -1,0 +1,81 @@
+import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
+
+export type ShareableBusiness = {
+  name: string;
+  slug: string;
+  tagline?: string | null;
+  category?: string | null;
+  contact_phone?: string | null;
+  cover_image_url?: string | null;
+  logo_url?: string | null;
+};
+
+export type SharePayload = { title: string; text: string; url: string };
+
+export type ShareTarget = "whatsapp" | "telegram" | "facebook" | "x" | "sms" | "email";
+
+/** Paylaşılan bağlantı, hangi alan adından bakılırsa bakılsın üretim adresine gider. */
+export function businessShareUrl(slug: string): string {
+  return `${PRODUCTION_OAUTH_ORIGIN}/restoran/${encodeURIComponent(slug)}`;
+}
+
+export function businessSharePayload(business: ShareableBusiness): SharePayload {
+  const url = businessShareUrl(business.slug);
+  const tagline = business.tagline?.trim();
+  const text = tagline ? `${business.name} — ${tagline}` : business.name;
+  return { title: business.name, text, url };
+}
+
+/**
+ * Bağlantı önizlemesinin (WhatsApp, Telegram, Facebook, X) açıklaması:
+ * yalnızca adres değil, işletmenin menüsünden örnekler ve telefonu da görünür.
+ */
+export function businessShareDescription(
+  business: Pick<ShareableBusiness, "name" | "tagline" | "category" | "contact_phone">,
+  items: ReadonlyArray<{ name: string }> = [],
+): string {
+  const parts: string[] = [];
+  const tagline = business.tagline?.trim();
+  parts.push(tagline || business.category?.trim() || `${business.name} Uygulamam cebimde'de`);
+  const menu = items
+    .map((item) => item.name.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  if (menu.length > 0) {
+    const more = items.length > menu.length ? ` ve ${items.length - menu.length} ürün daha` : "";
+    parts.push(`Menü: ${menu.join(", ")}${more}`);
+  }
+  const phone = business.contact_phone?.trim();
+  if (phone) parts.push(`Tel: ${phone}`);
+  return parts.join(" · ").slice(0, 300);
+}
+
+/** Önizleme görseli: kapak, yoksa logo, o da yoksa uygulama simgesi. */
+export function businessShareImage(
+  business: Pick<ShareableBusiness, "cover_image_url" | "logo_url">,
+): string {
+  return (
+    business.cover_image_url?.trim() ||
+    business.logo_url?.trim() ||
+    `${PRODUCTION_OAUTH_ORIGIN}/app-icon-512.png`
+  );
+}
+
+export function shareTargetUrl(target: ShareTarget, payload: SharePayload): string {
+  const enc = encodeURIComponent;
+  const full = `${payload.text}\n${payload.url}`;
+  switch (target) {
+    case "whatsapp":
+      return `https://wa.me/?text=${enc(full)}`;
+    case "telegram":
+      return `https://t.me/share/url?url=${enc(payload.url)}&text=${enc(payload.text)}`;
+    case "facebook":
+      return `https://www.facebook.com/sharer/sharer.php?u=${enc(payload.url)}`;
+    case "x":
+      return `https://x.com/intent/post?text=${enc(payload.text)}&url=${enc(payload.url)}`;
+    case "sms":
+      return `sms:?&body=${enc(full)}`;
+    case "email":
+      return `mailto:?subject=${enc(payload.title)}&body=${enc(full)}`;
+  }
+}
