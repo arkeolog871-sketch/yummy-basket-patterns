@@ -20,13 +20,13 @@ import {
   isGoogleOAuthCallbackParams,
   isInAppBrowser,
   isOrphanedAndroidOAuthBrowser,
-  nativeOAuthBridge,
   readGoogleOAuthPkce,
   returnToAndroidApp,
   startGoogleOAuth,
   stripOAuthCallbackFromUrl,
 } from "@/lib/google-oauth";
 import { useNativeGoogleSignIn } from "@/hooks/useNativeGoogleSignIn";
+import { isAndroidNativeShell } from "@/lib/native-shell";
 import {
   hasNativeIosAuth,
   isIosNativeApp,
@@ -140,6 +140,16 @@ function AuthPage() {
   // tarayıcı tabanlı akış güvenilir uygulamaya dönemiyor. Apple'ın kendi App
   // Store incelemesi (Guideline 4.8) dışında bir gereksinim olmadığı için
   // burada hiç göstermiyoruz — iOS/web'de aynen kalıyor.
+  //
+  // YAŞANDI: bu bayrak `nativeOAuthBridge()` (yalnızca Google Credential
+  // Manager köprüsünün — `openOAuth` metodunun — var olup olmadığına bakan,
+  // dar kapsamlı bir kontrol) ile hesaplanıyordu. Köprüde henüz bu metot
+  // olmayan (daha eski) bir Android kurulumunda `nativeOAuthBridge()` null
+  // dönüyor, bayrak yanlışlıkla false kalıyor ve Apple düğmesi — asıl
+  // amacın tam tersine — Android uygulamasında da görünüyordu. Artık genel
+  // "Android sarmalayıcısının içinde miyiz" kontrolü (`isAndroidNativeShell`,
+  // yalnızca `window.SilvanNative`'in var olup olmadığına bakar) kullanılıyor.
+  //
   // Sunucu bu köprüyü göremediği için ilk render'da mutlaka false olmalı.
   // Değeri useState başlatıcısında okumak, uygulama içinde sunucunun bastığı
   // Apple düğmesinin istemcide hiç basılmaması demekti; React bunu hydration
@@ -156,7 +166,7 @@ function AuthPage() {
    */
   const [isIosApp, setIsIosApp] = useState(false);
   useEffect(() => {
-    setIsAndroidNativeApp(Boolean(nativeOAuthBridge()));
+    setIsAndroidNativeApp(isAndroidNativeShell());
     setIsIosApp(isIosNativeApp());
   }, []);
   const [pendingVerification, setPendingVerification] = useState<{
@@ -363,6 +373,14 @@ function AuthPage() {
     const trimmed = fullNameInput.trim();
     if (trimmed.length < 2) {
       toast.error("Ad soyad girin.");
+      return;
+    }
+    // Sunucu (checkFullName) tek kelimeyi reddediyor; burada erken
+    // yakalamak bir ağ turu beklemeden net bir mesaj gösterir. YAŞANDI:
+    // yalnızca "İsmail" yazılıp gönderildi, sunucu reddetti ama ekranda
+    // tam olarak neden reddedildiği belirsizdi.
+    if (!trimmed.includes(" ")) {
+      toast.error('Ad ve soyadınızı birlikte yazın (ör. "Ahmet Yılmaz").');
       return;
     }
     setBusy(true);
@@ -710,6 +728,7 @@ function AuthPage() {
               <Input
                 id="complete-full-name"
                 autoComplete="name"
+                placeholder="Ad Soyad (ör. Ahmet Yılmaz)"
                 value={fullNameInput}
                 onChange={(event) => setFullNameInput(event.target.value)}
                 required
