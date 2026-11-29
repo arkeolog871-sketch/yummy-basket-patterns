@@ -18,11 +18,15 @@ const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "
  * Google Play'e ya da App Store'daki Silvan Cebimde'ye gitsin.
  */
 describe("paylaşılan bağlantıdan uygulamaya", () => {
-  it("yalnızca paylaşım bağlantısı (?v=) tetikler, siteyi normal gezen etkilenmez", () => {
-    expect(sharedBusinessPath("/restoran/kahve-diyari", "?v=mx1i5kkk")).toBe(
-      "/restoran/kahve-diyari",
-    );
-    expect(sharedBusinessPath("/restoran/kahve-diyari", "")).toBeNull();
+  it("paylaşım bağlantısı ve dışarıdan gelen eski bağlantı tetikler, site içi gezinti tetiklemez", () => {
+    const origin = "https://uygulamamcebimde.online";
+    const path = "/restoran/kahve-diyari";
+    expect(sharedBusinessPath(path, "?v=mx1i5kkk", `${origin}/`, origin)).toBe(path);
+    // Özellikten önce paylaşılan (etiketsiz) bağlantı, WhatsApp'tan: referrer boş.
+    expect(sharedBusinessPath(path, "", "", origin)).toBe(path);
+    expect(sharedBusinessPath(path, "", "https://l.instagram.com/", origin)).toBe(path);
+    // Sitenin içinden gelen: yönlendirilmez.
+    expect(sharedBusinessPath(path, "", `${origin}/restoranlar`, origin)).toBeNull();
     expect(sharedBusinessPath("/", "?v=1")).toBeNull();
     expect(sharedBusinessPath("/restoran/../kurucu", "?v=1")).toBeNull();
   });

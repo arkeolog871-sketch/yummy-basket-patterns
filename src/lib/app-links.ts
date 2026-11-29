@@ -16,13 +16,32 @@ export type MobilePlatform = "android" | "ios";
 const BUSINESS_PATH = /^\/restoran\/[a-zA-Z0-9-]{1,80}$/;
 
 /**
- * Yalnızca paylaşım bağlantıları (businessShareLink → `?v=` taşır) için:
- * siteyi normal gezen kişi mağazaya atılmaz.
+ * İşletme sayfasına dışarıdan (paylaşılan bağlantıyla) mı gelindi?
+ *
+ * - `?v=` taşıyan paylaşım bağlantısı (businessShareLink) her zaman sayılır.
+ * - Etiketsiz bağlantı da sayılır, sayfaya sitenin dışından gelindiyse
+ *   (WhatsApp, Instagram, SMS: referrer boş ya da başka alan adı).
+ *   YAŞANDI: özellikten önce paylaşılan WhatsApp durumundaki bağlantıda
+ *   `?v=` yoktu; kişi uygulamaya değil tarayıcıya düştü.
+ * Siteyi kendi içinde gezen kişi (aynı alan adından gelen) mağazaya atılmaz.
  */
-export function sharedBusinessPath(pathname: string, search: string): string | null {
+export function sharedBusinessPath(
+  pathname: string,
+  search: string,
+  referrer = "",
+  origin = "",
+): string | null {
   if (!BUSINESS_PATH.test(pathname)) return null;
-  const params = new URLSearchParams(search);
-  return params.has("v") ? pathname : null;
+  if (new URLSearchParams(search).has("v")) return pathname;
+  let fromOutside = true;
+  if (referrer && origin) {
+    try {
+      fromOutside = new URL(referrer).origin !== origin;
+    } catch {
+      fromOutside = true;
+    }
+  }
+  return fromOutside ? pathname : null;
 }
 
 export function detectMobilePlatform(userAgent: string, maxTouchPoints = 0): MobilePlatform | null {

@@ -14,7 +14,12 @@ type Target = { path: string; platform: MobilePlatform };
 
 function readTarget(): Target | null {
   if (typeof window === "undefined" || isNativeShell()) return null;
-  const path = sharedBusinessPath(window.location.pathname, window.location.search);
+  const path = sharedBusinessPath(
+    window.location.pathname,
+    window.location.search,
+    document.referrer,
+    window.location.origin,
+  );
   if (!path) return null;
   const platform = detectMobilePlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0);
   return platform ? { path, platform } : null;
