@@ -65,6 +65,25 @@ export function businessShareImage(
   return `${PRODUCTION_OAUTH_ORIGIN}${raw.startsWith("/") ? "" : "/"}${raw}`;
 }
 
+/**
+ * Bağlantı önizlemesinin görseli: işletme sayfasının görünümü (kapak, ad,
+ * puan/saat, telefon, menüden ürünler) — 1080×1350 dikey JPEG, sunucuda
+ * çiziliyor (src/routes/api/public/share-card.$slug.ts).
+ *
+ * `v` önbelleği kırar: işletme bilgisi ya da ürün sayısı değişince
+ * platformlar yeni adresi yeni görsel olarak alır.
+ */
+export const SHARE_CARD_SIZE = { width: 1080, height: 1350 } as const;
+
+export function businessShareCardUrl(
+  business: Pick<ShareableBusiness, "slug"> & { updated_at?: string | null },
+  itemCount = 0,
+): string {
+  const updated = business.updated_at ? Date.parse(business.updated_at) : Number.NaN;
+  const version = `${Number.isFinite(updated) ? updated.toString(36) : "0"}-${itemCount}`;
+  return `${PRODUCTION_OAUTH_ORIGIN}/api/public/share-card/${encodeURIComponent(business.slug)}?v=${version}`;
+}
+
 export function shareTargetUrl(target: ShareTarget, payload: SharePayload): string {
   const enc = encodeURIComponent;
   const full = `${payload.text}\n${payload.url}`;

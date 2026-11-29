@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { restaurantDetailQuery } from "@/lib/catalog.queries";
-import { businessShareDescription, businessShareImage, businessShareUrl } from "@/lib/share";
+import {
+  businessShareCardUrl,
+  businessShareDescription,
+  businessShareUrl,
+  SHARE_CARD_SIZE,
+} from "@/lib/share";
 import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
 import { getMyReview, submitReview, deleteMyReview } from "@/lib/reviews.functions";
 import { reportContent } from "@/lib/compliance.functions";
@@ -57,9 +62,11 @@ export const Route = createFileRoute("/restoran/$slug")({
     const business = loaderData.detail.restaurant;
     const title = `${business.name} — SİLVAN CEBİMDE`;
     // Paylaşılan bağlantının önizlemesi (WhatsApp, Telegram, Facebook, X):
-    // yalnızca adres değil — kapak görseli, menüden örnekler ve telefon.
-    const description = businessShareDescription(business, loaderData.detail.items ?? []);
-    const image = businessShareImage(business);
+    // yalnızca adres ya da kapak fotoğrafı değil — sayfanın görünümü
+    // (kapak, ad, puan/saat, telefon, menüden ürünler) dikey bir kart olarak.
+    const items = loaderData.detail.items ?? [];
+    const description = businessShareDescription(business, items);
+    const image = businessShareCardUrl(business, items.length);
     const url = businessShareUrl(business.slug);
     return {
       meta: [
@@ -71,7 +78,10 @@ export const Route = createFileRoute("/restoran/$slug")({
         { property: "og:title", content: business.name },
         { property: "og:description", content: description },
         { property: "og:image", content: image },
-        { property: "og:image:alt", content: `${business.name} kapak görseli` },
+        { property: "og:image:type", content: "image/jpeg" },
+        { property: "og:image:width", content: String(SHARE_CARD_SIZE.width) },
+        { property: "og:image:height", content: String(SHARE_CARD_SIZE.height) },
+        { property: "og:image:alt", content: `${business.name} sayfası: menü ve iletişim` },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: business.name },
         { name: "twitter:description", content: description },

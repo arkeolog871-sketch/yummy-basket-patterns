@@ -46,6 +46,7 @@ import { Route as ApiV1BannersRouteImport } from './routes/api/v1/banners'
 import { Route as ApiPublicBrandSplatRouteImport } from './routes/api/public/brand.$'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media.$'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments.webhook'
+import { Route as ApiPublicShareCardSlugRouteImport } from './routes/api/public/share-card.$slug'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as ApiV1BannersIdTrackRouteImport } from './routes/api/v1/banners.$id.track'
@@ -238,6 +239,11 @@ const ApiPublicPaymentsWebhookRoute =
     path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicShareCardSlugRoute = ApiPublicShareCardSlugRouteImport.update({
+  id: '/api/public/share-card/$slug',
+  path: '/api/public/share-card/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -292,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/api/public/brand/$': typeof ApiPublicBrandSplatRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/share-card/$slug': typeof ApiPublicShareCardSlugRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/api/v1/banners/$id/track': typeof ApiV1BannersIdTrackRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/api/public/brand/$': typeof ApiPublicBrandSplatRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/share-card/$slug': typeof ApiPublicShareCardSlugRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/api/v1/banners/$id/track': typeof ApiV1BannersIdTrackRoute
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/api/public/brand/$': typeof ApiPublicBrandSplatRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/share-card/$slug': typeof ApiPublicShareCardSlugRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/api/v1/banners/$id/track': typeof ApiV1BannersIdTrackRoute
@@ -421,6 +430,7 @@ export interface FileRouteTypes {
     | '/api/public/brand/$'
     | '/api/public/media/$'
     | '/api/public/payments/webhook'
+    | '/api/public/share-card/$slug'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/api/v1/banners/$id/track'
@@ -463,6 +473,7 @@ export interface FileRouteTypes {
     | '/api/public/brand/$'
     | '/api/public/media/$'
     | '/api/public/payments/webhook'
+    | '/api/public/share-card/$slug'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/api/v1/banners/$id/track'
@@ -505,6 +516,7 @@ export interface FileRouteTypes {
     | '/api/public/brand/$'
     | '/api/public/media/$'
     | '/api/public/payments/webhook'
+    | '/api/public/share-card/$slug'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/api/v1/banners/$id/track'
@@ -548,6 +560,7 @@ export interface RootRouteChildren {
   ApiPublicBrandSplatRoute: typeof ApiPublicBrandSplatRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
+  ApiPublicShareCardSlugRoute: typeof ApiPublicShareCardSlugRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
@@ -813,6 +826,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/share-card/$slug': {
+      id: '/api/public/share-card/$slug'
+      path: '/api/public/share-card/$slug'
+      fullPath: '/api/public/share-card/$slug'
+      preLoaderRoute: typeof ApiPublicShareCardSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -887,6 +907,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBrandSplatRoute: ApiPublicBrandSplatRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
+  ApiPublicShareCardSlugRoute: ApiPublicShareCardSlugRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }

@@ -89,6 +89,17 @@ describe("işletme paylaşımı: yerleşim, panel ve önizleme etiketleri", () =
     expect(button - h1).toBeLessThan(200);
   });
 
+  it("önizleme görseli kapak fotoğrafı değil, sayfanın görünümü olan dikey kart", () => {
+    expect(page).toContain("const image = businessShareCardUrl(business, items.length);");
+    expect(page).not.toContain("businessShareImage(business)");
+    expect(page).toContain(
+      '{ property: "og:image:width", content: String(SHARE_CARD_SIZE.width) }',
+    );
+    expect(page).toContain(
+      '{ property: "og:image:height", content: String(SHARE_CARD_SIZE.height) }',
+    );
+  });
+
   it("sayfa önizleme etiketleri (og/twitter) görsel, açıklama ve adres veriyor", () => {
     for (const key of [
       '"og:image"',
@@ -99,7 +110,7 @@ describe("işletme paylaşımı: yerleşim, panel ve önizleme etiketleri", () =
     ]) {
       expect(page).toContain(key);
     }
-    expect(page).toContain("businessShareDescription(business, loaderData.detail.items ?? [])");
+    expect(page).toContain("businessShareDescription(business, items)");
   });
 
   it("panel alttan açılan bir sayfa ve marka hedeflerini listeliyor", () => {
