@@ -8,6 +8,7 @@ export type ShareableBusiness = {
   contact_phone?: string | null;
   cover_image_url?: string | null;
   logo_url?: string | null;
+  updated_at?: string | null;
 };
 
 export type SharePayload = { title: string; text: string; url: string };
@@ -19,8 +20,32 @@ export function businessShareUrl(slug: string): string {
   return `${PRODUCTION_OAUTH_ORIGIN}/restoran/${encodeURIComponent(slug)}`;
 }
 
+/** İşletmenin son güncellenme zamanından kısa sürüm etiketi ("mx1i5kkk"). */
+function shareVersion(updatedAt: string | null | undefined): string | null {
+  const time = updatedAt ? Date.parse(updatedAt) : Number.NaN;
+  return Number.isFinite(time) ? time.toString(36) : null;
+}
+
+/**
+ * Paylaşılan (ve og:url'de bildirilen) bağlantı: işletme sayfası + sürüm.
+ *
+ * YAŞANDI: işletme adı düzeltildikten sonra yeniden paylaşımda WhatsApp eski
+ * adı ve eski kartı göstermeye devam etti. WhatsApp önizlemeyi paylaşılan
+ * adrese göre saklıyor ve aynı adresi yeniden okumuyor; sayfa ve kart doğru
+ * olsa da önbellekteki eski önizleme geliyordu. İşletme güncellendikçe
+ * (restaurants.updated_at) adres değiştiği için yeni paylaşım yeni önizleme
+ * alır. Sayfa `v` parametresini yok sayar; canonical adres sürümsüz kalır.
+ */
+export function businessShareLink(
+  business: Pick<ShareableBusiness, "slug" | "updated_at">,
+): string {
+  const base = businessShareUrl(business.slug);
+  const version = shareVersion(business.updated_at);
+  return version ? `${base}?v=${version}` : base;
+}
+
 export function businessSharePayload(business: ShareableBusiness): SharePayload {
-  const url = businessShareUrl(business.slug);
+  const url = businessShareLink(business);
   const tagline = business.tagline?.trim();
   const text = tagline ? `${business.name} — ${tagline}` : business.name;
   return { title: business.name, text, url };
@@ -79,8 +104,7 @@ export function businessShareCardUrl(
   business: Pick<ShareableBusiness, "slug"> & { updated_at?: string | null },
   itemCount = 0,
 ): string {
-  const updated = business.updated_at ? Date.parse(business.updated_at) : Number.NaN;
-  const version = `${Number.isFinite(updated) ? updated.toString(36) : "0"}-${itemCount}`;
+  const version = `${shareVersion(business.updated_at) ?? "0"}-${itemCount}`;
   return `${PRODUCTION_OAUTH_ORIGIN}/api/public/share-card/${encodeURIComponent(business.slug)}?v=${version}`;
 }
 

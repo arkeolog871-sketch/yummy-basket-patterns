@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   businessShareDescription,
   businessShareImage,
+  businessShareLink,
   businessSharePayload,
   businessShareUrl,
   shareTargetUrl,
@@ -32,6 +33,25 @@ describe("işletme paylaşımı: adresler ve önizleme metni", () => {
     expect(businessShareUrl("simpil-yaylim")).toBe(
       "https://uygulamamcebimde.online/restoran/simpil-yaylim",
     );
+  });
+
+  it("paylaşılan bağlantı işletme güncellenince değişiyor (WhatsApp eski önizlemeyi saklıyor)", () => {
+    const before = businessShareLink({
+      slug: "simpil-ciftligi",
+      updated_at: "2026-11-29T07:00:00Z",
+    });
+    const after = businessShareLink({
+      slug: "simpil-ciftligi",
+      updated_at: "2026-11-29T07:13:06Z",
+    });
+    expect(before).toMatch(/^https:\/\/uygulamamcebimde\.online\/restoran\/simpil-ciftligi\?v=/);
+    expect(after).not.toBe(before);
+    expect(businessShareLink({ slug: "simpil-ciftligi" })).toBe(
+      "https://uygulamamcebimde.online/restoran/simpil-ciftligi",
+    );
+    expect(
+      businessSharePayload({ name: "X", slug: "x", updated_at: "2026-11-29T07:13:06Z" }).url,
+    ).toContain("?v=");
   });
 
   it("önizleme açıklaması tanıtım + menüden örnekler + telefon içerir", () => {
