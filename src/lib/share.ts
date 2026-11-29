@@ -50,15 +50,19 @@ export function businessShareDescription(
   return parts.join(" · ").slice(0, 300);
 }
 
-/** Önizleme görseli: kapak, yoksa logo, o da yoksa uygulama simgesi. */
+/**
+ * Önizleme görseli: kapak, yoksa logo, o da yoksa uygulama simgesi.
+ *
+ * Her zaman TAM adres döner. YAŞANDI: yüklenen görseller veritabanında
+ * göreli yol olarak duruyor (/api/public/media/...); WhatsApp ve Facebook
+ * og:image'da göreli adresi yok sayıyor, önizlemede fotoğraf çıkmıyordu.
+ */
 export function businessShareImage(
   business: Pick<ShareableBusiness, "cover_image_url" | "logo_url">,
 ): string {
-  return (
-    business.cover_image_url?.trim() ||
-    business.logo_url?.trim() ||
-    `${PRODUCTION_OAUTH_ORIGIN}/app-icon-512.png`
-  );
+  const raw = business.cover_image_url?.trim() || business.logo_url?.trim() || "/app-icon-512.png";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `${PRODUCTION_OAUTH_ORIGIN}${raw.startsWith("/") ? "" : "/"}${raw}`;
 }
 
 export function shareTargetUrl(target: ShareTarget, payload: SharePayload): string {
