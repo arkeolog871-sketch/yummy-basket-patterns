@@ -108,5 +108,8 @@ describe("iOS Universal Links", () => {
     expect(scene).toContain("func scene(_ scene: UIScene, continue userActivity: NSUserActivity)");
     expect(scene).toContain('url.path.hasPrefix("/restoran/")');
     expect(scene).toContain("webView.load(URLRequest(url: url))");
+    // YAŞANDI: Swift blok yorumları iç içe geçer; açıklamadaki "/restoran/*"
+    // yeni bir yorum açıp derlemeyi bozdu ("Unterminated '/*' comment").
+    expect(scene).not.toContain("/*");
   });
 });

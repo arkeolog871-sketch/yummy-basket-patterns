@@ -41,14 +41,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 
-    /**
-     Paylaşılan işletme sayfası bağlantısı (Universal Link) mı?
-
-     Sitedeki apple-app-site-association yalnızca /restoran/* yollarını
-     uygulamaya veriyor; burada da aynı sınır uygulanır. Uygulama sitenin
-     kendisini (server.url) yüklediği için bağlantı aynı web görünümünde
-     açılır: kullanıcı doğrudan paylaşılan işletmenin sayfasına gelir.
-     */
+    /// Paylaşılan işletme sayfası bağlantısı (Universal Link) mı?
+    ///
+    /// Sitedeki apple-app-site-association yalnızca "/restoran/" altındaki
+    /// yolları uygulamaya veriyor; burada da aynı sınır uygulanır. Uygulama
+    /// sitenin kendisini (server.url) yüklediği için bağlantı aynı web
+    /// görünümünde açılır: kullanıcı doğrudan paylaşılan işletmenin sayfasına
+    /// gelir. (Swift blok yorumları iç içe geçer; yol örneğini blok yorumda
+    /// yıldızla yazmak derlemeyi bozuyordu.)
     static func sharedPageURL(from activity: NSUserActivity) -> URL? {
         guard activity.activityType == NSUserActivityTypeBrowsingWeb,
               let url = activity.webpageURL,
