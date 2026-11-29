@@ -27,6 +27,7 @@ import {
 } from "@/lib/google-oauth";
 import { useNativeGoogleSignIn } from "@/hooks/useNativeGoogleSignIn";
 import { isAndroidNativeShell } from "@/lib/native-shell";
+import { hasCompleteFullName } from "@/lib/name-validation";
 import {
   hasNativeIosAuth,
   isIosNativeApp,
@@ -310,7 +311,7 @@ function AuthPage() {
     // hesapları için.
     if (isCustomerAccount) {
       if (profileQuery.isLoading) return;
-      if (!profileQuery.data?.full_name?.trim()) {
+      if (!hasCompleteFullName(profileQuery.data?.full_name)) {
         setNeedsFullName(true);
         return;
       }

@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { getMyProfile } from "@/lib/profile.functions";
 import { rememberPostLoginIntent } from "@/lib/post-login-intent";
+import { hasCompleteFullName } from "@/lib/name-validation";
 
 // Müşterinin gezinebildiği, kayıt zorunluluğu olan yollar. Yasal sayfalar,
 // işletme başvurusu, indirme/tanıtım sayfaları ve /kurucu, /vendor/dashboard
@@ -59,7 +60,7 @@ export function HomeAuthGate({ children }: { children: ReactNode }) {
   const ready =
     !gated ||
     (Boolean(user?.email_confirmed_at) &&
-      (!isCustomerAccount || Boolean(profileQuery.data?.full_name?.trim())));
+      (!isCustomerAccount || hasCompleteFullName(profileQuery.data?.full_name)));
 
   useEffect(() => {
     if (!gated || loading || ready) return;
