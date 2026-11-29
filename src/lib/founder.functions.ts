@@ -654,9 +654,32 @@ export const saveBusiness = createServerFn({ method: "POST" })
     }),
   );
 
+/**
+ * İşletmeyi yayından kaldırır ya da (ikinci adımda) kalıcı olarak siler.
+ *
+ * YAŞANDI: panelde çöp kutusuna tek dokunuş, sipariş geçmişi olmayan
+ * işletmeyi onaysız ve geri dönüşsüz siliyordu; "Asil Büfe" yanlışlıkla
+ * böyle kayboldu (menüsü, görsel kayıtları ve sahip bağlantısıyla birlikte).
+ *
+ * Artık iki adım var:
+ * - `mode: "hide"` (varsayılan): yalnızca yayından kaldırır (is_active =
+ *   false). Müşteriler göremez, her şey yerinde kalır; düzenle → "Yayında"
+ *   anahtarıyla geri alınır.
+ * - `mode: "permanent"`: yalnızca ZATEN GİZLİ olan işletmede ve işletmenin
+ *   adı birebir yazılırsa çalışır. Sipariş geçmişi olan işletme yine
+ *   silinmez (orders ON DELETE RESTRICT; kayıtlar korunur).
+ */
 export const deleteBusiness = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        mode: z.enum(["hide", "permanent"]).default("hide"),
+        confirmName: z.string().max(200).optional(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { assertPanelAccess, assertRestaurantInScope } = await import("./founder.server");
     const { audited } = await import("./audit.server");
@@ -666,6 +689,43 @@ export const deleteBusiness = createServerFn({ method: "POST" })
       context.claims as never,
     );
     await assertRestaurantInScope(access, data.id);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    if (data.mode === "hide") {
+      return audited(
+        {
+          actorId: context.userId,
+          actorEmail: (context.claims as { email?: string } | null)?.email ?? null,
+          action: "business.hide",
+          entity: "restaurants",
+          entityId: data.id,
+        },
+        async () => {
+          const { error } = await supabaseAdmin
+            .from("restaurants")
+            .update({ is_active: false })
+            .eq("id", data.id);
+          if (error) throw new Error(error.message);
+          return { ok: true, softHidden: true as const };
+        },
+      );
+    }
+
+    const { data: business, error: readError } = await supabaseAdmin
+      .from("restaurants")
+      .select("name, is_active")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!business) throw new Error("İşletme bulunamadı.");
+    if (business.is_active) {
+      throw new Error("Kalıcı silmeden önce işletmeyi yayından kaldırın.");
+    }
+    const { namesMatchForDelete } = await import("./business-delete");
+    if (!namesMatchForDelete(data.confirmName, business.name)) {
+      throw new Error("Onay için işletmenin adını birebir yazın.");
+    }
+
     return audited(
       {
         actorId: context.userId,
@@ -675,22 +735,16 @@ export const deleteBusiness = createServerFn({ method: "POST" })
         entityId: data.id,
       },
       async () => {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error } = await supabaseAdmin.from("restaurants").delete().eq("id", data.id);
         if (error) {
-          // Sipariş geçmişi olan işletmeler orders.restaurant_id ON DELETE RESTRICT
-          // yüzünden silinemez; kayıtları bozmamak için yayından kaldırıp gizleriz.
           if (error.code === "23503") {
-            const { error: hideError } = await supabaseAdmin
-              .from("restaurants")
-              .update({ is_active: false })
-              .eq("id", data.id);
-            if (hideError) throw new Error(hideError.message);
-            return { ok: true, softHidden: true as const };
+            throw new Error(
+              "Bu işletmenin sipariş geçmişi olduğu için kalıcı olarak silinemez; gizli kalmaya devam ediyor.",
+            );
           }
           throw new Error(error.message);
         }
-        return { ok: true };
+        return { ok: true, softHidden: false as const };
       },
     );
   });
