@@ -111,6 +111,7 @@ export function ShareSheet({
   }, [open]);
 
   const shareText = `${payload.text}\n${payload.url}`;
+  const canSystemShare = Boolean(native?.shareText) || webShare;
 
   function finish() {
     if (typeof navigator !== "undefined") navigator.vibrate?.(8);
@@ -139,6 +140,31 @@ export function ShareSheet({
     }
   }
 
+  /**
+   * Instagram'ın web paylaşım adresi yok. Sırayla:
+   * 1. Android köprüsü varsa doğrudan Instagram uygulamasına gönderilir.
+   * 2. Sistem paylaşım penceresi varsa (iPhone, mobil tarayıcılar) o açılır;
+   *    Instagram listede çıkar.
+   * 3. İkisi de yoksa (köprüsüz eski Android uygulaması, masaüstü) bağlantı
+   *    panoya kopyalanır ve Instagram açılır; hikâyeye/mesaja yapıştırılır.
+   *    YAŞANDI: Instagram önceden yalnızca 1–2'de gösteriliyordu; kurulu
+   *    Android uygulamasında hiç görünmüyordu.
+   */
+  async function shareToInstagram() {
+    if (canSystemShare) {
+      await systemShare("com.instagram.android");
+      return;
+    }
+    const ok = await copyText(shareText);
+    if (ok) {
+      toast.success("Bağlantı kopyalandı", {
+        description: "Instagram'da hikâyeye veya mesaja yapıştırın.",
+      });
+    }
+    openTarget("https://www.instagram.com/");
+    finish();
+  }
+
   async function copy() {
     const ok = await copyText(payload.url);
     if (!ok) {
@@ -150,8 +176,6 @@ export function ShareSheet({
     window.setTimeout(() => setCopied(false), 2000);
   }
 
-  const canSystemShare = Boolean(native?.shareText) || webShare;
-
   const targets: TargetItem[] = [
     {
       key: "whatsapp",
@@ -160,20 +184,14 @@ export function ShareSheet({
       background: "#25D366",
       run: link("whatsapp"),
     },
-    ...(canSystemShare
-      ? [
-          {
-            key: "instagram",
-            label: "Instagram",
-            icon: <InstagramIcon className="size-7 text-white" />,
-            background:
-              "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)",
-            // Instagram'ın web paylaşım adresi yok; Android'de doğrudan
-            // uygulamaya, diğerlerinde sistemin paylaşım penceresine gider.
-            run: () => systemShare("com.instagram.android"),
-          },
-        ]
-      : []),
+    {
+      key: "instagram",
+      label: "Instagram",
+      icon: <InstagramIcon className="size-7 text-white" />,
+      background:
+        "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)",
+      run: shareToInstagram,
+    },
     {
       key: "telegram",
       label: "Telegram",

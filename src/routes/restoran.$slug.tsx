@@ -18,6 +18,7 @@ import { restaurantDetailQuery } from "@/lib/catalog.queries";
 import {
   businessShareCardUrl,
   businessShareDescription,
+  businessShareLink,
   businessShareUrl,
   SHARE_CARD_SIZE,
 } from "@/lib/share";
@@ -68,13 +69,16 @@ export const Route = createFileRoute("/restoran/$slug")({
     const description = businessShareDescription(business, items);
     const image = businessShareCardUrl(business, items.length);
     const url = businessShareUrl(business.slug);
+    // og:url sürümlü: platformlar (Facebook önbelleği og:url'e göre tutar)
+    // işletme güncellenince sayfayı yeniden okusun. Canonical sürümsüz.
+    const shareLink = businessShareLink(business);
     return {
       meta: [
         { title },
         { name: "description", content: description },
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "Uygulamam cebimde" },
-        { property: "og:url", content: url },
+        { property: "og:url", content: shareLink },
         { property: "og:title", content: business.name },
         { property: "og:description", content: description },
         { property: "og:image", content: image },

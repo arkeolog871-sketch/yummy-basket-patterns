@@ -63,7 +63,7 @@ export const getVendorDashboard = createServerFn({ method: "GET" })
           supabase
             .from("restaurants")
             .select(
-              "id, name, slug, sector, category, delivery_fee, delivery_type, min_order, delivery_minutes, opens_at, closes_at, is_open_manual, is_active, city, district, logo_url, cover_image_url",
+              "id, name, slug, sector, category, delivery_fee, delivery_type, min_order, delivery_minutes, opens_at, closes_at, is_open_manual, is_active, city, district, logo_url, cover_image_url, updated_at",
             )
             .eq("id", restaurantId)
             .maybeSingle(),
@@ -351,4 +351,3 @@ export const markVendorOrderAlertRead = createServerFn({ method: "POST" })
       return { ok: true };
     }),
   );
-
