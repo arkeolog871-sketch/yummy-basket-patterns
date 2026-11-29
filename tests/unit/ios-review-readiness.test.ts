@@ -353,7 +353,21 @@ describe("gizlilik bildirimi", () => {
     expect(used).toEqual([]);
     expect(swift).toContain("UserDefaults");
     expect(manifest).toContain("NSPrivacyAccessedAPICategoryUserDefaults");
-    expect(manifest).toContain("3B52.1");
+    // YAŞANDI: "3B52.1" (dosya zaman damgası kategorisinin kodu) yazılmıştı;
+    // Apple 1.3 build 34'ü ITMS-91055 ile geri çevirdi. UserDefaults için
+    // yalnızca Apple'ın listesindeki kodlar geçerli.
+    const userDefaultsBlock = manifest.slice(
+      manifest.indexOf("NSPrivacyAccessedAPICategoryUserDefaults"),
+    );
+    const reasons = [
+      ...userDefaultsBlock
+        .slice(0, userDefaultsBlock.indexOf("</array>"))
+        .matchAll(/<string>([^<]+)<\/string>/g),
+    ].map((match) => match[1]);
+    expect(reasons).toEqual(["CA92.1"]);
+    for (const reason of reasons) {
+      expect(["CA92.1", "1C8F.1", "C56D.1", "AC6B.1"]).toContain(reason);
+    }
   });
 });
 
