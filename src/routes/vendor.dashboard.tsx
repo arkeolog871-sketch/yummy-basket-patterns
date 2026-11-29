@@ -14,9 +14,8 @@ import {
   KeyRound,
   Bell,
   Image as ImageIcon,
-  Share2,
 } from "lucide-react";
-import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
+import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
 import {
   showNativeNotification,
   loadSeenAlertIds,
@@ -363,33 +362,6 @@ function VendorDashboard() {
     );
   }
 
-  async function handleShareBusinessPage() {
-    if (!restaurant) return;
-    const url = `${PRODUCTION_OAUTH_ORIGIN}/restoran/${restaurant.slug}`;
-    const shareData = {
-      title: restaurant.name,
-      text: `${restaurant.name} — Uygulamam cebimde'de keşfedin`,
-      url,
-    };
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-      } catch (error) {
-        // Kullanıcı paylaşım penceresini kapattıysa (AbortError) sessizce geç.
-        if (error instanceof Error && error.name === "AbortError") return;
-      }
-      return;
-    }
-    // Paylaşım penceresi desteklenmiyorsa (ör. masaüstü tarayıcı): bağlantı
-    // panoya kopyalanır, işletme dilediği platforma kendisi yapıştırır.
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Sayfa bağlantısı kopyalandı");
-    } catch {
-      toast.error(`Kopyalanamadı — bağlantıyı elle kopyalayın: ${url}`);
-    }
-  }
-
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="border-b border-border/70 bg-card/90 backdrop-blur">
@@ -410,14 +382,7 @@ function VendorDashboard() {
                 <ExternalLink className="size-4" /> Sayfamı gör
               </Link>
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full"
-              onClick={() => void handleShareBusinessPage()}
-            >
-              <Share2 className="size-4" /> Paylaş
-            </Button>
+            <ShareBusinessButton business={restaurant} variant="pill" />
             <Button
               variant="outline"
               size="sm"

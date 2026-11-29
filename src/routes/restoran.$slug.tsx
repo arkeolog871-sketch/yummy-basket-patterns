@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { restaurantDetailQuery } from "@/lib/catalog.queries";
+import { businessShareDescription, businessShareImage, businessShareUrl } from "@/lib/share";
+import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
 import { getMyReview, submitReview, deleteMyReview } from "@/lib/reviews.functions";
 import { reportContent } from "@/lib/compliance.functions";
 import { LocationButton } from "@/components/business/LocationButton";
@@ -52,16 +54,30 @@ export const Route = createFileRoute("/restoran/$slug")({
         ],
       };
     }
-    const { name, tagline } = loaderData.detail.restaurant;
-    const title = `${name} — SİLVAN CEBİMDE`;
-    const description = tagline ?? `${name} menüsünden sipariş verin.`;
+    const business = loaderData.detail.restaurant;
+    const title = `${business.name} — SİLVAN CEBİMDE`;
+    // Paylaşılan bağlantının önizlemesi (WhatsApp, Telegram, Facebook, X):
+    // yalnızca adres değil — kapak görseli, menüden örnekler ve telefon.
+    const description = businessShareDescription(business, loaderData.detail.items ?? []);
+    const image = businessShareImage(business);
+    const url = businessShareUrl(business.slug);
     return {
       meta: [
         { title },
         { name: "description", content: description },
-        { property: "og:title", content: title },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "Uygulamam cebimde" },
+        { property: "og:url", content: url },
+        { property: "og:title", content: business.name },
         { property: "og:description", content: description },
+        { property: "og:image", content: image },
+        { property: "og:image:alt", content: `${business.name} kapak görseli` },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: business.name },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: image },
       ],
+      links: [{ rel: "canonical", href: url }],
     };
   },
   component: RestaurantDetail,
@@ -203,8 +219,11 @@ function RestaurantDetail() {
                 className="size-14 shrink-0 rounded-full border border-border/70 object-cover shadow-card"
               />
             ) : null}
-            <div className="min-w-0">
-              <h1 className="truncate text-3xl sm:text-4xl">{restaurant.name}</h1>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <h1 className="truncate text-3xl sm:text-4xl">{restaurant.name}</h1>
+                <ShareBusinessButton business={restaurant} />
+              </div>
               <p className="mt-1 text-sm text-muted-foreground">{restaurant.tagline}</p>
             </div>
           </div>

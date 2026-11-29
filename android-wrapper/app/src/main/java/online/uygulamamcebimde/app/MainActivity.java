@@ -965,6 +965,18 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> openOAuthInCustomTab(url));
         }
 
+        /**
+         * İşletme sayfası paylaşımı. Android WebView, Web Share API'yi
+         * (navigator.share) desteklemiyor; bu köprü sistemin kendi paylaşım
+         * penceresini açar. targetPackage izin listesindeyse (ör. Instagram)
+         * doğrudan o uygulamaya gönderilir; kurulu değilse sistem penceresine
+         * düşülür.
+         */
+        @JavascriptInterface
+        public void shareText(final String subject, final String text, final String targetPackage) {
+            runOnUiThread(() -> shareTextNative(subject, text, targetPackage));
+        }
+
         @JavascriptInterface
         public void showNotification(final String title, final String body) {
             runOnUiThread(() -> postOrderNotification(title, body));
@@ -1412,6 +1424,41 @@ public class MainActivity extends Activity {
         view.post(() -> {
             if (view.canGoBack()) view.goBack();
         });
+    }
+
+    private static final java.util.Set<String> SHARE_TARGET_PACKAGES = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                    "com.instagram.android",
+                    "com.whatsapp",
+                    "org.telegram.messenger",
+                    "com.facebook.katana",
+                    "com.twitter.android"
+            )
+    );
+
+    private void shareTextNative(String subject, String text, String targetPackage) {
+        if (text == null || text.trim().isEmpty()) return;
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, text);
+        if (subject != null && !subject.trim().isEmpty()) {
+            send.putExtra(Intent.EXTRA_SUBJECT, subject);
+        }
+        if (targetPackage != null && SHARE_TARGET_PACKAGES.contains(targetPackage)) {
+            Intent direct = new Intent(send);
+            direct.setPackage(targetPackage);
+            try {
+                startActivity(direct);
+                return;
+            } catch (ActivityNotFoundException ignored) {
+                // Uygulama kurulu değil: sistemin paylaşım penceresine düş.
+            }
+        }
+        try {
+            startActivity(Intent.createChooser(send, "Paylaş"));
+        } catch (Exception ignored) {
+            // Paylaşacak uygulama yoksa sessizce geç.
+        }
     }
 
     /** intent://, tel:, mailto:, whatsapp:, geo: ve diğer harici adresleri dış uygulamaya verir. */
