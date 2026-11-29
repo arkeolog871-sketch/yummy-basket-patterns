@@ -140,6 +140,14 @@ describe("işletme paylaşımı: yerleşim, panel ve önizleme etiketleri", () =
     }
   });
 
+  it("Instagram her yerde görünüyor; sistem penceresi yoksa bağlantı kopyalanıp Instagram açılıyor", () => {
+    expect(sheet).toContain("run: shareToInstagram,");
+    const instagram = sheet.slice(sheet.indexOf("async function shareToInstagram()"));
+    expect(instagram).toContain('await systemShare("com.instagram.android")');
+    expect(instagram).toContain("await copyText(shareText)");
+    expect(instagram).toContain('openTarget("https://www.instagram.com/")');
+  });
+
   it("Android'de sistem paylaşım penceresi için yerel köprü, diğerlerinde Web Share kullanılıyor", () => {
     expect(sheet).toContain("native.shareText(payload.title, shareText, targetPackage)");
     expect(sheet).toContain("navigator.share({");
