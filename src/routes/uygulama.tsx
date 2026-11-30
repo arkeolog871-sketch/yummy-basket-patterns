@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-links";
 import { isNativeShell } from "@/lib/native-shell";
+import { APP_SHARE_DESCRIPTION, APP_SHARE_IMAGE, APP_SHARE_URL } from "@/lib/share";
 
 /**
  * Uygulama indirme QR kodunun açtığı akıllı adres:
@@ -29,8 +30,17 @@ export const Route = createFileRoute("/uygulama")({
         content:
           "Silvan Cebimde uygulamasını Google Play veya App Store'dan indirin. Silvan'ın yerel işletmeleri tek uygulamada.",
       },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Uygulamam cebimde" },
+      { property: "og:url", content: APP_SHARE_URL },
       { property: "og:title", content: "Silvan Cebimde uygulamasını indir" },
-      { property: "og:image", content: "https://uygulamamcebimde.online/app-icon-512.png" },
+      { property: "og:description", content: APP_SHARE_DESCRIPTION },
+      { property: "og:image", content: APP_SHARE_IMAGE },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1024" },
+      { property: "og:image:height", content: "500" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: APP_SHARE_IMAGE },
     ],
     scripts: [{ children: redirectScript }],
   }),
