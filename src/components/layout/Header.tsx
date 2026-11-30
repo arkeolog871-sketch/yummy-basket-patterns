@@ -26,7 +26,7 @@ import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useServiceAreas, areaLabel } from "@/hooks/useTaxonomy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TextPrefsPanel } from "@/components/layout/TextPrefsPanel";
+import { ShareAppButton } from "@/components/share/ShareAppButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -259,7 +259,7 @@ export function Header() {
         {/* 380px'ten dar telefonlarda aralıklar biraz sıkı: 360px'te bölge
             adı 15px eksik kalıp "SİL…" diye kesiliyordu (ölçüldü). */}
         <div className="flex shrink-0 items-center gap-2 min-[380px]:gap-2.5 sm:ml-auto sm:gap-2">
-          <TextPrefsPanel />
+          <ShareAppButton />
           <Button
             asChild
             variant="secondary"
