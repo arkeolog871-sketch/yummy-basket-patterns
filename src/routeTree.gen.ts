@@ -33,6 +33,7 @@ import { Route as SepetRouteImport } from './routes/sepet'
 import { Route as SifreSifirlamaRouteImport } from './routes/sifre-sifirlama'
 import { Route as SiparislerimRouteImport } from './routes/siparislerim'
 import { Route as SistemHatalariRouteImport } from './routes/sistem-hatalari'
+import { Route as UygulamaRouteImport } from './routes/uygulama'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSplatRouteImport } from './routes/admin.$'
@@ -172,6 +173,11 @@ const SistemHatalariRoute = SistemHatalariRouteImport.update({
   path: '/sistem-hatalari',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UygulamaRoute = UygulamaRouteImport.update({
+  id: '/uygulama',
+  path: '/uygulama',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotwellKnownAssetlinksDotjsonRoute =
   DotwellKnownAssetlinksDotjsonRouteImport.update({
     id: '/.well-known/assetlinks.json',
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/sifre-sifirlama': typeof SifreSifirlamaRoute
   '/siparislerim': typeof SiparislerimRoute
   '/sistem-hatalari': typeof SistemHatalariRoute
+  '/uygulama': typeof UygulamaRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/$': typeof AdminSplatRoute
   '/restoran/$slug': typeof RestoranSlugRoute
@@ -328,6 +335,7 @@ export interface FileRoutesByTo {
   '/sifre-sifirlama': typeof SifreSifirlamaRoute
   '/siparislerim': typeof SiparislerimRoute
   '/sistem-hatalari': typeof SistemHatalariRoute
+  '/uygulama': typeof UygulamaRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/$': typeof AdminSplatRoute
   '/restoran/$slug': typeof RestoranSlugRoute
@@ -372,6 +380,7 @@ export interface FileRoutesById {
   '/sifre-sifirlama': typeof SifreSifirlamaRoute
   '/siparislerim': typeof SiparislerimRoute
   '/sistem-hatalari': typeof SistemHatalariRoute
+  '/uygulama': typeof UygulamaRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/$': typeof AdminSplatRoute
   '/restoran/$slug': typeof RestoranSlugRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/sifre-sifirlama'
     | '/siparislerim'
     | '/sistem-hatalari'
+    | '/uygulama'
     | '/.well-known/assetlinks.json'
     | '/admin/$'
     | '/restoran/$slug'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/sifre-sifirlama'
     | '/siparislerim'
     | '/sistem-hatalari'
+    | '/uygulama'
     | '/.well-known/assetlinks.json'
     | '/admin/$'
     | '/restoran/$slug'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/sifre-sifirlama'
     | '/siparislerim'
     | '/sistem-hatalari'
+    | '/uygulama'
     | '/.well-known/assetlinks.json'
     | '/admin/$'
     | '/restoran/$slug'
@@ -547,6 +559,7 @@ export interface RootRouteChildren {
   SifreSifirlamaRoute: typeof SifreSifirlamaRoute
   SiparislerimRoute: typeof SiparislerimRoute
   SistemHatalariRoute: typeof SistemHatalariRoute
+  UygulamaRoute: typeof UygulamaRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   AdminSplatRoute: typeof AdminSplatRoute
   RestoranSlugRoute: typeof RestoranSlugRoute
@@ -735,6 +748,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SistemHatalariRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/uygulama': {
+      id: '/uygulama'
+      path: '/uygulama'
+      fullPath: '/uygulama'
+      preLoaderRoute: typeof UygulamaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.well-known/assetlinks.json': {
       id: '/.well-known/assetlinks.json'
       path: '/.well-known/assetlinks.json'
@@ -894,6 +914,7 @@ const rootRouteChildren: RootRouteChildren = {
   SifreSifirlamaRoute: SifreSifirlamaRoute,
   SiparislerimRoute: SiparislerimRoute,
   SistemHatalariRoute: SistemHatalariRoute,
+  UygulamaRoute: UygulamaRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   AdminSplatRoute: AdminSplatRoute,
   RestoranSlugRoute: RestoranSlugRoute,
