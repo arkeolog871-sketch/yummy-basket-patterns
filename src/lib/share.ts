@@ -114,7 +114,7 @@ export function businessShareCardUrl(
  * açar (src/routes/uygulama.tsx). Önizleme görseli public/share altında.
  */
 export const APP_SHARE_URL = `${PRODUCTION_OAUTH_ORIGIN}/uygulama`;
-export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/silvan-cebimde-uygulama.jpg`;
+export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/silvan-cebimde-sehriniz-cebinizde.jpg`;
 export const APP_SHARE_DESCRIPTION =
   "Silvan'ın yerel işletmeleri tek uygulamada: menüler, sipariş ve iletişim. Google Play ve App Store'da.";
 
