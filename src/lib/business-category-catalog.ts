@@ -110,6 +110,11 @@ const GROUPS: readonly Group[] = [
       ["Süpermarket", "zincir market, hipermarket, büyük market"],
       ["Bakkal", "mahalle bakkalı, bakkaliye"],
       ["Tekel bayi", "tekel, sigara, içki, alkol"],
+      [
+        "Nargile malzemeleri",
+        "nargile takımı, nargile malzemesi, marpuç, lüle, köz, nargile kömürü, nargile hortumu",
+        "diger",
+      ],
       ["Şarküteri", "peynir, zeytin, sucuk, pastırma, peynirci"],
       ["Kasap", "et, kıyma, dana eti, kuzu eti, kasap dükkanı"],
       ["Tavuk eti satışı", "piliç, beyaz et, tavuk göğsü, but"],
