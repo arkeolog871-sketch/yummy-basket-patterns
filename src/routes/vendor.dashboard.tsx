@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Store,
   LogOut,
@@ -13,7 +13,10 @@ import {
   ExternalLink,
   KeyRound,
   Bell,
+  FileText,
   Image as ImageIcon,
+  Megaphone,
+  UserRound,
 } from "lucide-react";
 import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
 import {
@@ -33,6 +36,7 @@ import { ProductPanel } from "@/components/vendor/ProductPanel";
 import { ProductImportPanel } from "@/components/products/ProductImportPanel";
 import { SyncTokenPanel } from "@/components/products/SyncTokenPanel";
 import { MediaPanel } from "@/components/vendor/MediaPanel";
+import { VendorProfileForm } from "@/components/vendor/VendorProfileForm";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { useAccess } from "@/hooks/useAccess";
 import { useAuth } from "@/hooks/useAuth";
@@ -40,13 +44,10 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   getVendorDashboard,
   markVendorOrderAlertRead,
-  setVendorDelivery,
   setVendorItemAvailability,
-  setVendorMinOrder,
   setVendorOrderStatus,
   setVendorStoreOpen,
 } from "@/lib/vendor.functions";
-import { DELIVERY_TYPES, isDeliveryType, type DeliveryType } from "@/lib/delivery";
 import {
   formatPrice,
   formatDateTime,
@@ -155,8 +156,6 @@ function VendorDashboard() {
   const updateStatus = useServerFn(setVendorOrderStatus);
   const updateStore = useServerFn(setVendorStoreOpen);
   const updateItem = useServerFn(setVendorItemAvailability);
-  const updateMinOrder = useServerFn(setVendorMinOrder);
-  const updateDelivery = useServerFn(setVendorDelivery);
   const markAlertRead = useServerFn(markVendorOrderAlertRead);
 
   const dashboard = useQuery({
@@ -231,40 +230,6 @@ function VendorDashboard() {
     },
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
   });
-
-  const minOrderMutation = useMutation({
-    mutationFn: (minOrder: number) => updateMinOrder({ data: { minOrder } }),
-    onSuccess: () => {
-      toast.success("Minimum sipariş tutarı güncellendi");
-      invalidate();
-    },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
-  });
-
-  const [minOrderInput, setMinOrderInput] = useState("");
-  useEffect(() => {
-    const value = dashboard.data?.restaurant?.min_order;
-    if (value != null) setMinOrderInput(String(value));
-  }, [dashboard.data?.restaurant?.min_order]);
-
-  const deliveryMutation = useMutation({
-    mutationFn: (input: { deliveryType: DeliveryType; deliveryFee: number }) =>
-      updateDelivery({ data: input }),
-    onSuccess: () => {
-      toast.success("Teslimat şekli güncellendi");
-      invalidate();
-    },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
-  });
-
-  const [deliveryType, setDeliveryType] = useState<DeliveryType>("kurye");
-  const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
-  useEffect(() => {
-    const restaurant = dashboard.data?.restaurant;
-    if (!restaurant) return;
-    if (isDeliveryType(restaurant.delivery_type)) setDeliveryType(restaurant.delivery_type);
-    if (restaurant.delivery_fee != null) setDeliveryFeeInput(String(restaurant.delivery_fee));
-  }, [dashboard.data?.restaurant]);
 
   const alertReadMutation = useMutation({
     mutationFn: (id: string) => markAlertRead({ data: { id } }),
@@ -365,9 +330,9 @@ function VendorDashboard() {
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="border-b border-border/70 bg-card/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-warm text-primary-foreground">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-warm text-primary-foreground">
               <Store className="size-4" />
             </span>
             <div className="min-w-0 leading-tight">
@@ -375,293 +340,82 @@ function VendorDashboard() {
               <p className="text-xs text-muted-foreground">İşletme paneli</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <PushNotificationButton />
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button asChild variant="ghost" size="sm" className="rounded-full">
               <Link to="/restoran/$slug" params={{ slug: restaurant.slug }}>
-                <ExternalLink className="size-4" /> Sayfamı gör
+                <ExternalLink className="size-4" />
+                <span className="hidden sm:inline">Sayfam</span>
               </Link>
             </Button>
             <ShareBusinessButton business={restaurant} variant="pill" />
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="rounded-full"
+              aria-label="Çıkış yap"
               onClick={() => void handleSignOut()}
             >
-              <LogOut className="size-4" /> Çıkış
+              <LogOut className="size-4" />
+              <span className="hidden sm:inline">Çıkış</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-5xl px-4 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 shadow-card">
-          <div>
-            <p className="font-semibold">Mağaza durumu</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {openNow ? "Şu an sipariş alıyorsunuz." : "Şu an kapalısınız, sipariş alınmıyor."}
-              {restaurant.opens_at && restaurant.closes_at
-                ? ` Çalışma saatleri: ${restaurant.opens_at.slice(0, 5)} – ${restaurant.closes_at.slice(0, 5)}`
-                : ""}
-            </p>
-          </div>
-          <label className="flex items-center gap-3 text-sm">
-            <span className={restaurant.is_open_manual ? "font-medium" : "text-muted-foreground"}>
-              {restaurant.is_open_manual ? "Açık" : "Kapalı"}
-            </span>
-            <Switch
-              checked={restaurant.is_open_manual}
-              disabled={storeMutation.isPending}
-              onCheckedChange={(value) => storeMutation.mutate(value)}
-              aria-label="Mağazayı açık/kapalı yap"
-            />
-          </label>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 shadow-card">
-          <div>
-            <p className="font-semibold">Minimum sipariş tutarı</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Müşteriler bu tutarın altında sepetle sipariş veremez.
-            </p>
-          </div>
-          <form
-            className="flex items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const parsed = Number(minOrderInput.replace(",", "."));
-              if (!Number.isFinite(parsed) || parsed < 0) {
-                toast.error("Geçerli bir tutar girin");
-                return;
-              }
-              minOrderMutation.mutate(parsed);
-            }}
-          >
-            <div className="relative">
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                inputMode="decimal"
-                value={minOrderInput}
-                onChange={(event) => setMinOrderInput(event.target.value)}
-                className="w-32 rounded-full pr-8"
-                aria-label="Minimum sipariş tutarı"
-              />
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                ₺
-              </span>
+      <div className="mx-auto w-full max-w-3xl px-4 py-6">
+        {/* Günlük kullanılan tek anahtar en üstte: mağaza açık/kapalı ve özet. */}
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {openNow ? "Sipariş alıyorsunuz" : "Şu an kapalısınız"}
+              </p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {restaurant.opens_at && restaurant.closes_at
+                  ? `Çalışma saatleri ${restaurant.opens_at.slice(0, 5)} – ${restaurant.closes_at.slice(0, 5)}`
+                  : "Çalışma saati girilmemiş"}
+              </p>
             </div>
-            <Button
-              type="submit"
-              size="sm"
-              className="rounded-full"
-              disabled={minOrderMutation.isPending}
-            >
-              {minOrderMutation.isPending ? "Kaydediliyor…" : "Kaydet"}
-            </Button>
-          </form>
-        </div>
-
-        <div className="mt-4 rounded-3xl border border-border bg-card p-5 shadow-card">
-          <p className="font-semibold">Teslimat şekli</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            İşletmenizin ürünlerini nasıl teslim ettiğinizi seçin; müşteriler bunu görür.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {DELIVERY_TYPES.map((option) => (
-              <button
-                key={option.slug}
-                type="button"
-                onClick={() => {
-                  setDeliveryType(option.slug);
-                  deliveryMutation.mutate({
-                    deliveryType: option.slug,
-                    deliveryFee: Number(deliveryFeeInput.replace(",", ".")) || 0,
-                  });
-                }}
-                disabled={deliveryMutation.isPending}
-                className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
-                  deliveryType === option.slug
-                    ? "border-transparent bg-primary text-primary-foreground"
-                    : "border-border"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
+            <label className="flex shrink-0 items-center gap-2 text-sm">
+              <span className={restaurant.is_open_manual ? "font-medium" : "text-muted-foreground"}>
+                {restaurant.is_open_manual ? "Açık" : "Kapalı"}
+              </span>
+              <Switch
+                checked={restaurant.is_open_manual}
+                disabled={storeMutation.isPending}
+                onCheckedChange={(value) => storeMutation.mutate(value)}
+                aria-label="Mağazayı açık/kapalı yap"
+              />
+            </label>
           </div>
-          {deliveryType !== "gel_al" ? (
-            <form
-              className="mt-3 flex items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const parsed = Number(deliveryFeeInput.replace(",", "."));
-                if (!Number.isFinite(parsed) || parsed < 0) {
-                  toast.error("Geçerli bir tutar girin");
-                  return;
-                }
-                deliveryMutation.mutate({ deliveryType, deliveryFee: parsed });
-              }}
-            >
-              <div className="relative">
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  inputMode="decimal"
-                  value={deliveryFeeInput}
-                  onChange={(event) => setDeliveryFeeInput(event.target.value)}
-                  className="w-32 rounded-full pr-8"
-                  aria-label="Teslimat ücreti"
-                />
-                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  ₺
-                </span>
-              </div>
-              <Button
-                type="submit"
-                size="sm"
-                className="rounded-full"
-                disabled={deliveryMutation.isPending}
-              >
-                {deliveryMutation.isPending ? "Kaydediliyor…" : "Kaydet"}
-              </Button>
-            </form>
-          ) : (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Gel-al seçiliyken teslimat ücreti alınmaz.
-            </p>
-          )}
-        </div>
+          <dl className="mt-4 grid grid-cols-3 divide-x divide-border rounded-2xl bg-muted/50 py-2 text-center">
+            <StatCard label="Aktif sipariş" value={String(activeOrders.length)} />
+            <StatCard label="Toplam sipariş" value={String(orders.length)} />
+            <StatCard label="Ürün" value={String(items.length)} />
+          </dl>
+        </section>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <StatCard label="Aktif sipariş" value={String(activeOrders.length)} />
-          <StatCard label="Toplam sipariş" value={String(orders.length)} />
-          <StatCard label="Ürün sayısı" value={String(items.length)} />
-        </div>
-
-        <Tabs defaultValue="siparisler" className="mt-8">
-          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-            <TabsTrigger value="siparisler">
-              <ClipboardList className="size-4" /> Siparişler
-            </TabsTrigger>
-            <TabsTrigger value="bildirimler">
-              <Bell className="size-4" /> Bildirimler
-              {unreadAlerts.length > 0 ? (
-                <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
-                  {unreadAlerts.length}
-                </span>
-              ) : null}
-            </TabsTrigger>
-            <TabsTrigger value="urunler">
-              <Package className="size-4" /> Ürünler ve stok
-            </TabsTrigger>
-            <TabsTrigger value="gorseller">
-              <ImageIcon className="size-4" /> Görseller
-            </TabsTrigger>
-            <TabsTrigger value="guvenlik">
-              <KeyRound className="size-4" /> Şifre
-            </TabsTrigger>
-            <TabsTrigger value="sozlesme">Sözleşme ve bedeller</TabsTrigger>
+        <Tabs defaultValue="siparisler" className="mt-6">
+          <TabsList className="grid h-auto w-full grid-cols-5 gap-1 p-1">
+            <PanelTab
+              value="siparisler"
+              icon={<ClipboardList className="size-4" />}
+              label="Siparişler"
+              count={unreadAlerts.length}
+            />
+            <PanelTab value="urunler" icon={<Package className="size-4" />} label="Ürünler" />
+            <PanelTab value="isletmem" icon={<Store className="size-4" />} label="İşletmem" />
+            <PanelTab value="duyurular" icon={<Megaphone className="size-4" />} label="Duyurular" />
+            <PanelTab value="hesap" icon={<UserRound className="size-4" />} label="Hesap" />
           </TabsList>
 
-          <TabsContent value="bildirimler" className="mt-6 space-y-3">
-            {adminMessages.length > 0 ? (
-              <div className="space-y-3">
-                <p className="text-sm font-semibold text-muted-foreground">
-                  Sayfa yöneticisi duyuruları
-                </p>
-                {adminMessages.map((message) => (
-                  <div
-                    key={message.id}
-                    className="rounded-3xl border border-accent/30 bg-accent/5 p-4"
-                  >
-                    <p className="font-semibold">{message.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{message.body}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {formatDateTime(message.created_at)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            {allAlerts.length === 0 && adminMessages.length === 0 ? (
-              <EmptyState
-                title="Bildirim yok"
-                description="Yeni sipariş geldiğinde bildirimler burada anlık olarak listelenir."
-              />
-            ) : (
-              allAlerts.map((alert) => {
-                const order = ordersById.get(alert.order_id);
-                return (
-                  <div
-                    key={alert.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-3xl border p-4 ${
-                      alert.read_at ? "border-border bg-card" : "border-primary/40 bg-primary/5"
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">
-                        {order ? order.recipient_name : alert.title || "Yeni sipariş"}
-                        <span className="ml-2 text-xs font-normal text-muted-foreground">
-                          {alert.read_at ? "Okundu" : "Okunmadı"}
-                        </span>
-                      </p>
-                      {order ? (
-                        <div className="mt-1 space-y-1 text-sm text-muted-foreground">
-                          <p>
-                            <span className="font-medium text-foreground">{order.phone}</span>
-                            {" · "}
-                            Sipariş #{alert.order_id.slice(0, 8)}
-                            {" · "}
-                            {formatDateTime(order.created_at)}
-                          </p>
-                          <p>
-                            {order.order_items
-                              .map((line) => `${line.quantity}x ${line.name}`)
-                              .join(", ")}
-                          </p>
-                          <p className="font-medium text-foreground">
-                            Toplam: {formatPrice(Number(order.total))}
-                          </p>
-                          <p>
-                            {order.street}, {order.district} / {order.city}
-                          </p>
-                          {order.note ? <p>Müşteri notu: {order.note}</p> : null}
-                        </div>
-                      ) : (
-                        <p className="mt-1 text-sm text-muted-foreground">{alert.body}</p>
-                      )}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {formatDateTime(alert.created_at)}
-                      </p>
-                    </div>
-                    {alert.read_at ? null : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="rounded-full"
-                        disabled={alertReadMutation.isPending}
-                        onClick={() => alertReadMutation.mutate(alert.id)}
-                      >
-                        Okundu
-                      </Button>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </TabsContent>
-
-          <TabsContent value="siparisler" className="mt-6 space-y-3">
+          <TabsContent value="siparisler" className="mt-5 space-y-3">
             {unreadAlerts.map((alert) => (
               <div
                 key={alert.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-primary/40 bg-primary/5 p-4"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold">Yeni sipariş</p>
                   <p className="mt-1 text-sm text-muted-foreground">{alert.body}</p>
                 </div>
@@ -693,7 +447,10 @@ function VendorDashboard() {
                     <div className="min-w-0">
                       <p className="font-semibold">{order.recipient_name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {formatDateTime(order.created_at)} · {order.phone}
+                        {formatDateTime(order.created_at)} ·{" "}
+                        <a href={`tel:${order.phone}`} className="underline">
+                          {order.phone}
+                        </a>
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {order.street}, {order.district} / {order.city}
@@ -762,28 +519,24 @@ function VendorDashboard() {
             )}
           </TabsContent>
 
-          <TabsContent value="urunler" className="mt-6">
+          <TabsContent value="urunler" className="mt-5 space-y-4">
             <ProductPanel
               items={items as never}
               categories={dashboard.data?.categories ?? []}
               onChanged={invalidate}
             />
-            {/* Market gibi yüzlerce ürünlü işletmeler ürünleri tek tek
-                giremez; kendi programlarından aldıkları listeyi buradan
-                yükleyebilsinler. */}
-            <div className="mt-6 space-y-4">
-              <ProductImportPanel restaurantId={restaurant.id} />
-              <SyncTokenPanel restaurantId={restaurant.id} />
-            </div>
             {items.length > 0 ? (
-              <div className="mt-6 overflow-hidden rounded-3xl border border-border bg-card">
-                <p className="border-b border-border/60 p-4 text-sm font-semibold">
+              <details className="overflow-hidden rounded-3xl border border-border bg-card">
+                <summary className="cursor-pointer p-4 text-sm font-semibold">
                   Hızlı stok durumu
-                </p>
+                  <span className="ml-2 font-normal text-muted-foreground">
+                    ({items.filter((item) => !item.is_available).length} ürün stokta yok)
+                  </span>
+                </summary>
                 {items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 p-4 last:border-0"
+                    className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 p-4"
                   >
                     <div className="min-w-0">
                       <p className="whitespace-normal font-medium [overflow-wrap:anywhere]">
@@ -808,28 +561,134 @@ function VendorDashboard() {
                     </label>
                   </div>
                 ))}
-              </div>
+              </details>
             ) : null}
+            {/* Market gibi yüzlerce ürünlü işletmeler ürünleri tek tek
+                giremez; kendi programlarından aldıkları listeyi buradan
+                yükleyebilsinler. Çoğu işletme kullanmadığı için kapalı. */}
+            <details className="rounded-3xl border border-border bg-card">
+              <summary className="cursor-pointer p-4 text-sm font-semibold">
+                Toplu ürün yükleme
+                <span className="ml-2 font-normal text-muted-foreground">(market vb. için)</span>
+              </summary>
+              <div className="space-y-4 border-t border-border/60 p-4">
+                <ProductImportPanel restaurantId={restaurant.id} />
+                <SyncTokenPanel restaurantId={restaurant.id} />
+              </div>
+            </details>
           </TabsContent>
 
-          <TabsContent value="gorseller" className="mt-6">
-            <MediaPanel
-              logoUrl={restaurant.logo_url ?? null}
-              coverUrl={restaurant.cover_image_url ?? null}
-              media={dashboard.data?.media ?? []}
-              onChanged={invalidate}
-            />
+          <TabsContent value="isletmem" className="mt-5 space-y-4">
+            <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
+                  <ImageIcon className="size-4" />
+                </span>
+                <div>
+                  <h2 className="font-semibold">Logo ve görseller</h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Yüklediğiniz anda kaydedilir.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4">
+                <MediaPanel
+                  logoUrl={restaurant.logo_url ?? null}
+                  coverUrl={restaurant.cover_image_url ?? null}
+                  media={dashboard.data?.media ?? []}
+                  onChanged={invalidate}
+                />
+              </div>
+            </section>
+            <VendorProfileForm onSaved={invalidate} />
           </TabsContent>
 
-          <TabsContent value="guvenlik" className="mt-6">
-            <PasswordPanel />
+          <TabsContent value="duyurular" className="mt-5 space-y-3">
+            {adminMessages.length === 0 ? (
+              <EmptyState
+                title="Duyuru yok"
+                description="Sayfa yöneticisinin işletmelere gönderdiği duyurular burada görünür."
+              />
+            ) : (
+              adminMessages.map((message) => (
+                <div key={message.id} className="rounded-3xl border border-border bg-card p-4">
+                  <p className="font-semibold">{message.title}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                    {message.body}
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {formatDateTime(message.created_at)}
+                  </p>
+                </div>
+              ))
+            )}
           </TabsContent>
-          <TabsContent value="sozlesme" className="mt-6">
-            <VendorCompliancePanel />
+
+          <TabsContent value="hesap" className="mt-5 space-y-4">
+            <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
+                  <Bell className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-semibold">Sipariş bildirimleri</h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Yeni sipariş geldiğinde telefonunuza bildirim düşer. Uygulamayı kullanıyorsanız
+                    bildirim izninin açık olduğundan emin olun.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3">
+                <PushNotificationButton />
+              </div>
+            </section>
+            <details className="rounded-3xl border border-border bg-card">
+              <summary className="flex cursor-pointer items-center gap-2 p-4 text-sm font-semibold">
+                <KeyRound className="size-4" /> Şifre değiştir
+              </summary>
+              <div className="border-t border-border/60 p-4">
+                <PasswordPanel />
+              </div>
+            </details>
+            <details className="rounded-3xl border border-border bg-card">
+              <summary className="flex cursor-pointer items-center gap-2 p-4 text-sm font-semibold">
+                <FileText className="size-4" /> Sözleşme ve bedeller
+              </summary>
+              <div className="border-t border-border/60 p-4">
+                <VendorCompliancePanel />
+              </div>
+            </details>
           </TabsContent>
         </Tabs>
       </div>
     </div>
+  );
+}
+
+function PanelTab({
+  value,
+  icon,
+  label,
+  count = 0,
+}: {
+  value: string;
+  icon: ReactNode;
+  label: string;
+  count?: number;
+}) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="relative flex h-auto flex-col gap-1 px-1 py-2 text-[11px] sm:flex-row sm:text-sm"
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+      {count > 0 ? (
+        <span className="absolute right-1 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground sm:static">
+          {count}
+        </span>
+      ) : null}
+    </TabsTrigger>
   );
 }
 
@@ -917,9 +776,9 @@ function PasswordPanel() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-3xl border border-border bg-card p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
+    <div className="px-2">
+      <dd className="text-xl font-semibold">{value}</dd>
+      <dt className="text-[11px] text-muted-foreground">{label}</dt>
     </div>
   );
 }
