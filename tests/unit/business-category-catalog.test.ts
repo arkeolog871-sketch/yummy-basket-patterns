@@ -126,6 +126,17 @@ describe("işletme kategori kataloğu", () => {
     expect(cafe && resolveCatalogSector(cafe, LIVE_SECTORS)).toBe("kafe");
   });
 
+  it("fotoğrafçı, video çekimi ve çiçekçi Eğlence'de (düğün ve organizasyonla birlikte)", () => {
+    const sectorOf = (name: string) => {
+      const entry = BUSINESS_CATEGORY_CATALOG.find((row) => row.name === name);
+      return entry ? resolveCatalogSector(entry, LIVE_SECTORS) : undefined;
+    };
+    for (const name of ["Fotoğrafçı", "Video çekimi", "Çiçekçi", "Düğün organizasyonu"]) {
+      expect(sectorOf(name), name).toBe("eglence");
+    }
+    expect(sectorOf("Fotoğraf baskı")).toBe("diger");
+  });
+
   it("canlıdaki işletmelerin alt türleri katalogdan bulunuyor", () => {
     expect(top("Kahve")).toBe("Kahveci");
     expect(top("kuaför")).toBe("Kadın kuaförü");
@@ -226,7 +237,7 @@ describe("merkezi veritabanı ve sayfalar", () => {
   const migration = read("supabase/migrations/20260924150000_business_category_catalog.sql");
   // Veri (sector_slug eşlemesi) en güncel hâliyle bu göçte; tablo/RLS/izin
   // kurulumu değişmedi, yukarıdaki orijinal göçte kalıyor.
-  const reseed = read("supabase/migrations/20261201160000_business_category_catalog_v3.sql");
+  const reseed = read("supabase/migrations/20261202090000_business_category_catalog_v4.sql");
 
   it("en güncel göç dosyası kataloğun bugünkü hâliyle aynı", () => {
     expect(reseed).toContain(businessCategorySeedSql(BUSINESS_CATEGORY_CATALOG));
