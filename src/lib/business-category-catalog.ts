@@ -503,15 +503,15 @@ const GROUPS: readonly Group[] = [
       ["Gelinlik", "gelinlikçi, gelinlik kiralama", "giyim"],
       ["Davetiye ve nikah şekeri", "davetiye, nikah şekeri, söz çikolatası"],
       ["Sünnet organizasyonu", "sünnet düğünü, sünnet kıyafeti"],
-      ["Çiçekçi", "çiçek, buket, çelenk, saksı çiçeği, gelin arabası süsleme", "diger"],
+      ["Çiçekçi", "çiçek, buket, çelenk, saksı çiçeği, gelin arabası süsleme"],
     ],
   },
   {
     group: "Fotoğraf ve Video",
     sector: "diger",
     rows: [
-      ["Fotoğrafçı", "fotoğraf stüdyosu, vesikalık, düğün fotoğrafçısı"],
-      ["Video çekimi", "kameraman, drone çekimi, klip çekimi"],
+      ["Fotoğrafçı", "fotoğraf stüdyosu, vesikalık, düğün fotoğrafçısı", "eglence"],
+      ["Video çekimi", "kameraman, drone çekimi, klip çekimi", "eglence"],
       ["Fotoğraf baskı", "fotoğraf tab, albüm, fotoğraf basımı"],
     ],
   },
