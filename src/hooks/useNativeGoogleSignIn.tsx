@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reportAppError } from "@/lib/errors.functions";
+import { isUserCancelledGoogleSignIn } from "@/lib/error-noise";
 import {
   completeNativeGoogleSignIn,
   finishNativeAuthDiagnostics,
@@ -104,6 +105,12 @@ export function useNativeGoogleSignIn(onUnavailable?: () => void) {
     };
     window.__onNativeGoogleSignInUnavailable = (reason?: string) => {
       setBusy(false);
+      // Kullanıcı hesap seçiminden vazgeçti: uyarı yok, tarayıcıya atma yok,
+      // hata kaydı yok (bkz. isUserCancelledGoogleSignIn).
+      if (isUserCancelledGoogleSignIn(reason)) {
+        traceNativeAuth("kullanıcı hesap seçiminden vazgeçti");
+        return;
+      }
       traceNativeAuth(`native yol kullanılamadı, tarayıcı akışına düşülüyor: ${reason ?? "?"}`);
       // Play Services "Account reauth failed" derse hesabın cihazdaki
       // doğrulaması bayatlamış demektir; tarayıcı akışı çalışsa bile

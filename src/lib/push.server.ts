@@ -244,7 +244,11 @@ async function sendFcmToAllTokens(payload: PushPayload): Promise<number> {
   // Bir gönderimin neden düşmediği yalnızca sunucu günlüğüne yazılıyordu ve
   // oraya bakılamıyor. Başarısız her sonucu sayısıyla birlikte hata kaydına
   // yazmak, "gönderdim ama gelmedi" durumunu tahmin etmeden çözülebilir kılıyor.
-  if (failures.size > 0) {
+  // Geçersiz jeton (uygulama silinmiş, jeton yenilenmiş) hata değil, olağan
+  // temizlik: kayıt yukarıda siliniyor. Yalnız başka türden başarısızlık
+  // varsa kayda yazılır.
+  const unexpected = [...failures.keys()].some((label) => !label.startsWith("invalid_token"));
+  if (unexpected) {
     const summary = [...failures.entries()].map(([label, count]) => `${label}×${count}`).join(", ");
     await recordAppError({
       source: "server",
@@ -262,6 +266,16 @@ async function sendFcmToAllTokens(payload: PushPayload): Promise<number> {
 export async function sendPushToUserIds(
   userIds: string[],
   payload: PushPayload,
+  options: {
+    /**
+     * Hiçbir cihaza ulaşılamazsa hata kaydına yaz. Yalnız bildirimin
+     * kaçırılmasının iş kaybı olduğu yerde (işletmeye yeni sipariş) açık.
+     * Uygulamayı kurmamış bir müşteriye sipariş durumu gidememesi hata
+     * değil: bildirim Bildirimler sayfasında zaten duruyor. Eskiden her
+     * böyle gönderim "hata" olarak düşüyor, kayıt bunlarla doluyordu.
+     */
+    reportIfUndelivered?: boolean;
+  } = {},
 ): Promise<PushDelivery> {
   const uniqueIds = [...new Set(userIds)].filter(Boolean);
   if (uniqueIds.length === 0) return { web: 0, devices: 0, broadcast: false };
@@ -280,7 +294,7 @@ export async function sendPushToUserIds(
   // Gönderim hiçbir cihaza ulaşmadıysa bunu kimse fark etmiyordu: duyuru
   // "gönderildi" görünüyor, telefonlarda hiçbir şey olmuyordu. Kayıtlı cihazı
   // olmayan bir hedef kitle, gönderenin bilmesi gereken bir durum.
-  if (web === 0 && fcm === 0) {
+  if (web === 0 && fcm === 0 && options.reportIfUndelivered) {
     await recordAppError({
       source: "server",
       message: `[push] bildirim hiçbir cihaza gönderilemedi: ${uniqueIds.length} kullanıcının hiçbirinde kayıtlı cihaz yok`,

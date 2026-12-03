@@ -10,6 +10,7 @@ import { getMyPushRegistrationStatus, saveFcmToken } from "@/lib/push.functions"
 import {
   hasNativeIosPush,
   requestNativeIosNotificationPermission,
+  keepWaitingForIosToken,
   waitForNativeIosToken,
 } from "@/lib/ios-native-push";
 import { isNativeApp } from "@/lib/native-notify";
@@ -123,23 +124,26 @@ export function PushPermissionPrompt() {
       finish("declined");
       return;
     }
+    const deviceId = readOrCreateDeviceId();
+    const register = (token: string) =>
+      saveToken({ data: { token, ...(deviceId ? { deviceId } : {}) } });
     const token = await waitForNativeIosToken();
     if (!token) {
-      // İzin verildi ama anahtar bu ekranın beklediği sürede gelmedi.
-      // Arka plandaki daha uzun soluklu deneme (useFcmTokenBridge, 45sn'ye
-      // kadar) yakalayıp sessizce kaydedebilir; burada yalnızca kaydı
-      // bırakıyoruz, 30 gün sonra hâlâ kayıtsızsa tekrar sorulur.
-      void reportError({
-        data: {
-          message: "[push-prompt] iOS izin verildi ama anahtar zaman aşımına uğradı",
-          path: "push-permission-prompt",
-        },
-      }).catch(() => undefined);
-      finish("declined");
+      // İzin verildi; Apple kaydı bu ekranın beklediğinden uzun sürüyor.
+      // Kullanıcı izni verdi, ekran kapanır; anahtar arka planda beklenip
+      // gelince kaydedilir (bkz. keepWaitingForIosToken).
+      keepWaitingForIosToken(register, () => {
+        void reportError({
+          data: {
+            message: "[ios-push] izin verildi ama bildirim anahtarı 3 dakikada da gelmedi",
+            path: "push-permission-prompt",
+          },
+        }).catch(() => undefined);
+      });
+      finish("registered");
       return;
     }
-    const deviceId = readOrCreateDeviceId();
-    await saveToken({ data: { token, ...(deviceId ? { deviceId } : {}) } });
+    await register(token);
     finish("registered");
   };
 
