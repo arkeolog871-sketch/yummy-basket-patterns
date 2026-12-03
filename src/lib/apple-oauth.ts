@@ -227,13 +227,14 @@ export function stripAppleOAuthCallbackFromUrl() {
 
 export function humanizeOAuthError(message: string): string {
   const text = (message || "").toLowerCase();
-  if (text.includes("unsupported provider") || text.includes("missing oauth secret")) {
-    return "Supabase Auth → Apple sağlayıcısı etkinleştirilmeli ve Apple Developer bilgileri eklenmeli.";
-  }
-  // Native iOS akışında jetonun audience'ı uygulamanın bundle ID'si olur;
-  // Services ID değil. Ham hata sebebi söylemediği için açık yazılır.
-  if (text.includes("audience")) {
-    return "Apple girişi reddedildi: uygulama kimliği (online.uygulamamcebimde.app) Supabase'in izin listesinde yok. Auth ayarlarında Apple Client ID alanına Services ID'nin yanına eklenmeli.";
+  // Yapılandırma hataları kullanıcının düzeltebileceği şeyler değil; yönetici
+  // talimatı ekrana basılmaz (bkz. google-oauth.ts → humanizeOAuthError).
+  if (
+    text.includes("unsupported provider") ||
+    text.includes("missing oauth secret") ||
+    text.includes("audience")
+  ) {
+    return "Apple girişi şu anda kullanılamıyor. E-posta ile giriş yapabilirsiniz.";
   }
   if (
     text.includes("invalid_request") ||
@@ -246,11 +247,18 @@ export function humanizeOAuthError(message: string): string {
   if (text.includes("popup")) {
     return "Açılır pencere engellendi. Apple girişini aynı sekmede yeniden deneyin.";
   }
-  if (text.includes("cancelled") || text.includes("canceled") || text.includes("access_denied")) {
+  if (
+    text.includes("cancelled") ||
+    text.includes("canceled") ||
+    text.includes("access_denied") ||
+    text.includes("denied")
+  ) {
     return "Apple girişi iptal edildi.";
   }
   if (text.includes("no response")) {
     return "Apple kimlik doğrulama penceresi kapatıldı.";
   }
-  return message || "Apple girişi başlatılamadı.";
+  return /[çğıöşüÇĞİÖŞÜ]/.test(message ?? "")
+    ? message
+    : "Apple girişi tamamlanamadı. Tekrar deneyin ya da e-posta ile giriş yapın.";
 }

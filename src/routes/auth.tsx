@@ -9,7 +9,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { registerWithEmailCode } from "@/lib/otp.functions";
 import { getMyProfile, completeFullName } from "@/lib/profile.functions";
 import { reportAppError } from "@/lib/errors.functions";
-import { humanizeAuthError } from "@/lib/auth-error";
+import { humanizeAuthError, signupErrorMessage } from "@/lib/auth-error";
+import { registerSchema } from "@/lib/otp-schemas";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { VendorPhoneLogin } from "@/components/auth/VendorPhoneLogin";
@@ -166,9 +167,15 @@ function AuthPage() {
    * da geçerli: değer ilk render'da false, bağlanmadan sonra yazılıyor.
    */
   const [isIosApp, setIsIosApp] = useState(false);
+  // WhatsApp/Instagram/Facebook iç tarayıcısında Google ve Apple girişi
+  // çalışmıyor; uyarı yalnız orada gösterilir (aynı hydration kuralı).
+  const [inAppBrowser, setInAppBrowser] = useState(false);
   useEffect(() => {
     setIsAndroidNativeApp(isAndroidNativeShell());
     setIsIosApp(isIosNativeApp());
+    // Uygulamaların kendi görünümünde asla gösterilmez: iOS'ta Safari'ye
+    // yönlendiren her metin Apple incelemesinde ret sebebi.
+    setInAppBrowser(isInAppBrowser() && !isAndroidNativeShell() && !isIosNativeApp());
   }, []);
   const [pendingVerification, setPendingVerification] = useState<{
     email: string;
@@ -409,10 +416,21 @@ function AuthPage() {
         if (phone.trim() && phone.replace(/\D/g, "").length < 10) {
           throw new Error("Telefon numarası en az 10 haneli olmalı.");
         }
+        const input = {
+          email: email.trim(),
+          password,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+        };
+        // Sunucuyla aynı kurallar burada da: sunucunun doğrulama hatası
+        // istemciye okunaklı ulaşmıyor, kullanıcı yalnız "Kayıt
+        // tamamlanamadı" görüyordu (ör. ad soyad tek kelimeyken).
+        const checked = registerSchema.safeParse(input);
+        if (!checked.success) {
+          throw new Error(checked.error.issues[0]?.message ?? "Bilgileri kontrol edin.");
+        }
         // Tek doğrulama akışı: hesap doğrulanmamış oluşturulur, 6 haneli kod gönderilir.
-        const result = await register({
-          data: { email: email.trim(), password, fullName: fullName.trim(), phone: phone.trim() },
-        });
+        const result = await register({ data: input });
         if (!result.ok) throw new Error(result.error);
         setPendingVerification({ email: email.trim(), startAtCode: true });
         // Var olan hesapta yazılan şifre kaydedilmez; bunu söylememek
@@ -424,7 +442,12 @@ function AuthPage() {
             : "Kayıt alındı. E-postanıza gönderilen 6 haneli kodu girin.",
         );
       } else {
-        const { data: signed, error } = await supabase.auth.signInWithPassword({ email, password });
+        // Kayıt ve kodla giriş e-postayı kırpıp küçük harfe çeviriyor;
+        // şifreyle giriş de aynı adresi aramalı.
+        const { data: signed, error } = await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password,
+        });
         if (error) throw error;
         if (signed.user && !signed.user.email_confirmed_at) {
           await supabase.auth.signOut();
@@ -436,7 +459,9 @@ function AuthPage() {
       }
     } catch (error) {
       toast.error(
-        humanizeAuthError(error, mode === "signup" ? "Kayıt tamamlanamadı." : "Giriş yapılamadı."),
+        mode === "signup"
+          ? signupErrorMessage(error)
+          : humanizeAuthError(error, "Giriş yapılamadı."),
       );
     } finally {
       setBusy(false);
@@ -657,7 +682,7 @@ function AuthPage() {
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {vendorPortal
-          ? "Telefon numaranızı girin, hesabınıza tek kullanımlık şifre gönderilir. İşletme hesapları sayfa yöneticisi tarafından tanımlanır."
+          ? "İşletme telefonunuzu veya e-postanızı girin; e-postanıza 6 haneli giriş kodu gönderilir."
           : "Sipariş vermek ve adreslerinizi kaydetmek için hesabınızı kullanın."}
       </p>
 
@@ -830,6 +855,12 @@ function AuthPage() {
 
       {vendorPortal ? null : (
         <>
+          {inAppBrowser ? (
+            <p className="mt-4 rounded-2xl bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
+              Google ve Apple girişi WhatsApp, Instagram veya Facebook içinde çalışmaz. Bağlantıyı
+              Chrome veya Safari ile açın ya da e-posta ile devam edin.
+            </p>
+          ) : null}
           <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
             veya
@@ -846,13 +877,6 @@ function AuthPage() {
           >
             {googleNativeBusy ? "Google hesabı seçiliyor…" : "Google ile devam et"}
           </Button>
-          {isIosApp ? null : (
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              Google, uygulamanın kendi alan adına döner. Android uygulamasında sistem tarayıcısı
-              (Chrome) açılır. WhatsApp, Instagram veya Facebook içi tarayıcıda çalışmaz. E-posta
-              kodu ile giriş her zaman kullanılabilir.
-            </p>
-          )}
 
           {isAndroidNativeApp ? null : (
             <>
@@ -865,23 +889,12 @@ function AuthPage() {
               >
                 Apple ile devam et
               </Button>
-              {isIosApp ? null : (
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                  Apple ile giriş, uygulamanın kendi alan adına döner. E-posta kodu ile giriş her
-                  zaman kullanılabilir.
-                </p>
-              )}
             </>
           )}
         </>
       )}
 
-      {vendorPortal ? (
-        <p className="mt-5 text-center text-xs text-muted-foreground">
-          İşletme hesabınız yok mu? Sayfa yöneticisi ekiple iletişime geçerek işletmenizi
-          tanımlatın.
-        </p>
-      ) : (
+      {vendorPortal ? null : (
         <button
           type="button"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}

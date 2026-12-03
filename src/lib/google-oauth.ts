@@ -560,14 +560,16 @@ export function stripOAuthCallbackFromUrl() {
 
 export function humanizeOAuthError(message: string): string {
   const text = (message || "").toLowerCase();
-  if (text.includes("unsupported provider") || text.includes("missing oauth secret")) {
-    return "Supabase Auth → Google sağlayıcısına aynı Web istemci kimliği ve gizli anahtar eklenmeli.";
-  }
-  // Native iOS akışında jetonun audience'ı iOS istemci kimliği olur. Ham hâli
-  // ("Unacceptable audience in id_token") sebebi söylemiyor; tek çözümü
-  // Supabase'in izin listesine o kimliği eklemek olduğu için doğrudan yazılır.
-  if (text.includes("audience")) {
-    return "Google girişi reddedildi: iOS istemci kimliği Supabase'in izin listesinde yok. Auth ayarlarında Google Client ID alanına iOS istemci kimliği de eklenmeli.";
+  // Yapılandırma hataları (sağlayıcı kapalı, istemci kimliği izin listesinde
+  // yok) kullanıcının düzeltebileceği şeyler değil. Eskiden ekrana "Supabase
+  // Auth → Google sağlayıcısına ... eklenmeli" gibi yönetici talimatı
+  // basılıyordu; kullanıcıya sade bir mesaj, ayrıntı sistem hata kaydına.
+  if (
+    text.includes("unsupported provider") ||
+    text.includes("missing oauth secret") ||
+    text.includes("audience")
+  ) {
+    return "Google girişi şu anda kullanılamıyor. E-posta ile giriş yapabilirsiniz.";
   }
   if (
     text.includes("invalid_request") ||
@@ -575,13 +577,28 @@ export function humanizeOAuthError(message: string): string {
     text.includes("csrf") ||
     text.includes("durum")
   ) {
-    return "Google yetkilendirmesi tarayıcı çerezi yüzünden kesilmesin diye artık kendi alan adımızda PKCE kullanılıyor. Chrome veya Safari’de tekrar deneyin.";
+    return "Google girişi yarıda kesildi. Chrome veya Safari'de tekrar deneyin.";
   }
   if (text.includes("popup")) {
     return "Açılır pencere engellendi. Google girişini aynı sekmede yeniden deneyin.";
   }
-  if (text.includes("cancelled") || text.includes("canceled") || text.includes("access_denied")) {
+  if (
+    text.includes("cancelled") ||
+    text.includes("canceled") ||
+    text.includes("access_denied") ||
+    text.includes("denied")
+  ) {
     return "Google girişi iptal edildi.";
   }
-  return message || "Google girişi başlatılamadı.";
+  // Bizim Türkçe mesajlarımız olduğu gibi kalır; tanınmayan İngilizce/teknik
+  // metin (ör. "User denied access", "Database error saving new user")
+  // ekrana basılmaz.
+  return isTurkishMessage(message)
+    ? message
+    : "Google girişi tamamlanamadı. Tekrar deneyin ya da e-posta ile giriş yapın.";
+}
+
+/** Türkçe harf içeren mesaj bizim ürettiğimiz bir metindir; olduğu gibi gösterilebilir. */
+export function isTurkishMessage(message: string | null | undefined): boolean {
+  return /[çğıöşüÇĞİÖŞÜ]/.test(message ?? "");
 }

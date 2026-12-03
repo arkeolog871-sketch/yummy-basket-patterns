@@ -46,7 +46,11 @@ describe("iOS'ta tarayıcıya çıkış yok", () => {
  */
 describe("giriş ekranı metinleri", () => {
   it("iOS uygulamasında tarayıcı yönlendirmesi göstermiyor", () => {
-    expect(authRoute).toContain("isIosApp ? null : (");
+    // Tek tarayıcı metni, uygulama içi tarayıcı uyarısı; uygulamalarda kapalı.
+    expect(authRoute).toContain(
+      "setInAppBrowser(isInAppBrowser() && !isAndroidNativeShell() && !isIosNativeApp())",
+    );
+    expect(authRoute).not.toContain("Android uygulamasında sistem tarayıcısı");
   });
 
   it("kullanıcıya Safari tavsiye etmiyor", () => {

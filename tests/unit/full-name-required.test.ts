@@ -44,8 +44,10 @@ describe("ad soyad zorunluluğu", () => {
   it("completeFullName yalnızca full_name yazar, telefonu etkilemez", () => {
     const profileFns = read("src/lib/profile.functions.ts");
     expect(profileFns).toContain("export const completeFullName");
+    // upsert değil: `id` sütununu da güncellediği için yetki hatası veriyordu
+    // (bkz. own-profile-write.ts).
     expect(profileFns).toMatch(
-      /completeFullName[\s\S]*upsert\(\{ id: context\.userId, full_name: data\.full_name \}/,
+      /completeFullName[\s\S]*writeOwnProfile\(context\.supabase, context\.userId, \{\s*full_name: data\.full_name,\s*\}\)/,
     );
   });
 
