@@ -111,3 +111,31 @@ export async function waitForNativeIosToken(maxWaitMs = 12_000): Promise<string 
     await new Promise((resolve) => setTimeout(resolve, stepMs));
   }
 }
+
+/**
+ * İzin ekranının beklediği sürede (waitForNativeIosToken, ~12sn) anahtar
+ * gelmediyse arka planda beklemeyi sürdürür ve gelince kaydeder.
+ *
+ * YAŞANDI: ekran 12 saniyede pes edip izni veren kullanıcıyı "reddetti"
+ * diye işaretliyor ve hata yazıyordu. Apple kaydı ağ durumuna göre daha uzun
+ * sürebiliyor. Arka plandaki yedek deneme (useFcmTokenBridge) ise uygulama
+ * açılışından itibaren yalnız 45 saniye çalışıyor; izni sonradan veren
+ * kullanıcının anahtarı o oturumda hiç kaydedilmiyor, ancak bir sonraki
+ * açılışta kaydediliyordu. Artık izin verildiği andan itibaren birkaç dakika
+ * beklenir; hata yalnız anahtar o sürede de gelmezse yazılır.
+ */
+export function keepWaitingForIosToken(
+  onToken: (token: string) => Promise<unknown>,
+  onGiveUp: () => void,
+  maxWaitMs = 180_000,
+): void {
+  void waitForNativeIosToken(maxWaitMs)
+    .then(async (token) => {
+      if (!token) {
+        onGiveUp();
+        return;
+      }
+      await onToken(token);
+    })
+    .catch(() => onGiveUp());
+}

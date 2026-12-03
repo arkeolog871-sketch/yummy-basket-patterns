@@ -1,0 +1,98 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  isBotUserAgent,
+  isForeignClientError,
+  isUserCancelledGoogleSignIn,
+} from "@/lib/error-noise";
+
+const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
+
+describe("sistem hata kaydı: hata olmayanlar ayıklanıyor", () => {
+  it("botlar ayırt ediliyor, gerçek tarayıcılar ve uygulamalar değil", () => {
+    for (const bot of [
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0 Safari/537.36",
+      "Mozilla/5.0 (compatible; Dataprovider.com)",
+      "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "facebookexternalhit/1.1",
+    ]) {
+      expect(isBotUserAgent(bot), bot).toBe(true);
+    }
+    for (const user of [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      "Mozilla/5.0 (Linux; Android 15; Infinix X6871 Build/AP3A.240905.015.A2; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      null,
+    ]) {
+      expect(isBotUserAgent(user), String(user)).toBe(false);
+    }
+  });
+
+  it("Facebook/Instagram iç tarayıcısının betik hatası bizim hatamız sayılmıyor", () => {
+    expect(isForeignClientError("Can't find variable: _pcmBridgeCallbackHandler")).toBe(true);
+    expect(isForeignClientError("Script error.")).toBe(true);
+    expect(isForeignClientError("Cannot read properties of undefined (reading 'id')")).toBe(false);
+  });
+
+  it("Google hesap seçiminden vazgeçme hesap sorunu sanılmıyor", () => {
+    expect(
+      isUserCancelledGoogleSignIn("GetCredentialCancellationException: [16] Cancelled by user."),
+    ).toBe(true);
+    expect(
+      isUserCancelledGoogleSignIn(
+        "GetCredentialCancellationException: [16] Account reauth failed.",
+      ),
+    ).toBe(false);
+    expect(isUserCancelledGoogleSignIn("NoCredentialException: No credentials available")).toBe(
+      false,
+    );
+    expect(isUserCancelledGoogleSignIn(undefined)).toBe(false);
+  });
+
+  it("vazgeçmede uyarı, tarayıcıya atma ve hata kaydı yok", () => {
+    const source = read("src/hooks/useNativeGoogleSignIn.tsx");
+    const handler = source.slice(source.indexOf("__onNativeGoogleSignInUnavailable = "));
+    const cancelCheck = handler.indexOf("isUserCancelledGoogleSignIn(reason)");
+    expect(cancelCheck).toBeGreaterThan(-1);
+    expect(cancelCheck).toBeLessThan(handler.indexOf("toast.error"));
+    expect(cancelCheck).toBeLessThan(handler.indexOf("void report("));
+    expect(cancelCheck).toBeLessThan(handler.indexOf("fallbackRef.current?.()"));
+  });
+
+  it("botların ve yabancı betiklerin hataları sunucuda da kaydedilmiyor", () => {
+    const source = read("src/lib/errors.functions.ts");
+    expect(source).toContain('isBotUserAgent(getRequestHeader("user-agent"))');
+    expect(source).toContain("isForeignClientError(data.message)");
+  });
+
+  it("tekrarlayan hatada son tarayıcı ve React hatasının asıl sebebi kaydediliyor", () => {
+    expect(read("src/lib/errors.server.ts")).toMatch(/user_agent: meta\.userAgent/);
+    expect(read("src/components/system/ErrorCollector.tsx")).toContain("sebep:");
+  });
+});
+
+describe("bildirim kayıtları", () => {
+  const push = read("src/lib/push.server.ts");
+
+  it("cihazı olmayan müşteriye bildirim gitmemesi hata değil; işletmeye sipariş bildirimi gitmemesi hata", () => {
+    expect(push).toContain("options.reportIfUndelivered");
+    expect(read("src/lib/order-vendor-alert.server.ts")).toContain("reportIfUndelivered: true");
+    expect(read("src/lib/order-customer-alert.server.ts")).not.toContain("reportIfUndelivered");
+  });
+
+  it("yalnız geçersiz jeton temizliği hata olarak yazılmıyor", () => {
+    expect(push).toContain('!label.startsWith("invalid_token")');
+  });
+
+  it("iOS'ta anahtar geç gelirse izin veren kullanıcı 'reddetti' sayılmıyor, arka planda bekleniyor", () => {
+    for (const path of [
+      "src/components/auth/OnboardingPermissions.tsx",
+      "src/components/notifications/PushPermissionPrompt.tsx",
+    ]) {
+      const source = read(path);
+      expect(source, path).toContain("keepWaitingForIosToken(register");
+      expect(source, path).not.toContain("anahtar zaman aşımına uğradı");
+    }
+  });
+});

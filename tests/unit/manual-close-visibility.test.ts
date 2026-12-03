@@ -21,7 +21,7 @@ describe("yalnızca manuel kapalı (vitrin amaçlı) işletme görünürlüğü"
   };
 
   it("çalışma saati içindeyken manuel kapalı işletme 'açık' görünür (Kapalı rozeti göstermez)", () => {
-    expect(isWithinHours(withinHoursManualClosed)).toBe(true);
+    expect(isWithinHours(withinHoursManualClosed, new Date("2026-12-03T09:00:00Z"))).toBe(true);
   });
 
   it("aynı işletme yine de sipariş kabul etmiyor sayılır (sepete eklenemez)", () => {
@@ -30,8 +30,11 @@ describe("yalnızca manuel kapalı (vitrin amaçlı) işletme görünürlüğü"
 
   it("gerçekten saat dışıysa Kapalı rozeti hâlâ doğru şekilde görünür", () => {
     const outsideHours = { opens_at: "09:00", closes_at: "10:00", is_open_manual: true };
-    expect(isWithinHours(outsideHours)).toBe(false);
-    expect(isBusinessOpen(outsideHours)).toBe(false);
+    // Sabit saat: test eskiden gerçek saate bakıyordu ve her sabah
+    // 09:00–10:00 (İstanbul) arasında koşulunca kırılıyordu.
+    const noonIstanbul = new Date("2026-12-03T09:00:00Z");
+    expect(isWithinHours(outsideHours, noonIstanbul)).toBe(false);
+    expect(isBusinessOpen(outsideHours, noonIstanbul)).toBe(false);
   });
 
   it("kart rozeti isBusinessOpen değil isWithinHours kullanıyor", () => {

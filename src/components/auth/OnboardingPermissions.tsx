@@ -9,6 +9,7 @@ import { getMyPushRegistrationStatus, saveFcmToken } from "@/lib/push.functions"
 import {
   hasNativeIosPush,
   requestNativeIosNotificationPermission,
+  keepWaitingForIosToken,
   waitForNativeIosToken,
 } from "@/lib/ios-native-push";
 import { isNativeApp } from "@/lib/native-notify";
@@ -74,20 +75,26 @@ export function OnboardingPermissions({
           setNotifStatus("denied");
           return;
         }
+        const deviceId = readOrCreateDeviceId();
+        const register = (token: string) =>
+          saveToken({ data: { token, ...(deviceId ? { deviceId } : {}) } });
         const token = await waitForNativeIosToken();
         if (!token) {
-          void reportError({
-            data: {
-              message: "[onboarding-permissions] iOS izin verildi ama anahtar zaman aşımına uğradı",
-              path: "onboarding-permissions",
-            },
-          }).catch(() => undefined);
-          writePushPromptState(user.id, "declined");
-          setNotifStatus("denied");
+          // İzin verildi; Apple kaydı uzun sürüyor. Kullanıcıya "reddedildi"
+          // denmez, anahtar arka planda beklenip gelince kaydedilir.
+          keepWaitingForIosToken(register, () => {
+            void reportError({
+              data: {
+                message: "[ios-push] izin verildi ama bildirim anahtarı 3 dakikada da gelmedi",
+                path: "onboarding-permissions",
+              },
+            }).catch(() => undefined);
+          });
+          writePushPromptState(user.id, "registered");
+          setNotifStatus("granted");
           return;
         }
-        const deviceId = readOrCreateDeviceId();
-        await saveToken({ data: { token, ...(deviceId ? { deviceId } : {}) } });
+        await register(token);
         writePushPromptState(user.id, "registered");
         setNotifStatus("granted");
         return;

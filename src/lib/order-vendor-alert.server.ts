@@ -218,13 +218,17 @@ async function deliverPushAlert(input: {
   if (recipientIds.length === 0) return;
 
   const { sendPushToUserIds } = await import("./push.server");
-  await sendPushToUserIds(recipientIds, {
-    title: input.title,
-    body: input.body,
-    url: DASHBOARD_URL,
-    // Sipariş, işletmenin hemen görmesi gereken bilgi: bekleyen müşteri var.
-    urgent: true,
-  });
+  await sendPushToUserIds(
+    recipientIds,
+    {
+      title: input.title,
+      body: input.body,
+      url: DASHBOARD_URL,
+      // Sipariş, işletmenin hemen görmesi gereken bilgi: bekleyen müşteri var.
+      urgent: true,
+    },
+    { reportIfUndelivered: true },
+  );
 
   await supabaseAdmin
     .from("order_vendor_alerts")

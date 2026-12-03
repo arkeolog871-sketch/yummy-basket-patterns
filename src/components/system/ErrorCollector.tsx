@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { reportAppError } from "@/lib/errors.functions";
+import { isBotUserAgent, isForeignClientError } from "@/lib/error-noise";
 
 /** Tarayıcıda oluşan çalışma zamanı hatalarını sistem hata kaydına gönderir. */
 export function ErrorCollector() {
@@ -12,6 +13,7 @@ export function ErrorCollector() {
     const send = (message: string, stack?: string) => {
       const text = message.trim();
       if (!text || seen.has(text)) return;
+      if (isForeignClientError(text) || isBotUserAgent(navigator.userAgent)) return;
       seen.add(text);
       void report({
         data: {
@@ -23,8 +25,17 @@ export function ErrorCollector() {
     };
 
     const onError = (event: ErrorEvent) => {
-      const error = event.error as Error | undefined;
-      send(error?.message ?? event.message, error?.stack);
+      const error = event.error as (Error & { cause?: unknown }) | undefined;
+      // React'in toparlanabilir hataları (#418, #520…) asıl sebebi `cause`
+      // içinde taşıyor; yalnız sarmalayıcı mesaj kaydedilince sebep
+      // okunamıyordu.
+      const cause =
+        error?.cause instanceof Error
+          ? ` — sebep: ${error.cause.message}`
+          : typeof error?.cause === "string"
+            ? ` — sebep: ${error.cause}`
+            : "";
+      send(`${error?.message ?? event.message}${cause}`, error?.stack);
     };
     const onRejection = (event: PromiseRejectionEvent) => {
       const reason = event.reason;

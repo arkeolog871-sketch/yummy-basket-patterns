@@ -20,6 +20,13 @@ export const reportAppError = createServerFn({ method: "POST" })
   .validator((input: unknown) => reportSchema.parse(input))
   .handler(async ({ data }) => {
     try {
+      // Botların ve başka uygulamaların enjekte ettiği betiklerin hataları
+      // kullanıcıyı etkilemiyor; kayda girince gerçek hataları gömüyordu.
+      const { isBotUserAgent, isForeignClientError } = await import("./error-noise");
+      const { getRequestHeader } = await import("@tanstack/react-start/server");
+      if (isBotUserAgent(getRequestHeader("user-agent")) || isForeignClientError(data.message)) {
+        return { ok: true };
+      }
       const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
       await enforceSensitiveRateLimit("app-error-report", 20, 5 * 60 * 1000);
       const { recordAppError } = await import("./errors.server");

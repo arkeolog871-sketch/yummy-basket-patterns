@@ -57,6 +57,9 @@ export async function recordAppError(input: ErrorRecordInput): Promise<void> {
           occurrences: (existing.occurrences ?? 1) + 1,
           last_seen_at: new Date().toISOString(),
           ...(path ? { path } : {}),
+          // Son görülen tarayıcı: ilk kaydınki kalıyordu, 41 tekrarın
+          // kimden geldiği (bot mu kullanıcı mı) okunamıyordu.
+          ...(meta.userAgent ? { user_agent: meta.userAgent } : {}),
         })
         .eq("id", existing.id);
       return;
