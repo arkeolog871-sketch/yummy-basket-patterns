@@ -5,6 +5,8 @@
  * kullanıcıya hata kodu gösteren ekran olarak görünüyordu.
  */
 
+import { toPublicErrorMessage } from "./public-error";
+
 const DEFAULT_FALLBACK = "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.";
 
 type AuthErrorLike = { message?: unknown; code?: unknown; status?: unknown };
@@ -66,4 +68,17 @@ export function humanizeAuthError(error: unknown, fallback = DEFAULT_FALLBACK): 
 
   // Eşleşme yoksa da ham İngilizce/teknik metni ekrana basma.
   return fallback;
+}
+
+/**
+ * Kayıt ekranının hata metni. Supabase'in İngilizce hataları Türkçeye
+ * çevrilir; bizim ürettiğimiz Türkçe mesajlar ("Telefon numarası en az 10
+ * haneli olmalı", sunucunun "Doğrulama e-postası gönderilemedi" yanıtı)
+ * olduğu gibi gösterilir. Eskiden hepsi "Kayıt tamamlanamadı." oluyordu ve
+ * kullanıcı neyi düzelteceğini bilemiyordu.
+ */
+export function signupErrorMessage(error: unknown): string {
+  const known = humanizeAuthError(error, "");
+  if (known) return known;
+  return toPublicErrorMessage(error, "Kayıt tamamlanamadı.");
 }

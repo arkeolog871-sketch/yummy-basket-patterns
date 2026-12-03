@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { checkFullName } from "@/lib/name-validation";
+import { writeOwnProfile } from "@/lib/own-profile-write";
 
 /**
  * Sosyal giriş (Google / Apple) sonrası profildeki ad soyad boşsa sağlayıcıdan
@@ -22,8 +24,10 @@ export async function fillFullNameFromProvider(fallbackName?: string): Promise<v
       str(meta["displayName"]) ||
       [str(meta["given_name"]), str(meta["family_name"])].filter(Boolean).join(" ") ||
       str(fallbackName);
-    const fullName = candidate.slice(0, 120);
-    if (!fullName) return;
+    const fullName = candidate.replace(/\s+/g, " ").slice(0, 120);
+    // Kapı (HomeAuthGate) ad VE soyad istiyor; geçmeyecek bir değeri yazmak
+    // yalnızca "dolu ama geçersiz" bir profil bırakır.
+    if (!fullName || !checkFullName(fullName).ok) return;
 
     const existing = await supabase
       .from("profiles")
@@ -31,11 +35,9 @@ export async function fillFullNameFromProvider(fallbackName?: string): Promise<v
       .eq("id", user.id)
       .maybeSingle();
     if (existing.error) return;
-    if (existing.data && (existing.data.full_name ?? "").trim()) return;
+    if (existing.data && checkFullName(existing.data.full_name ?? "").ok) return;
 
-    await supabase
-      .from("profiles")
-      .upsert({ id: user.id, full_name: fullName }, { onConflict: "id" });
+    await writeOwnProfile(supabase, user.id, { full_name: fullName });
   } catch {
     // Profil adı doldurma girişin başarısına engel olmamalı.
   }

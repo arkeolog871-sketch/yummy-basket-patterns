@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkFullName } from "@/lib/name-validation";
 import { runServerFn } from "./public-error";
+import { writeOwnProfile } from "./own-profile-write";
 
 const profileSchema = z.object({
   // Boş/null bırakmaya izin verilir (kullanıcı adını silebilir — bir sonraki
@@ -74,9 +75,9 @@ export const completeFullName = createServerFn({ method: "POST" })
   .validator((input: unknown) => fullNameSchema.parse(input))
   .handler(async ({ data, context }) =>
     runServerFn(async () => {
-      const { error } = await context.supabase
-        .from("profiles")
-        .upsert({ id: context.userId, full_name: data.full_name }, { onConflict: "id" });
+      const { error } = await writeOwnProfile(context.supabase, context.userId, {
+        full_name: data.full_name,
+      });
       if (error) throw new Error(error.message);
       return { ok: true };
     }),
@@ -89,14 +90,10 @@ export const updateMyProfile = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) =>
     runServerFn(async () => {
       // Telefon değişince doğrulama durumunu veritabanı tetikleyicisi sıfırlar.
-      const { error } = await context.supabase.from("profiles").upsert(
-        {
-          id: context.userId,
-          full_name: data.full_name,
-          phone: data.phone,
-        },
-        { onConflict: "id" },
-      );
+      const { error } = await writeOwnProfile(context.supabase, context.userId, {
+        full_name: data.full_name,
+        phone: data.phone,
+      });
       if (error) throw new Error(error.message);
       return { ok: true };
     }),
