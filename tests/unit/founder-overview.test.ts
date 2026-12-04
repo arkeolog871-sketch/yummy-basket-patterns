@@ -37,7 +37,8 @@ describe("kurucu özeti yetkiyle sınırlı", () => {
 
   it("panel yalnızca sahibe çiziliyor", () => {
     expect(route).toContain("<OverviewPanel />");
-    expect(route).toMatch(/\{isOwner \? <OverviewPanel \/> : null\}/);
+    // Özet "Bugün" bölümünde ve yine yalnız sahibe (Bugün bölümü de yalnız sahibe açık).
+    expect(route).toMatch(/activeSection\.id === "bugun" && isOwner \? <OverviewPanel \/> : null/);
   });
 });
 
