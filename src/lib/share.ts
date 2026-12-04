@@ -144,3 +144,14 @@ export function shareTargetUrl(target: ShareTarget, payload: SharePayload): stri
       return `mailto:?subject=${enc(payload.title)}&body=${enc(full)}`;
   }
 }
+
+/** "/restoran/<slug>" ise işletmenin slug'ı, değilse null. */
+export function businessSlugFromPath(pathname: string): string | null {
+  const match = /^\/restoran\/([^/?#]+)\/?$/.exec(pathname);
+  if (!match?.[1]) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}

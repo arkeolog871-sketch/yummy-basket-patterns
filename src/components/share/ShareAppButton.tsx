@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import { Share, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShareSheet } from "@/components/share/ShareSheet";
-import { appSharePayload } from "@/lib/share";
+import { restaurantDetailQuery } from "@/lib/catalog.queries";
+import {
+  appSharePayload,
+  businessShareImage,
+  businessSharePayload,
+  businessSlugFromPath,
+  type ShareableBusiness,
+} from "@/lib/share";
 
 /** iPhone/iPad (iPadOS kendini Mac gibi tanıtır; dokunmatik noktadan ayrılır). */
 function isAppleTouchDevice(): boolean {
@@ -14,9 +23,16 @@ function isAppleTouchDevice(): boolean {
 }
 
 /**
- * Üst menüdeki paylaş düğmesi: uygulamanın kendisini paylaşır. İşletme
- * sayfasındaki paneli (ShareSheet) birebir kullanır; bağlantı akıllı indirme
- * adresi (/uygulama).
+ * Üst menüdeki paylaş düğmesi. Bulunduğu sayfaya göre paylaşır:
+ *
+ * - İşletme sayfasında o işletmeyi: bağlantının önizlemesi işletmenin kartı
+ *   (kapak görseli, logo, puan, saat, telefon, menü). YAŞANDI: düğme her
+ *   sayfada uygulamanın tanıtımını paylaşıyordu; işletme sayfasında üstteki
+ *   düğmeye basan kişi işletme yerine uygulama kartını gönderiyordu.
+ * - Diğer sayfalarda uygulamanın kendisini: akıllı indirme adresi (/uygulama).
+ *
+ * İşletme verisi sayfanın kendi sorgusundan (aynı önbellek anahtarı) gelir;
+ * ek istek yapılmaz. Veri henüz yoksa uygulama paylaşılır.
  *
  * Önceden bu yerde metin ayarları (T) düğmesi vardı; kullanıcı isteğiyle
  * kaldırıldı. Kaydedilmiş metin tercihleri (useTextPrefs) cihazda geçerli
@@ -28,6 +44,14 @@ export function ShareAppButton() {
   useEffect(() => setApple(isAppleTouchDevice()), []);
   const Icon = apple ? Share : Share2;
 
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const slug = businessSlugFromPath(pathname);
+  const detail = useQuery({
+    ...restaurantDetailQuery(slug ?? ""),
+    enabled: Boolean(slug),
+  });
+  const business = (slug ? detail.data?.restaurant : null) as ShareableBusiness | null | undefined;
+
   return (
     <>
       <Button
@@ -35,19 +59,29 @@ export function ShareAppButton() {
         variant="outline"
         size="icon"
         className="rounded-full"
-        aria-label="Uygulamayı paylaş"
+        aria-label={business ? `${business.name} sayfasını paylaş` : "Uygulamayı paylaş"}
         title="Paylaş"
         onClick={() => setOpen(true)}
       >
         <Icon className="size-4" />
       </Button>
-      <ShareSheet
-        open={open}
-        onOpenChange={setOpen}
-        payload={appSharePayload()}
-        previewImage="/app-icon-192.png"
-        subtitle="Uygulamayı arkadaşlarınla paylaş"
-      />
+      {business ? (
+        <ShareSheet
+          open={open}
+          onOpenChange={setOpen}
+          payload={businessSharePayload(business)}
+          previewImage={businessShareImage(business)}
+          subtitle={business.tagline}
+        />
+      ) : (
+        <ShareSheet
+          open={open}
+          onOpenChange={setOpen}
+          payload={appSharePayload()}
+          previewImage="/app-icon-192.png"
+          subtitle="Uygulamayı arkadaşlarınla paylaş"
+        />
+      )}
     </>
   );
 }
