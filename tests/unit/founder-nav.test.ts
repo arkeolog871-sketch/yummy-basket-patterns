@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   FOUNDER_SECTIONS,
+  FOUNDER_BUSINESS_TABS,
   FOUNDER_SETTINGS_GROUPS,
+  resolveBusinessTab,
   resolveFounderView,
   visibleFounderSections,
 } from "@/lib/founder-nav";
@@ -42,15 +44,12 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
     ]);
   });
 
-  it("bölge yöneticisi eskisi gibi yalnız işletme, menü, ürün ve sipariş sekmelerini görüyor", () => {
+  it("bölge yöneticisi yalnız işletme ve sipariş bölümlerini görüyor", () => {
     const sections = visibleFounderSections(false);
     expect(sections.map((section) => section.id)).toEqual(["isletmeler", "siparisler"]);
     expect(sections.flatMap((section) => section.tabs.map((item) => item.id))).toEqual([
       "isletmeler",
       "basvurular",
-      "kategoriler",
-      "urunler",
-      "toplu-urun",
       "siparisler",
     ]);
   });
@@ -96,5 +95,49 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
     expect(route).toContain("validateSearch");
     expect(route).toContain("<FounderSectionNav");
     expect(route).not.toContain("TabsTrigger");
+  });
+});
+
+describe("işletme sayfası: bir işletmenin her şeyi tek yerde", () => {
+  const route = read("src/routes/kurucu.tsx");
+
+  it("alt sekmeler: Bilgiler, Menü, Ürünler, Toplu ürün, Bildirim", () => {
+    expect(FOUNDER_BUSINESS_TABS.map((item) => item.label)).toEqual([
+      "Bilgiler",
+      "Menü",
+      "Ürünler",
+      "Toplu ürün",
+      "Bildirim",
+    ]);
+  });
+
+  it("bilinmeyen alt sekme Bilgiler'e düşüyor", () => {
+    expect(resolveBusinessTab(undefined)).toBe("bilgiler");
+    expect(resolveBusinessTab("kullanicilar")).toBe("bilgiler");
+    expect(resolveBusinessTab("toplu")).toBe("toplu");
+  });
+
+  it("açık işletme ve alt sekme adreste (geri tuşu, yenileme)", () => {
+    expect(route).toMatch(/isletme\?: string/);
+    expect(route).toMatch(/alt\?: string/);
+    expect(route).toContain("tab={resolveBusinessTab(search.alt)}");
+  });
+
+  it("menü, ürün, toplu ürün ve bildirim paneli işletmeyi yeniden sormuyor", () => {
+    expect(route).not.toContain("<BusinessSelect");
+    expect(route).toContain("<MenuCategoryPanel restaurantId={openBusinessId}");
+    expect(route).toContain("<MenuItemPanel restaurantId={openBusinessId}");
+    expect(route).toContain("<BulkProductPanel restaurantId={openBusinessId} />");
+    expect(route).toContain("<NotificationLinkPanel restaurantId={openBusinessId} />");
+  });
+
+  it("listede işletmeye dokununca sayfası açılıyor; yeni işletme ayrı formda", () => {
+    expect(route).toContain("onOpen={(id) => openBusiness({ id })}");
+    expect(route).toContain("onCreate={() => openBusiness({ create: true })}");
+    expect(route).toContain('view={creatingBusiness ? { kind: "create" } : { kind: "list" }}');
+  });
+
+  it("bulunamayan ya da yetki dışı işletme için boş form değil uyarı çıkıyor", () => {
+    expect(route).toContain("İşletme bulunamadı. Silinmiş ya da yetkiniz dışında olabilir.");
   });
 });

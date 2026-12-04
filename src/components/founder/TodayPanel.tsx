@@ -190,7 +190,12 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
           <button
             type="button"
             data-testid="today-quick-business"
-            onClick={() => onOpen({ section: "isletmeler", tab: "isletmeler" })}
+            onClick={() =>
+              void navigate({
+                to: "/kurucu",
+                search: { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" },
+              })
+            }
             className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 py-3 text-sm font-medium transition hover:bg-muted/60"
           >
             <Plus className="size-4" /> İşletme ekle
