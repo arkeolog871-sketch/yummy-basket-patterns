@@ -47,7 +47,8 @@ describe("Bugün ekranı", () => {
   it("hızlı işlemler: duyuru gönder ve işletme ekle", () => {
     const panel = read("src/components/founder/TodayPanel.tsx");
     expect(panel).toContain('onOpen({ section: "ayarlar", tab: "bildirimler" })');
-    expect(panel).toContain('onOpen({ section: "isletmeler", tab: "isletmeler" })');
+    // İşletme ekle doğrudan yeni işletme formunu açar.
+    expect(panel).toContain('search: { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" }');
   });
 
   it("panel Bugün'de bekleyen işleri ve genel durumu yalnız sahibe gösteriyor, menüde rozet var", () => {

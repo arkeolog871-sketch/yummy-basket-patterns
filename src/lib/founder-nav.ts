@@ -65,13 +65,10 @@ export const FOUNDER_SECTIONS: FounderSection[] = [
     id: "isletmeler",
     label: "İşletmeler",
     ownerOnly: false,
-    tabs: [
-      tab("isletmeler", "İşletmeler", false),
-      tab("basvurular", "Başvurular", false),
-      tab("kategoriler", "Menü kategorileri", false),
-      tab("urunler", "Ürünler", false),
-      tab("toplu-urun", "Toplu ürün", false),
-    ],
+    // Menü, ürünler, toplu ürün ve bildirim bağlantısı artık işletmenin kendi
+    // sayfasında (bkz. FOUNDER_BUSINESS_TABS); her sekmede işletmeyi yeniden
+    // seçmek gerekmiyor.
+    tabs: [tab("isletmeler", "İşletmeler", false), tab("basvurular", "Başvurular", false)],
   },
   {
     id: "siparisler",
@@ -143,4 +140,24 @@ export function founderTabLabel(id: string): string {
     if (found) return found.label;
   }
   return id;
+}
+
+/**
+ * İşletme sayfasının alt sekmeleri (İşletmeler listesinde bir işletmeye
+ * dokununca). Bölge yöneticisi de görür: işletme listesi zaten kendi
+ * bölgesiyle sınırlı, sunucu da her işlemde bölgeyi ayrıca denetliyor.
+ */
+export const FOUNDER_BUSINESS_TABS = [
+  { id: "bilgiler", label: "Bilgiler" },
+  { id: "menu", label: "Menü" },
+  { id: "urunler", label: "Ürünler" },
+  { id: "toplu", label: "Toplu ürün" },
+  { id: "bildirim", label: "Bildirim" },
+] as const;
+
+export type FounderBusinessTab = (typeof FOUNDER_BUSINESS_TABS)[number]["id"];
+
+/** Adresteki `alt` değerini geçerli bir işletme sekmesine çevirir (varsayılan: Bilgiler). */
+export function resolveBusinessTab(value: string | null | undefined): FounderBusinessTab {
+  return FOUNDER_BUSINESS_TABS.find((item) => item.id === value)?.id ?? "bilgiler";
 }

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   UserPlus,
   Search,
+  ArrowLeft,
   ArrowUp,
   ArrowDown,
   GripVertical,
@@ -102,8 +103,11 @@ import {
   FounderSettingsList,
 } from "@/components/founder/FounderNav";
 import {
+  FOUNDER_BUSINESS_TABS,
+  resolveBusinessTab,
   resolveFounderView,
   visibleFounderSections,
+  type FounderBusinessTab,
   type FounderSectionId,
 } from "@/lib/founder-nav";
 import { ProductImportPanel } from "@/components/products/ProductImportPanel";
@@ -114,7 +118,16 @@ import { CompliancePanel } from "@/components/founder/CompliancePanel";
 import { DeletionRequestsPanel } from "@/components/founder/DeletionRequestsPanel";
 import { shrinkFileForUse, type MediaUse } from "@/lib/image-resize";
 
-type FounderSearch = { bolum?: string; sekme?: string };
+type FounderSearch = {
+  bolum?: string;
+  sekme?: string;
+  /** Açık işletme sayfasının kimliği (İşletmeler bölümü). */
+  isletme?: string;
+  /** İşletme sayfasındaki alt sekme (bilgiler, menu, urunler, toplu, bildirim). */
+  alt?: string;
+  /** "1" ise yeni işletme formu açık. */
+  yeni?: string;
+};
 
 export const Route = createFileRoute("/kurucu")({
   // Açık bölüm/sekme adreste tutulur: telefonun geri tuşu bir önceki
@@ -123,6 +136,11 @@ export const Route = createFileRoute("/kurucu")({
     const next: FounderSearch = {};
     if (typeof search["bolum"] === "string" && search["bolum"]) next.bolum = search["bolum"];
     if (typeof search["sekme"] === "string" && search["sekme"]) next.sekme = search["sekme"];
+    for (const key of ["isletme", "alt", "yeni"] as const) {
+      const value = search[key];
+      if (typeof value === "string" && value) next[key] = value;
+      else if (typeof value === "number") next[key] = String(value);
+    }
     return next;
   },
   head: () => ({
@@ -358,7 +376,27 @@ function FounderDashboard({
     window.scrollTo({ top: 0 });
   }
 
+  /** İşletme sayfasını (veya yeni işletme formunu) açar; adres geri tuşuyla uyumlu. */
+  function openBusiness(next: { id: string; alt?: FounderBusinessTab } | { create: true }) {
+    void navigate({
+      to: "/kurucu",
+      search:
+        "create" in next
+          ? { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" }
+          : {
+              bolum: "isletmeler",
+              sekme: "isletmeler",
+              isletme: next.id,
+              ...(next.alt && next.alt !== "bilgiler" ? { alt: next.alt } : {}),
+            },
+    });
+    window.scrollTo({ top: 0 });
+  }
+
   const data = useQuery({ queryKey: ["admin-data"], queryFn: () => fetchAdminData() });
+  const businessesList = data.data?.businesses ?? [];
+  const openBusinessId = view.tab === "isletmeler" ? (search.isletme ?? null) : null;
+  const creatingBusiness = view.tab === "isletmeler" && !openBusinessId && search.yeni === "1";
   // Kullanıcı listesi yalnızca sahibe açıktır (sunucu tarafında da founder zorunlu).
   const users = useQuery({
     queryKey: ["admin-users"],
@@ -428,7 +466,7 @@ function FounderDashboard({
       {activeSection.id === "ayarlar" && view.tab ? (
         <FounderSettingsBack tab={view.tab} onBack={() => openView({ section: "ayarlar" })} />
       ) : null}
-      {activeSection.id !== "ayarlar" ? (
+      {activeSection.id !== "ayarlar" && !openBusinessId && !creatingBusiness ? (
         <FounderSectionTabs
           section={activeSection}
           active={view.tab}
@@ -499,29 +537,54 @@ function FounderDashboard({
         ) : null}
 
         <TabsContent value="isletmeler" className="mt-6 space-y-6">
-          <NotificationLinkPanel businesses={data.data?.businesses ?? []} />
-          <BusinessPanel
-            businesses={data.data?.businesses ?? []}
-            onDone={invalidate}
-            isOwner={isOwner}
-            regions={regions}
-          />
+          {openBusinessId ? (
+            <BusinessDetail
+              businessId={openBusinessId}
+              tab={resolveBusinessTab(search.alt)}
+              businesses={businessesList}
+              loading={data.isLoading}
+              onTab={(alt) => openBusiness({ id: openBusinessId, alt })}
+              onBack={() => openView({ section: "isletmeler", tab: "isletmeler" })}
+            >
+              {(tab) =>
+                tab === "bilgiler" ? (
+                  <BusinessPanel
+                    businesses={businessesList}
+                    onDone={invalidate}
+                    isOwner={isOwner}
+                    regions={regions}
+                    view={{ kind: "edit", id: openBusinessId }}
+                    onOpen={(id) => openBusiness({ id })}
+                    onCreate={() => openBusiness({ create: true })}
+                    onCloseForm={() => openView({ section: "isletmeler", tab: "isletmeler" })}
+                  />
+                ) : tab === "menu" ? (
+                  <MenuCategoryPanel restaurantId={openBusinessId} onDone={invalidate} />
+                ) : tab === "urunler" ? (
+                  <MenuItemPanel restaurantId={openBusinessId} onDone={invalidate} />
+                ) : tab === "toplu" ? (
+                  <BulkProductPanel restaurantId={openBusinessId} />
+                ) : (
+                  <NotificationLinkPanel restaurantId={openBusinessId} />
+                )
+              }
+            </BusinessDetail>
+          ) : (
+            <BusinessPanel
+              businesses={businessesList}
+              onDone={invalidate}
+              isOwner={isOwner}
+              regions={regions}
+              view={creatingBusiness ? { kind: "create" } : { kind: "list" }}
+              onOpen={(id) => openBusiness({ id })}
+              onCreate={() => openBusiness({ create: true })}
+              onCloseForm={() => openView({ section: "isletmeler", tab: "isletmeler" })}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="basvurular" className="mt-6">
           <ApplicationsPanel onApproved={invalidate} />
-        </TabsContent>
-
-        <TabsContent value="kategoriler" className="mt-6">
-          <MenuCategoryPanel businesses={data.data?.businesses ?? []} onDone={invalidate} />
-        </TabsContent>
-
-        <TabsContent value="urunler" className="mt-6">
-          <MenuItemPanel businesses={data.data?.businesses ?? []} onDone={invalidate} />
-        </TabsContent>
-
-        <TabsContent value="toplu-urun" className="mt-6">
-          <BulkProductPanel businesses={data.data?.businesses ?? []} />
         </TabsContent>
 
         {isOwner ? (
@@ -825,17 +888,71 @@ function matchesBusinessSearch(
   );
 }
 
+type BusinessPanelView = { kind: "list" } | { kind: "create" } | { kind: "edit"; id: string };
+
+/** İşletme satırından düzenleme formunun başlangıç değerleri. */
+function businessToForm(business: BusinessRow) {
+  return {
+    slug: business.slug,
+    name: business.name,
+    tagline: business.tagline ?? "",
+    category: business.category,
+    sector: business.sector ?? "",
+    cuisines: (business.cuisines ?? []).join(", "),
+    delivery_minutes: business.delivery_minutes,
+    delivery_fee: Number(business.delivery_fee),
+    min_order: Number(business.min_order),
+    onsite_only: Boolean(business.onsite_only),
+    cover_image_url: business.cover_image_url ?? "",
+    address: business.address ?? "",
+    district: business.district ?? "",
+    city: business.city ?? "",
+    latitude:
+      business.latitude === null || business.latitude === undefined
+        ? ""
+        : String(business.latitude),
+    longitude:
+      business.longitude === null || business.longitude === undefined
+        ? ""
+        : String(business.longitude),
+    maps_url: business.maps_url ?? "",
+    mobile_service: Boolean(business.mobile_service),
+    contact_email: business.contact_email ?? "",
+    contact_phone: business.contact_phone ?? "",
+    contact_person: business.contact_person ?? "",
+    is_active: business.is_active,
+    opens_at: (business.opens_at ?? "").slice(0, 5),
+    closes_at: (business.closes_at ?? "").slice(0, 5),
+    is_open_manual: business.is_open_manual !== false,
+  };
+}
+
+/**
+ * İşletmeler: üç görünüm.
+ * - list: tam genişlikte liste; satıra dokununca işletmenin sayfası açılır.
+ * - create: yalnız "Yeni işletme" formu (listedeki düğmeyle açılır).
+ * - edit: işletme sayfasının "Bilgiler" sekmesi; form seçili işletmeyle dolu.
+ * Eskiden form ve liste aynı ekranda yan yanaydı; uzun form listeyi aşağı itiyordu.
+ */
 function BusinessPanel({
   businesses,
   onDone,
   isOwner,
   regions,
+  view,
+  onOpen,
+  onCreate,
+  onCloseForm,
 }: {
   businesses: BusinessRow[];
   onDone: () => void;
   isOwner: boolean;
   /** Bölge yöneticisinin yetkili olduğu şehir/ilçe çiftleri; sahip için boştur. */
   regions: PanelRegion[];
+  view: BusinessPanelView;
+  onOpen: (id: string) => void;
+  onCreate: () => void;
+  onCloseForm: () => void;
 }) {
   // Sunucu (assertRegionAllowed) işletmeyi yalnızca yetkili bölgeye kaydettirir.
   // Bölge yöneticisine ilçe/şehir'i serbest metin olarak sormak, alan boş
@@ -863,6 +980,25 @@ function BusinessPanel({
   const [form, setForm] = useState(blankBusiness);
   const [pickedCover, setPickedCover] = useState<PickedImage | null>(null);
   const [search, setSearch] = useState("");
+  const editTarget =
+    view.kind === "edit" ? (businesses.find((business) => business.id === view.id) ?? null) : null;
+  const editTargetId = editTarget?.id ?? null;
+  // Form görünüme göre doldurulur: düzenlemede seçili işletme, yenide boş form.
+  // Yalnız açılan işletme değişince yeniden doldurulur; liste arka planda
+  // tazelendiğinde (ör. fotoğraf seçip uygulamaya dönünce) yazılanlar silinmez.
+  useEffect(() => {
+    if (view.kind === "edit") {
+      if (!editTarget) return;
+      setEditingId(editTarget.id);
+      setForm(businessToForm(editTarget));
+      setPickedCover(null);
+    } else if (view.kind === "create") {
+      setEditingId(null);
+      setForm(blankBusiness());
+      setPickedCover(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.kind, editTargetId, blankBusiness]);
   const activeSector = form.sector;
   const visibleBusinessesBase = businesses.filter((business) =>
     matchesBusinessSearch(business, search),
@@ -964,10 +1100,14 @@ function BusinessPanel({
             ? "İşletme oluşturuldu, doğrulama kodu e-postaya gönderildi"
             : "İşletme ve giriş hesabı oluşturuldu",
       );
-      setEditingId(null);
-      setForm(blankBusiness());
       setPickedCover(null);
       onDone();
+      // Yeni işletme kaydedilince listeye dönülür; düzenlemede sayfada kalınır
+      // (form, liste tazelenince kaydedilen değerlerle yeniden dolar).
+      if (!editingId) {
+        setForm(blankBusiness());
+        onCloseForm();
+      }
     },
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
   });
@@ -989,7 +1129,7 @@ function BusinessPanel({
   });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+    <div className="space-y-4">
       <BusinessDeleteDialog
         target={deleteTarget}
         pending={deleteMutation.isPending}
@@ -999,529 +1139,507 @@ function BusinessPanel({
           deleteMutation.mutate({ id, mode: "permanent", confirmName })
         }
       />
-      <form
-        className="space-y-3 rounded-3xl border border-border bg-card p-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!form.category.trim()) {
-            toast.error("Kategori seçin. Yazıp listeden seçebilirsiniz.");
-            return;
-          }
-          // "Kategori" alanı serbest metin: yazıp öneriye dokunulmazsa ana
-          // kategori (sector) hiç belirlenmiyordu ve kayıt sessizce ilk
-          // kategoriye (o an "Kafe") düşüyordu. Düzenlemede mevcut işletmenin
-          // sector'ü zaten dolu geldiği için bu yalnız yeni kayıtları etkiler.
-          if (!form.sector) {
-            toast.error("Ana kategori belirlenemedi: kategori alanında listeden bir öneri seçin.");
-            return;
-          }
-          saveMutation.mutate();
-        }}
-      >
-        <p className="text-sm font-semibold">
-          {editingId ? "İşletmeyi düzenle" : "Yeni işletme ekle"}
-        </p>
-        <Input
-          placeholder="Ad"
-          value={form.name}
-          onChange={(event) => {
-            const name = event.target.value;
-            setForm((current) => ({
-              ...current,
-              name,
-              slug:
-                editingId || current.slug !== slugify(current.name) ? current.slug : slugify(name),
-            }));
+      {view.kind === "list" ? null : (
+        <form
+          className="mx-auto max-w-2xl space-y-3 rounded-3xl border border-border bg-card p-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!form.category.trim()) {
+              toast.error("Kategori seçin. Yazıp listeden seçebilirsiniz.");
+              return;
+            }
+            // "Kategori" alanı serbest metin: yazıp öneriye dokunulmazsa ana
+            // kategori (sector) hiç belirlenmiyordu ve kayıt sessizce ilk
+            // kategoriye (o an "Kafe") düşüyordu. Düzenlemede mevcut işletmenin
+            // sector'ü zaten dolu geldiği için bu yalnız yeni kayıtları etkiler.
+            if (!form.sector) {
+              toast.error(
+                "Ana kategori belirlenemedi: kategori alanında listeden bir öneri seçin.",
+              );
+              return;
+            }
+            saveMutation.mutate();
           }}
-          required
-        />
-        <Input
-          placeholder="URL adı (ornek-isletme)"
-          value={form.slug}
-          onChange={(event) => setForm({ ...form, slug: slugify(event.target.value) })}
-          required
-        />
-        <Textarea
-          placeholder="Kısa tanıtım"
-          value={form.tagline}
-          onChange={(event) => setForm({ ...form, tagline: event.target.value })}
-        />
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">
-            Kategori (zorunlu) — yazın, listeden seçin
+        >
+          <p className="text-sm font-semibold">
+            {editingId ? "İşletmeyi düzenle" : "Yeni işletme ekle"}
           </p>
-          <CategorySearchField
-            catalog={catalog}
-            value={form.category}
-            suggestSector={activeSector}
-            required
-            placeholder="Kategori ara: kasap, kuaför, oto yıkama…"
-            onChange={(category) => setForm((current) => ({ ...current, category }))}
-            onPick={(entry) =>
+          <Input
+            placeholder="Ad"
+            value={form.name}
+            onChange={(event) => {
+              const name = event.target.value;
               setForm((current) => ({
                 ...current,
-                category: entry.name,
-                // Eşleşen ana kategori varsa o da seçilir; yoksa seçim aynen kalır.
-                sector:
-                  resolveCatalogSector(
-                    entry,
-                    categories.map((item) => item.slug),
-                  ) ?? current.sector,
-              }))
-            }
-            sectorLabel={(entry) => {
-              const slug = resolveCatalogSector(
-                entry,
-                categories.map((item) => item.slug),
-              );
-              return categories.find((item) => item.slug === slug)?.label ?? null;
+                name,
+                slug:
+                  editingId || current.slug !== slugify(current.name)
+                    ? current.slug
+                    : slugify(name),
+              }));
             }}
-          />
-        </div>
-        <Input
-          placeholder="Etiketler (virgülle)"
-          value={form.cuisines}
-          onChange={(event) => setForm({ ...form, cuisines: event.target.value })}
-        />
-        <div className="flex items-center justify-between rounded-2xl border border-border p-3">
-          <span className="text-sm">
-            <span className="font-medium">Yerinde hizmet</span>
-            <span className="block text-xs text-muted-foreground">
-              Dışarıya sipariş/teslimat yapmıyor (oto yıkama, kuaför, usta vb.). Müşteriler bu
-              işletmeden sipariş veremez.
-            </span>
-          </span>
-          <Switch
-            checked={form.onsite_only}
-            onCheckedChange={(checked) =>
-              setForm({
-                ...form,
-                onsite_only: checked,
-                ...(checked ? { delivery_fee: 0, min_order: 0 } : {}),
-              })
-            }
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <Input
-            type="number"
-            min={0}
-            placeholder="Süre (dk)"
-            value={form.delivery_minutes}
-            onChange={(event) => setForm({ ...form, delivery_minutes: Number(event.target.value) })}
+            required
           />
           <Input
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="Teslimat"
-            value={form.delivery_fee}
-            onChange={(event) => setForm({ ...form, delivery_fee: Number(event.target.value) })}
-            disabled={form.onsite_only}
+            placeholder="URL adı (ornek-isletme)"
+            value={form.slug}
+            onChange={(event) => setForm({ ...form, slug: slugify(event.target.value) })}
+            required
           />
-          <Input
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="Min. sepet"
-            value={form.min_order}
-            onChange={(event) => setForm({ ...form, min_order: Number(event.target.value) })}
-            disabled={form.onsite_only}
+          <Textarea
+            placeholder="Kısa tanıtım"
+            value={form.tagline}
+            onChange={(event) => setForm({ ...form, tagline: event.target.value })}
           />
-        </div>
-        {/* İşletme kapak görseli: esnaf URL üretemediği için kurucu telefondan/
-            galeriden doğrudan yükler. Seçilen görsel kaydetmede depoya yüklenir
-            ve cover_image_url onunla değişir. Metin URL alanı gelişmiş seçenek. */}
-        <div className="space-y-2 rounded-2xl border border-border p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium">İşletme kapak görseli</span>
-            {(pickedCover || form.cover_image_url) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="rounded-full text-destructive"
-                onClick={() => {
-                  setPickedCover(null);
-                  setForm((current) => ({ ...current, cover_image_url: "" }));
-                }}
-              >
-                <X className="size-4" /> Görseli kaldır
-              </Button>
-            )}
-          </div>
-          {(pickedCover?.previewUrl || form.cover_image_url) && (
-            <img
-              src={pickedCover?.previewUrl || form.cover_image_url}
-              alt="İşletme kapak önizleme"
-              className="h-32 w-full rounded-xl border border-border object-cover"
-            />
-          )}
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 py-3 text-sm text-muted-foreground hover:bg-muted/40">
-            <ImagePlus className="size-4" />
-            {pickedCover ? "Farklı görsel seç" : "Telefondan/galeriden kapak görseli yükle"}
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/avif"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (!file) return;
-                readUploadImageFile(file, "cover")
-                  .then((picked) => setPickedCover(picked))
-                  .catch((error: Error) => toast.error(error.message));
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">
+              Kategori (zorunlu) — yazın, listeden seçin
+            </p>
+            <CategorySearchField
+              catalog={catalog}
+              value={form.category}
+              suggestSector={activeSector}
+              required
+              placeholder="Kategori ara: kasap, kuaför, oto yıkama…"
+              onChange={(category) => setForm((current) => ({ ...current, category }))}
+              onPick={(entry) =>
+                setForm((current) => ({
+                  ...current,
+                  category: entry.name,
+                  // Eşleşen ana kategori varsa o da seçilir; yoksa seçim aynen kalır.
+                  sector:
+                    resolveCatalogSector(
+                      entry,
+                      categories.map((item) => item.slug),
+                    ) ?? current.sector,
+                }))
+              }
+              sectorLabel={(entry) => {
+                const slug = resolveCatalogSector(
+                  entry,
+                  categories.map((item) => item.slug),
+                );
+                return categories.find((item) => item.slug === slug)?.label ?? null;
               }}
             />
-          </label>
+          </div>
           <Input
-            placeholder="veya görsel adresi (https://…)"
-            value={form.cover_image_url}
-            onChange={(event) => setForm({ ...form, cover_image_url: event.target.value })}
-            disabled={Boolean(pickedCover)}
+            placeholder="Etiketler (virgülle)"
+            value={form.cuisines}
+            onChange={(event) => setForm({ ...form, cuisines: event.target.value })}
           />
-        </div>
-        <div className="space-y-2 rounded-2xl border border-border p-3">
-          <p className="text-xs font-medium text-muted-foreground">
-            {isOwner
-              ? "Konum (isteğe bağlı) — WhatsApp konum linki yol tarifinde Google Haritalar ile açılır"
-              : "Konum — bölge zorunludur, diğer alanlar isteğe bağlı. WhatsApp konum linki yol tarifinde Google Haritalar ile açılır"}
-          </p>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-4 shrink-0 accent-primary"
-              checked={form.mobile_service}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, mobile_service: event.target.checked }))
-              }
-            />
+          <div className="flex items-center justify-between rounded-2xl border border-border p-3">
             <span className="text-sm">
-              <span className="font-medium">İş yeri yok</span>
+              <span className="font-medium">Yerinde hizmet</span>
               <span className="block text-xs text-muted-foreground">
-                Adrese giderek hizmet veriyor (tesisatçı, usta, nakliye vb.). Konum ve açık adres
-                kaydedilmez; müşterilere “Adrese gelir” ve ilçe-şehir gösterilir, yol tarifi çıkmaz.
+                Dışarıya sipariş/teslimat yapmıyor (oto yıkama, kuaför, usta vb.). Müşteriler bu
+                işletmeden sipariş veremez.
               </span>
             </span>
-          </label>
-          {form.mobile_service ? null : (
-            <Input
-              placeholder="Açık adres (Mahalle, sokak, no)"
-              value={form.address}
-              onChange={(event) => setForm({ ...form, address: event.target.value })}
+            <Switch
+              checked={form.onsite_only}
+              onCheckedChange={(checked) =>
+                setForm({
+                  ...form,
+                  onsite_only: checked,
+                  ...(checked ? { delivery_fee: 0, min_order: 0 } : {}),
+                })
+              }
             />
-          )}
-          {isOwner ? (
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                placeholder="İlçe"
-                value={form.district}
-                onChange={(event) => setForm({ ...form, district: event.target.value })}
-              />
-              <Input
-                placeholder="Şehir"
-                value={form.city}
-                onChange={(event) => setForm({ ...form, city: event.target.value })}
-              />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Input
+              type="number"
+              min={0}
+              placeholder="Süre (dk)"
+              value={form.delivery_minutes}
+              onChange={(event) =>
+                setForm({ ...form, delivery_minutes: Number(event.target.value) })
+              }
+            />
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              placeholder="Teslimat"
+              value={form.delivery_fee}
+              onChange={(event) => setForm({ ...form, delivery_fee: Number(event.target.value) })}
+              disabled={form.onsite_only}
+            />
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              placeholder="Min. sepet"
+              value={form.min_order}
+              onChange={(event) => setForm({ ...form, min_order: Number(event.target.value) })}
+              disabled={form.onsite_only}
+            />
+          </div>
+          {/* İşletme kapak görseli: esnaf URL üretemediği için kurucu telefondan/
+            galeriden doğrudan yükler. Seçilen görsel kaydetmede depoya yüklenir
+            ve cover_image_url onunla değişir. Metin URL alanı gelişmiş seçenek. */}
+          <div className="space-y-2 rounded-2xl border border-border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">İşletme kapak görseli</span>
+              {(pickedCover || form.cover_image_url) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full text-destructive"
+                  onClick={() => {
+                    setPickedCover(null);
+                    setForm((current) => ({ ...current, cover_image_url: "" }));
+                  }}
+                >
+                  <X className="size-4" /> Görseli kaldır
+                </Button>
+              )}
             </div>
-          ) : (
-            <div className="space-y-1">
-              <select
-                value={String(findRegionIndex(regions, form.district, form.city))}
+            {(pickedCover?.previewUrl || form.cover_image_url) && (
+              <img
+                src={pickedCover?.previewUrl || form.cover_image_url}
+                alt="İşletme kapak önizleme"
+                className="h-32 w-full rounded-xl border border-border object-cover"
+              />
+            )}
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 py-3 text-sm text-muted-foreground hover:bg-muted/40">
+              <ImagePlus className="size-4" />
+              {pickedCover ? "Farklı görsel seç" : "Telefondan/galeriden kapak görseli yükle"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/avif"
+                className="hidden"
                 onChange={(event) => {
-                  const region = regions[Number(event.target.value)];
-                  if (!region) return;
-                  setForm({
-                    ...form,
-                    district: titleCaseTr(region.district),
-                    city: titleCaseTr(region.city),
-                  });
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  readUploadImageFile(file, "cover")
+                    .then((picked) => setPickedCover(picked))
+                    .catch((error: Error) => toast.error(error.message));
                 }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                aria-label="İşletmenin bölgesi"
-              >
-                {regions.map((region, index) => (
-                  <option key={`${region.district}-${region.city}`} value={String(index)}>
-                    {titleCaseTr(region.district)}, {titleCaseTr(region.city)}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">
-                İşletme yalnızca yetkili olduğunuz bölgeye eklenebilir.
-              </p>
-            </div>
-          )}
-          {form.mobile_service ? null : (
-            <>
+              />
+            </label>
+            <Input
+              placeholder="veya görsel adresi (https://…)"
+              value={form.cover_image_url}
+              onChange={(event) => setForm({ ...form, cover_image_url: event.target.value })}
+              disabled={Boolean(pickedCover)}
+            />
+          </div>
+          <div className="space-y-2 rounded-2xl border border-border p-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              {isOwner
+                ? "Konum (isteğe bağlı) — WhatsApp konum linki yol tarifinde Google Haritalar ile açılır"
+                : "Konum — bölge zorunludur, diğer alanlar isteğe bağlı. WhatsApp konum linki yol tarifinde Google Haritalar ile açılır"}
+            </p>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 shrink-0 accent-primary"
+                checked={form.mobile_service}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, mobile_service: event.target.checked }))
+                }
+              />
+              <span className="text-sm">
+                <span className="font-medium">İş yeri yok</span>
+                <span className="block text-xs text-muted-foreground">
+                  Adrese giderek hizmet veriyor (tesisatçı, usta, nakliye vb.). Konum ve açık adres
+                  kaydedilmez; müşterilere “Adrese gelir” ve ilçe-şehir gösterilir, yol tarifi
+                  çıkmaz.
+                </span>
+              </span>
+            </label>
+            {form.mobile_service ? null : (
+              <Input
+                placeholder="Açık adres (Mahalle, sokak, no)"
+                value={form.address}
+                onChange={(event) => setForm({ ...form, address: event.target.value })}
+              />
+            )}
+            {isOwner ? (
               <div className="grid grid-cols-2 gap-2">
                 <Input
-                  placeholder={LATITUDE_FIELD_PLACEHOLDER}
-                  value={form.latitude}
-                  onChange={(event) => setForm({ ...form, latitude: event.target.value })}
+                  placeholder="İlçe"
+                  value={form.district}
+                  onChange={(event) => setForm({ ...form, district: event.target.value })}
                 />
                 <Input
-                  placeholder={LONGITUDE_FIELD_PLACEHOLDER}
-                  value={form.longitude}
-                  onChange={(event) => setForm({ ...form, longitude: event.target.value })}
+                  placeholder="Şehir"
+                  value={form.city}
+                  onChange={(event) => setForm({ ...form, city: event.target.value })}
                 />
               </div>
-              <Input
-                placeholder="WhatsApp konum veya Google Maps bağlantısı (https://maps…)"
-                value={form.maps_url}
-                onChange={(event) => setForm({ ...form, maps_url: event.target.value })}
-              />
-            </>
-          )}
-        </div>
-        <div className="space-y-2 rounded-2xl border border-border p-3">
-          <p className="text-xs font-medium text-muted-foreground">
-            İletişim — kayıtta bu e-postaya 6 haneli doğrulama kodu gönderilir; kod doğrulanmadan
-            işletme vitrinde aktif olmaz
-          </p>
-          <Input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="İşletme e-postası (ornek@isletme.com)"
-            value={form.contact_email}
-            onChange={(event) => setForm({ ...form, contact_email: event.target.value })}
-            required
-          />
-          <Input
-            type="tel"
-            inputMode="tel"
-            placeholder="İşletme telefonu (05xx xxx xx xx)"
-            value={form.contact_phone}
-            onChange={(event) => setForm({ ...form, contact_phone: event.target.value })}
-            required
-          />
-          <Input
-            placeholder="Yetkili ad soyad (kişisel isim)"
-            autoComplete="name"
-            value={form.contact_person}
-            onChange={(event) => setForm({ ...form, contact_person: event.target.value })}
-            required
-          />
-          <p className="text-xs text-muted-foreground">
-            İşletme adı ayrı bir alandır; buraya işletmeyi yöneten kişinin ad soyadını yazın.
-          </p>
-        </div>
-        <div className="flex items-center justify-between rounded-2xl border border-border p-3">
-          <span className="text-sm">Yayında</span>
-          <Switch
-            checked={form.is_active}
-            onCheckedChange={(checked) => setForm({ ...form, is_active: checked })}
-          />
-        </div>
-        <div className="space-y-3 rounded-2xl border border-border p-3">
-          <p className="text-xs font-medium text-muted-foreground">
-            Çalışma saatleri — boş bırakılırsa 24 saat açık kabul edilir
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs">Açılış</Label>
-              <Input
-                type="time"
-                value={form.opens_at}
-                onChange={(event) => setForm({ ...form, opens_at: event.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Kapanış</Label>
-              <Input
-                type="time"
-                value={form.closes_at}
-                onChange={(event) => setForm({ ...form, closes_at: event.target.value })}
-              />
-            </div>
+            ) : (
+              <div className="space-y-1">
+                <select
+                  value={String(findRegionIndex(regions, form.district, form.city))}
+                  onChange={(event) => {
+                    const region = regions[Number(event.target.value)];
+                    if (!region) return;
+                    setForm({
+                      ...form,
+                      district: titleCaseTr(region.district),
+                      city: titleCaseTr(region.city),
+                    });
+                  }}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  aria-label="İşletmenin bölgesi"
+                >
+                  {regions.map((region, index) => (
+                    <option key={`${region.district}-${region.city}`} value={String(index)}>
+                      {titleCaseTr(region.district)}, {titleCaseTr(region.city)}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  İşletme yalnızca yetkili olduğunuz bölgeye eklenebilir.
+                </p>
+              </div>
+            )}
+            {form.mobile_service ? null : (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    placeholder={LATITUDE_FIELD_PLACEHOLDER}
+                    value={form.latitude}
+                    onChange={(event) => setForm({ ...form, latitude: event.target.value })}
+                  />
+                  <Input
+                    placeholder={LONGITUDE_FIELD_PLACEHOLDER}
+                    value={form.longitude}
+                    onChange={(event) => setForm({ ...form, longitude: event.target.value })}
+                  />
+                </div>
+                <Input
+                  placeholder="WhatsApp konum veya Google Maps bağlantısı (https://maps…)"
+                  value={form.maps_url}
+                  onChange={(event) => setForm({ ...form, maps_url: event.target.value })}
+                />
+              </>
+            )}
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm">Şu an sipariş alıyor</span>
+          <div className="space-y-2 rounded-2xl border border-border p-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              İletişim — kayıtta bu e-postaya 6 haneli doğrulama kodu gönderilir; kod doğrulanmadan
+              işletme vitrinde aktif olmaz
+            </p>
+            <Input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="İşletme e-postası (ornek@isletme.com)"
+              value={form.contact_email}
+              onChange={(event) => setForm({ ...form, contact_email: event.target.value })}
+              required
+            />
+            <Input
+              type="tel"
+              inputMode="tel"
+              placeholder="İşletme telefonu (05xx xxx xx xx)"
+              value={form.contact_phone}
+              onChange={(event) => setForm({ ...form, contact_phone: event.target.value })}
+              required
+            />
+            <Input
+              placeholder="Yetkili ad soyad (kişisel isim)"
+              autoComplete="name"
+              value={form.contact_person}
+              onChange={(event) => setForm({ ...form, contact_person: event.target.value })}
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              İşletme adı ayrı bir alandır; buraya işletmeyi yöneten kişinin ad soyadını yazın.
+            </p>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl border border-border p-3">
+            <span className="text-sm">Yayında</span>
             <Switch
-              checked={form.is_open_manual}
-              onCheckedChange={(checked) => setForm({ ...form, is_open_manual: checked })}
+              checked={form.is_active}
+              onCheckedChange={(checked) => setForm({ ...form, is_active: checked })}
             />
           </div>
-        </div>
-        <div className="flex gap-2">
-          <Button type="submit" className="rounded-full" disabled={saveMutation.isPending}>
-            <Plus className="size-4" /> {editingId ? "Kaydet" : "Ekle"}
-          </Button>
-          {editingId ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="rounded-full"
-              onClick={() => {
-                setEditingId(null);
-                setForm(blankBusiness());
-                setPickedCover(null);
-              }}
-            >
-              Vazgeç
+          <div className="space-y-3 rounded-2xl border border-border p-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              Çalışma saatleri — boş bırakılırsa 24 saat açık kabul edilir
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Açılış</Label>
+                <Input
+                  type="time"
+                  value={form.opens_at}
+                  onChange={(event) => setForm({ ...form, opens_at: event.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Kapanış</Label>
+                <Input
+                  type="time"
+                  value={form.closes_at}
+                  onChange={(event) => setForm({ ...form, closes_at: event.target.value })}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Şu an sipariş alıyor</span>
+              <Switch
+                checked={form.is_open_manual}
+                onCheckedChange={(checked) => setForm({ ...form, is_open_manual: checked })}
+              />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" className="rounded-full" disabled={saveMutation.isPending}>
+              <Plus className="size-4" /> {editingId ? "Kaydet" : "Ekle"}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {view.kind === "create" ? (
+              <Button type="button" variant="ghost" className="rounded-full" onClick={onCloseForm}>
+                Vazgeç
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      )}
 
-      <div className="flex flex-col gap-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={`İşletme ara (ad, alt tür, /url) — ${businesses.length} işletme`}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <div className="overflow-hidden rounded-3xl border border-border bg-card">
-          {businesses.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">Kayıtlı işletme yok.</p>
-          ) : visibleBusinesses.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">"{search}" ile eşleşen işletme yok.</p>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={visibleBusinesses.map((business) => business.id)}
-                strategy={verticalListSortingStrategy}
+      {view.kind !== "list" ? null : (
+        <div className="flex flex-col gap-3">
+          <Button type="button" className="self-start rounded-full" onClick={onCreate}>
+            <Plus className="size-4" /> Yeni işletme
+          </Button>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder={`İşletme ara (ad, alt tür, /url) — ${businesses.length} işletme`}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div className="overflow-hidden rounded-3xl border border-border bg-card">
+            {businesses.length === 0 ? (
+              <p className="p-6 text-sm text-muted-foreground">Kayıtlı işletme yok.</p>
+            ) : visibleBusinesses.length === 0 ? (
+              <p className="p-6 text-sm text-muted-foreground">
+                "{search}" ile eşleşen işletme yok.
+              </p>
+            ) : (
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
               >
-                {visibleBusinesses.map((business, index) => (
-                  <SortableBusinessRow key={business.id} id={business.id} disabled={!canReorder}>
-                    {({ attributes, listeners }) => (
-                      <>
-                        <div className="flex min-w-0 items-center gap-2">
-                          {canReorder ? (
-                            <>
-                              <button
-                                type="button"
-                                className="touch-none cursor-grab rounded-full p-1 text-muted-foreground active:cursor-grabbing"
-                                aria-label="Basılı tutup sürükleyerek sırala"
-                                {...attributes}
-                                {...listeners}
-                              >
-                                <GripVertical className="size-4" />
-                              </button>
-                              <div className="flex flex-col">
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="size-6 rounded-full"
-                                  aria-label="Yukarı taşı"
-                                  disabled={index === 0 || moveMutation.isPending}
-                                  onClick={() =>
-                                    moveMutation.mutate({ id: business.id, direction: "up" })
-                                  }
+                <SortableContext
+                  items={visibleBusinesses.map((business) => business.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {visibleBusinesses.map((business, index) => (
+                    <SortableBusinessRow key={business.id} id={business.id} disabled={!canReorder}>
+                      {({ attributes, listeners }) => (
+                        <>
+                          <div className="flex min-w-0 items-center gap-2">
+                            {canReorder ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="touch-none cursor-grab rounded-full p-1 text-muted-foreground active:cursor-grabbing"
+                                  aria-label="Basılı tutup sürükleyerek sırala"
+                                  {...attributes}
+                                  {...listeners}
                                 >
-                                  <ArrowUp className="size-4" />
-                                </Button>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="size-6 rounded-full"
-                                  aria-label="Aşağı taşı"
-                                  disabled={
-                                    index === visibleBusinesses.length - 1 || moveMutation.isPending
-                                  }
-                                  onClick={() =>
-                                    moveMutation.mutate({ id: business.id, direction: "down" })
-                                  }
-                                >
-                                  <ArrowDown className="size-4" />
-                                </Button>
-                              </div>
-                            </>
-                          ) : null}
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">
-                              {business.name}
-                              {business.is_active ? null : (
-                                <span className="ml-2 text-xs text-muted-foreground">(gizli)</span>
-                              )}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {business.category} · /{business.slug}
-                              {business.mobile_service ? " · Adrese gelir (iş yeri yok)" : ""}
-                              {business.onsite_only ? " · Yerinde hizmet (sipariş yok)" : ""}
-                            </p>
+                                  <GripVertical className="size-4" />
+                                </button>
+                                <div className="flex flex-col">
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-6 rounded-full"
+                                    aria-label="Yukarı taşı"
+                                    disabled={index === 0 || moveMutation.isPending}
+                                    onClick={() =>
+                                      moveMutation.mutate({ id: business.id, direction: "up" })
+                                    }
+                                  >
+                                    <ArrowUp className="size-4" />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-6 rounded-full"
+                                    aria-label="Aşağı taşı"
+                                    disabled={
+                                      index === visibleBusinesses.length - 1 ||
+                                      moveMutation.isPending
+                                    }
+                                    onClick={() =>
+                                      moveMutation.mutate({ id: business.id, direction: "down" })
+                                    }
+                                  >
+                                    <ArrowDown className="size-4" />
+                                  </Button>
+                                </div>
+                              </>
+                            ) : null}
+                            <button
+                              type="button"
+                              className="min-w-0 text-left"
+                              onClick={() => onOpen(business.id)}
+                            >
+                              <p className="truncate font-medium">
+                                {business.name}
+                                {business.is_active ? null : (
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    (gizli)
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {business.category} · /{business.slug}
+                                {business.mobile_service ? " · Adrese gelir (iş yeri yok)" : ""}
+                                {business.onsite_only ? " · Yerinde hizmet (sipariş yok)" : ""}
+                              </p>
+                            </button>
                           </div>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            className="rounded-full"
-                            aria-label="Düzenle"
-                            onClick={() => {
-                              setEditingId(business.id);
-                              setPickedCover(null);
-                              setForm({
-                                slug: business.slug,
-                                name: business.name,
-                                tagline: business.tagline ?? "",
-                                category: business.category,
-                                sector: business.sector ?? "",
-                                cuisines: (business.cuisines ?? []).join(", "),
-                                delivery_minutes: business.delivery_minutes,
-                                delivery_fee: Number(business.delivery_fee),
-                                min_order: Number(business.min_order),
-                                onsite_only: Boolean(business.onsite_only),
-                                cover_image_url: business.cover_image_url ?? "",
-                                address: business.address ?? "",
-                                district: business.district ?? "",
-                                city: business.city ?? "",
-                                latitude:
-                                  business.latitude === null || business.latitude === undefined
-                                    ? ""
-                                    : String(business.latitude),
-                                longitude:
-                                  business.longitude === null || business.longitude === undefined
-                                    ? ""
-                                    : String(business.longitude),
-                                maps_url: business.maps_url ?? "",
-                                mobile_service: Boolean(business.mobile_service),
-                                contact_email: business.contact_email ?? "",
-                                contact_phone: business.contact_phone ?? "",
-                                contact_person: business.contact_person ?? "",
-                                is_active: business.is_active,
-                                opens_at: (business.opens_at ?? "").slice(0, 5),
-                                closes_at: (business.closes_at ?? "").slice(0, 5),
-                                is_open_manual: business.is_open_manual !== false,
-                              });
-                            }}
-                          >
-                            <Pencil className="size-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            className="rounded-full"
-                            aria-label={
-                              business.is_active ? "Yayından kaldır" : "Kalıcı olarak sil"
-                            }
-                            onClick={() =>
-                              setDeleteTarget({
-                                id: business.id,
-                                name: business.name,
-                                is_active: business.is_active,
-                              })
-                            }
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </SortableBusinessRow>
-                ))}
-              </SortableContext>
-            </DndContext>
-          )}
+                          <div className="flex gap-1">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="rounded-full"
+                              aria-label={`${business.name} sayfasını aç`}
+                              onClick={() => onOpen(business.id)}
+                            >
+                              <Pencil className="size-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="rounded-full"
+                              aria-label={
+                                business.is_active ? "Yayından kaldır" : "Kalıcı olarak sil"
+                              }
+                              onClick={() =>
+                                setDeleteTarget({
+                                  id: business.id,
+                                  name: business.name,
+                                  is_active: business.is_active,
+                                })
+                              }
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </SortableBusinessRow>
+                  ))}
+                </SortableContext>
+              </DndContext>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1560,19 +1678,102 @@ function SortableBusinessRow({
   );
 }
 
-/** İşletme seçici — arama kutusu + select, 300+ işletmede taranabilir kalır. */
 /**
- * Kurucu/bölge yöneticisi için toplu ürün aktarımı: önce işletme seçilir,
- * sonra market listesi yüklenir. İşletme paneli kendi kataloğunu zaten
- * bildiği için orada seçici yok.
+ * İşletme sayfası: listede bir işletmeye dokununca açılır. Bilgiler, menü,
+ * ürünler, toplu ürün ve bildirim bağlantısı aynı işletme için alt sekmelerde;
+ * eskiden her sekmede işletmeyi yeniden seçmek gerekiyordu. Bölge yöneticisi
+ * yalnız kendi bölgesindeki işletmeleri listede görür; başka bir işletmenin
+ * kimliği adrese yazılsa da "bulunamadı" çıkar, sunucu da ayrıca denetler.
  */
+function BusinessDetail({
+  businessId,
+  tab,
+  businesses,
+  loading,
+  onTab,
+  onBack,
+  children,
+}: {
+  businessId: string;
+  tab: FounderBusinessTab;
+  businesses: BusinessRow[];
+  loading: boolean;
+  onTab: (tab: FounderBusinessTab) => void;
+  onBack: () => void;
+  children: (tab: FounderBusinessTab) => ReactNode;
+}) {
+  const business = businesses.find((item) => item.id === businessId) ?? null;
+  const back = (
+    <button
+      type="button"
+      onClick={onBack}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" /> İşletmeler
+    </button>
+  );
+  if (!business) {
+    return (
+      <div className="space-y-3">
+        {back}
+        <p className="text-sm text-muted-foreground">
+          {loading
+            ? "İşletme yükleniyor…"
+            : "İşletme bulunamadı. Silinmiş ya da yetkiniz dışında olabilir."}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4" data-testid="founder-business-detail">
+      <div className="flex flex-wrap items-center gap-2">
+        {back}
+        <h2 className="min-w-0 flex-1 truncate text-xl">
+          {business.name}
+          {business.is_active ? null : (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">(gizli)</span>
+          )}
+        </h2>
+        <Link
+          to="/restoran/$slug"
+          params={{ slug: business.slug }}
+          target="_blank"
+          className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+        >
+          Sayfayı gör <ExternalLink className="size-3.5" />
+        </Link>
+      </div>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist">
+        {FOUNDER_BUSINESS_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            data-testid={`founder-business-tab-${item.id}`}
+            onClick={() => onTab(item.id)}
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition ${
+              tab === item.id
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {/* Alt sekme değişince içerik yeniden kurulur; başka işletmeye geçişte form karışmaz. */}
+      <div key={`${business.id}:${tab}`}>{children(tab)}</div>
+    </div>
+  );
+}
+
 /**
  * Bildirim bağlantısı: hangi işletme sipariş bildirimi alabiliyor, alamıyorsa
  * sahibin hesabını bağlayacak kod. "Bildirim alamayan işletme" uyarısının
  * çözümü burada.
  */
-function NotificationLinkPanel({ businesses }: { businesses: BusinessRow[] }) {
-  const [restaurantId, setRestaurantId] = useState("");
+function NotificationLinkPanel({ restaurantId }: { restaurantId: string }) {
   return (
     <div className="space-y-4 rounded-3xl border border-border bg-card p-5">
       <div>
@@ -1582,67 +1783,17 @@ function NotificationLinkPanel({ businesses }: { businesses: BusinessRow[] }) {
           kullandığı hesabı bir kodla işletmeye bağlayın.
         </p>
       </div>
-      <BusinessSelect businesses={businesses} value={restaurantId} onChange={setRestaurantId} />
-      <VendorPairingPanel restaurantId={restaurantId || null} />
+      <VendorPairingPanel restaurantId={restaurantId} />
     </div>
   );
 }
 
-function BulkProductPanel({ businesses }: { businesses: BusinessRow[] }) {
-  const [restaurantId, setRestaurantId] = useState("");
+/** İşletme sayfasının "Toplu ürün" sekmesi: market listesi aktarımı ve eşitleme anahtarı. */
+function BulkProductPanel({ restaurantId }: { restaurantId: string }) {
   return (
     <div className="space-y-4">
-      <div className="rounded-3xl border border-border bg-card p-5">
-        <BusinessSelect businesses={businesses} value={restaurantId} onChange={setRestaurantId} />
-      </div>
-      <ProductImportPanel restaurantId={restaurantId || null} />
-      <SyncTokenPanel restaurantId={restaurantId || null} />
-    </div>
-  );
-}
-
-function BusinessSelect({
-  businesses,
-  value,
-  onChange,
-  required,
-}: {
-  businesses: BusinessRow[];
-  value: string;
-  onChange: (id: string) => void;
-  required?: boolean;
-}) {
-  const [search, setSearch] = useState("");
-  // Seçili işletme aramayla eşleşmese bile listede kalsın, aksi halde
-  // select'in değeri boş görünür ama form state'i hâlâ o işletmeyi tutar.
-  const options = businesses.filter(
-    (business) => business.id === value || matchesBusinessSearch(business, search),
-  );
-
-  return (
-    <div className="space-y-1.5">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="İşletme ara…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="pl-9"
-        />
-      </div>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        required={required}
-        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-      >
-        <option value="">İşletme seçin ({businesses.length})</option>
-        {options.map((business) => (
-          <option key={business.id} value={business.id}>
-            {business.name}
-          </option>
-        ))}
-      </select>
+      <ProductImportPanel restaurantId={restaurantId} />
+      <SyncTokenPanel restaurantId={restaurantId} />
     </div>
   );
 }
@@ -1657,16 +1808,13 @@ function useBusinessCatalog(restaurantId: string) {
   });
 }
 
-function MenuCategoryPanel({
-  businesses,
-  onDone,
-}: {
-  businesses: BusinessRow[];
-  onDone: () => void;
-}) {
+function MenuCategoryPanel({ restaurantId, onDone }: { restaurantId: string; onDone: () => void }) {
   const save = useServerFn(saveMenuCategory);
   const remove = useServerFn(deleteMenuCategory);
-  const [form, setForm] = useState({ restaurant_id: "", name: "", position: 0 });
+  const [form, setForm] = useState({ restaurant_id: restaurantId, name: "", position: 0 });
+  useEffect(() => {
+    setForm((current) => ({ ...current, restaurant_id: restaurantId }));
+  }, [restaurantId]);
   const catalog = useBusinessCatalog(form.restaurant_id);
   const categories = catalog.data?.categories ?? [];
 
@@ -1706,12 +1854,6 @@ function MenuCategoryPanel({
         }}
       >
         <p className="text-sm font-semibold">Yeni menü kategorisi</p>
-        <BusinessSelect
-          businesses={businesses}
-          value={form.restaurant_id}
-          onChange={(restaurant_id) => setForm({ ...form, restaurant_id })}
-          required
-        />
         <Input
           placeholder="Kategori adı"
           value={form.name}
@@ -1814,12 +1956,16 @@ async function readUploadImageFile(picked: File, use: MediaUse): Promise<PickedI
   });
 }
 
-function MenuItemPanel({ businesses, onDone }: { businesses: BusinessRow[]; onDone: () => void }) {
+function MenuItemPanel({ restaurantId, onDone }: { restaurantId: string; onDone: () => void }) {
   const save = useServerFn(saveMenuItem);
   const remove = useServerFn(deleteMenuItem);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
-  const [form, setForm] = useState(emptyItem);
+  const [form, setForm] = useState({ ...emptyItem, restaurant_id: restaurantId });
+  useEffect(() => {
+    setEditingId(null);
+    setForm({ ...emptyItem, restaurant_id: restaurantId });
+  }, [restaurantId]);
   const catalog = useBusinessCatalog(form.restaurant_id);
   const categories = catalog.data?.categories ?? [];
   const items = catalog.data?.items ?? [];
@@ -1882,15 +2028,6 @@ function MenuItemPanel({ businesses, onDone }: { businesses: BusinessRow[]; onDo
         }}
       >
         <p className="text-sm font-semibold">{editingId ? "Ürünü düzenle" : "Yeni ürün"}</p>
-        <BusinessSelect
-          businesses={businesses}
-          value={form.restaurant_id}
-          onChange={(restaurant_id) => {
-            setForm({ ...form, restaurant_id, category_id: "" });
-            setPickedImage(null);
-          }}
-          required
-        />
         <select
           value={form.category_id}
           onChange={(event) => setForm({ ...form, category_id: event.target.value })}
@@ -2006,7 +2143,7 @@ function MenuItemPanel({ businesses, onDone }: { businesses: BusinessRow[]; onDo
               className="rounded-full"
               onClick={() => {
                 setEditingId(null);
-                setForm(emptyItem);
+                setForm({ ...emptyItem, restaurant_id: restaurantId });
                 setPickedImage(null);
               }}
             >
