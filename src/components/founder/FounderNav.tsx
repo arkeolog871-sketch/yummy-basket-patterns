@@ -64,10 +64,13 @@ export function FounderSectionNav({
   sections,
   active,
   onSelect,
+  badges = {},
 }: {
   sections: FounderSection[];
   active: FounderSectionId;
   onSelect: (id: FounderSectionId) => void;
+  /** Bölümün yanında bekleyen iş sayısı (sıfırsa gösterilmez). */
+  badges?: Partial<Record<FounderSectionId, number>>;
 }) {
   return (
     <nav
@@ -81,6 +84,7 @@ export function FounderSectionNav({
         {sections.map((section) => {
           const Icon = SECTION_ICONS[section.id];
           const selected = section.id === active;
+          const badge = badges[section.id] ?? 0;
           return (
             <li key={section.id}>
               <button
@@ -92,7 +96,17 @@ export function FounderSectionNav({
                   selected ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Icon className="size-5 md:size-4" />
+                <span className="relative">
+                  <Icon className="size-5 md:size-4" />
+                  {badge > 0 ? (
+                    <span
+                      aria-label={`${badge} bekleyen iş`}
+                      className="absolute -right-2.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground"
+                    >
+                      {badge > 99 ? "99+" : badge}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="truncate">{section.label}</span>
               </button>
             </li>

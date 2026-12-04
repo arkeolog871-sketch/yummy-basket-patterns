@@ -1507,6 +1507,8 @@ export const getFounderOverview = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { istanbulDayStart } = await import("./founder-today");
+    const todayStart = istanbulDayStart(new Date()).toISOString();
     const OPEN_STATUSES = ["pending", "confirmed", "preparing", "on_the_way"] as const;
 
     /** Sayım sorgusu satır çekmez; büyüyen tablolarda tek maliyet count. */
@@ -1529,6 +1531,9 @@ export const getFounderOverview = createServerFn({ method: "GET" })
       orderOpen,
       pendingApplications,
       pendingDeletions,
+      userToday,
+      orderToday,
+      openErrors,
     ] = await Promise.all([
       countOf(() => supabaseAdmin.from("profiles").select("id", { count: "exact", head: true })),
       countOf(() =>
@@ -1561,6 +1566,25 @@ export const getFounderOverview = createServerFn({ method: "GET" })
           .from("account_deletion_requests")
           .select("id", { count: "exact", head: true })
           .eq("status", "pending"),
+      ),
+      // "Bugün" ekranı: İstanbul gününün başından beri.
+      countOf(() =>
+        supabaseAdmin
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", todayStart),
+      ),
+      countOf(() =>
+        supabaseAdmin
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", todayStart),
+      ),
+      countOf(() =>
+        supabaseAdmin
+          .from("app_errors")
+          .select("id", { count: "exact", head: true })
+          .eq("resolved", false),
       ),
     ]);
 
@@ -1629,6 +1653,7 @@ export const getFounderOverview = createServerFn({ method: "GET" })
         open: orderOpen,
         lastAt: lastOrderRow.data?.created_at ?? null,
       },
-      queue: { applications: pendingApplications, deletions: pendingDeletions },
+      queue: { applications: pendingApplications, deletions: pendingDeletions, errors: openErrors },
+      today: { users: userToday, orders: orderToday },
     };
   });

@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { founderSectionBadges, istanbulDayStart } from "@/lib/founder-today";
+
+const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
+
+describe("Bugün ekranı", () => {
+  it("gün İstanbul saatine göre başlıyor", () => {
+    // İstanbul 01:30 (UTC 22:30, önceki gün) → İstanbul günü 4 Aralık.
+    expect(istanbulDayStart(new Date("2026-12-03T22:30:00Z")).toISOString()).toBe(
+      "2026-12-03T21:00:00.000Z",
+    );
+    // İstanbul 23:59 (UTC 20:59) → aynı gün.
+    expect(istanbulDayStart(new Date("2026-12-04T20:59:00Z")).toISOString()).toBe(
+      "2026-12-03T21:00:00.000Z",
+    );
+  });
+
+  it("rozetler yalnız sahibin sıfırlayabileceği işleri sayıyor", () => {
+    expect(founderSectionBadges({ applications: 3, deletions: 1, errors: 2 })).toEqual({
+      bugun: 6,
+      isletmeler: 3,
+      kullanicilar: 1,
+    });
+    expect(founderSectionBadges(undefined)).toEqual({});
+  });
+
+  it("sunucu bugünkü sayıları ve açık hata sayısını döndürüyor", () => {
+    const source = read("src/lib/founder.functions.ts");
+    expect(source).toContain("today: { users: userToday, orders: orderToday }");
+    expect(source).toMatch(/errors: openErrors/);
+    expect(source).toMatch(/from\("app_errors"\)[\s\S]{0,120}\.eq\("resolved", false\)/);
+  });
+
+  it("her bekleyen iş tek dokunuşla doğru yere gidiyor; sıfır olan gizleniyor", () => {
+    const panel = read("src/components/founder/TodayPanel.tsx");
+    expect(panel).toContain('onOpen({ section: "isletmeler", tab: "basvurular" })');
+    expect(panel).toContain('onOpen({ section: "kullanicilar", tab: "silme-talepleri" })');
+    expect(panel).toContain('onOpen({ section: "siparisler" })');
+    expect(panel).toContain('navigate({ to: "/sistem-hatalari" })');
+    expect(panel).toContain('setDetail("withoutPush")');
+    expect(panel).toContain(".filter((task) => task.count > 0)");
+    expect(panel).toContain("Bekleyen iş yok.");
+  });
+
+  it("hızlı işlemler: duyuru gönder ve işletme ekle", () => {
+    const panel = read("src/components/founder/TodayPanel.tsx");
+    expect(panel).toContain('onOpen({ section: "ayarlar", tab: "bildirimler" })');
+    expect(panel).toContain('onOpen({ section: "isletmeler", tab: "isletmeler" })');
+  });
+
+  it("panel Bugün'de bekleyen işleri ve genel durumu yalnız sahibe gösteriyor, menüde rozet var", () => {
+    const route = read("src/routes/kurucu.tsx");
+    expect(route).toContain("<TodayPanel onOpen={openView} />");
+    expect(route).toContain("founderSectionBadges(overview.data?.queue)");
+  });
+});
