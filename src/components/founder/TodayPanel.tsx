@@ -73,7 +73,7 @@ function Figure({ label, value }: { label: string; value: number }) {
  */
 export function TodayPanel({ onOpen }: { onOpen: Open }) {
   const fetchOverview = useServerFn(getFounderOverview);
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["founder-overview"],
     queryFn: () => fetchOverview(),
     refetchInterval: 60000,
@@ -84,7 +84,8 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
   if (isLoading) {
     return <p className="mt-6 text-sm text-muted-foreground">Bugünün özeti yükleniyor…</p>;
   }
-  if (isError || !data) {
+  // Arka plandaki yenileme başarısız olsa da eldeki son veri gösterilmeye devam eder.
+  if (!data) {
     return (
       <p className="mt-6 text-sm text-muted-foreground">
         Özet yüklenemedi. Alttaki menüden bölümlere geçebilirsiniz.
