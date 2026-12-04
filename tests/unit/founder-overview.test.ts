@@ -72,8 +72,12 @@ describe("kurucu özeti harekete geçiriyor", () => {
     expect(panel).not.toContain("withoutPush");
   });
 
-  it("satıra dokununca ayrıntı listesi açılıyor", () => {
-    expect(panel).toContain("onOpen={() => setDetail(row.metric)}");
+  it("az yer tutuyor: tek satırda dört sütun", () => {
+    expect(panel).toContain("grid grid-cols-4");
+  });
+
+  it("sütuna dokununca ayrıntı listesi açılıyor", () => {
+    expect(panel).toContain("onOpen={() => setDetail(cell.metric)}");
     expect(panel).toContain("<OverviewDetailDialog metric={detail}");
   });
 

@@ -1,9 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BellRing, ChevronRight, ReceiptText, Store, Users } from "lucide-react";
 import { getFounderOverview } from "@/lib/founder.functions";
-import { formatDateTime } from "@/lib/format";
 import {
   OverviewDetailDialog,
   type OverviewMetric,
@@ -11,82 +9,65 @@ import {
 
 type OverviewData = Awaited<ReturnType<typeof getFounderOverview>>;
 
-type Row = {
+type Cell = {
   metric: OverviewMetric;
-  icon: ReactNode;
   label: string;
   value: number;
-  hint: string;
+  hint?: string | undefined;
 };
 
-/** "Bekleyen işler" satırlarıyla aynı biçim: simge, başlık + açıklama, sağda sayı. */
-function OverviewRow({ row, onOpen }: { row: Row; onOpen: () => void }) {
+/** Gün ve kısa ay (ör. "1 Ara"), İstanbul saatine göre. */
+function shortDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Europe/Istanbul",
+  });
+}
+
+/** "Bugün" kutusuyla aynı biçim: sayı üstte, ad altta; dokununca ayrıntı açılır. */
+function OverviewCell({ cell, onOpen }: { cell: Cell; onOpen: () => void }) {
   return (
-    <li className="border-b border-border/60 last:border-0">
-      <button
-        type="button"
-        data-testid={`overview-row-${row.metric}`}
-        onClick={onOpen}
-        aria-label={`${row.label} ayrıntısını aç`}
-        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-muted/60"
-      >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-          {row.icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{row.label}</span>
-          <span className="block text-xs text-muted-foreground">{row.hint}</span>
-        </span>
-        <span className="shrink-0 text-lg font-semibold tabular-nums">{row.value}</span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-      </button>
-    </li>
+    <button
+      type="button"
+      data-testid={`overview-cell-${cell.metric}`}
+      onClick={onOpen}
+      aria-label={`${cell.label} ayrıntısını aç`}
+      className="flex min-w-0 flex-col items-center justify-start px-1 py-0.5 text-center transition hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      <p className="text-xl font-semibold tabular-nums">{cell.value}</p>
+      <p className="text-[11px] leading-tight text-muted-foreground">{cell.label}</p>
+      {cell.hint ? (
+        <p className="mt-0.5 text-[10px] leading-tight text-muted-foreground/80">{cell.hint}</p>
+      ) : null}
+    </button>
   );
 }
 
-/** Genel durum satırları; örnek veriyle de çizilebilsin diye ayrı. */
-function overviewRows({
+function overviewCells({
   users,
   businesses,
   orders,
-}: Pick<OverviewData, "users" | "businesses" | "orders">): Row[] {
+}: Pick<OverviewData, "users" | "businesses" | "orders">): Cell[] {
   return [
-    {
-      metric: "users",
-      icon: <Users className="size-4" />,
-      label: "Kayıtlı kullanıcı",
-      value: users.total,
-      hint: `son 7 günde +${users.recent}`,
-    },
-    {
-      metric: "devices",
-      icon: <BellRing className="size-4" />,
-      label: "Bildirim alan cihaz",
-      value: users.devices,
-      hint: `${users.total} kullanıcıdan`,
-    },
-    {
-      metric: "businesses",
-      icon: <Store className="size-4" />,
-      label: "Aktif işletme",
-      value: businesses.active,
-      hint: "Müşteriye görünen işletmeler",
-    },
+    { metric: "users", label: "kullanıcı", value: users.total, hint: `7 günde +${users.recent}` },
+    { metric: "devices", label: "bildirim alan cihaz", value: users.devices },
+    { metric: "businesses", label: "aktif işletme", value: businesses.active },
     {
       metric: "orders",
-      icon: <ReceiptText className="size-4" />,
-      label: "Toplam sipariş",
+      label: "toplam sipariş",
       value: orders.total,
-      hint: orders.lastAt ? `son: ${formatDateTime(orders.lastAt)}` : "henüz sipariş yok",
+      hint: orders.lastAt ? `son: ${shortDay(orders.lastAt)}` : undefined,
     },
   ];
 }
 
 /**
  * "Genel durum": Bugün ekranında, Bekleyen işler'in altında doğrudan görünür
- * (eskiden bir başlığa dokununca açılan pencerenin içindeydi). Açık sipariş,
+ * (eskiden bir başlığa dokununca açılan pencerenin içindeydi); az yer tutsun
+ * diye "Bugün" kutusu gibi tek satırda dört sütun. Açık sipariş,
  * vitrini boş ve bildirim alamayan işletme burada yok: onlar yapılacak iş
- * olarak zaten Bekleyen işler'de. Satıra dokununca ayrıntı listesi açılır.
+ * olarak zaten Bekleyen işler'de. Sütuna dokununca ayrıntı listesi açılır.
  * Veri Bugün ekranıyla aynı sorgudan (aynı önbellek) gelir.
  */
 export function OverviewPanel() {
@@ -111,11 +92,11 @@ export function OverviewPanel() {
           Özet yüklenemedi. Panelin geri kalanı çalışmaya devam ediyor.
         </p>
       ) : (
-        <ul className="mt-2 overflow-hidden rounded-2xl border border-border bg-card">
-          {overviewRows(data).map((row) => (
-            <OverviewRow key={row.metric} row={row} onOpen={() => setDetail(row.metric)} />
+        <div className="mt-2 grid grid-cols-4 divide-x divide-border rounded-2xl border border-border bg-card py-2.5">
+          {overviewCells(data).map((cell) => (
+            <OverviewCell key={cell.metric} cell={cell} onOpen={() => setDetail(cell.metric)} />
           ))}
-        </ul>
+        </div>
       )}
       <OverviewDetailDialog metric={detail} onClose={() => setDetail(null)} />
     </section>
