@@ -46,6 +46,9 @@ import { readTwoFactorState, clearTwoFactorFlag } from "@/lib/two-factor";
 import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
 import { groupByCategory } from "@/lib/menu-groups";
 import { OverviewPanel } from "@/components/founder/OverviewPanel";
+import { TodayPanel } from "@/components/founder/TodayPanel";
+import { founderSectionBadges } from "@/lib/founder-today";
+import { getFounderOverview } from "@/lib/founder.functions";
 import { SecurityPanel } from "@/components/founder/SecurityPanel";
 import { AppearancePanel } from "@/components/founder/AppearancePanel";
 import { TypographyPanel } from "@/components/founder/TypographyPanel";
@@ -333,6 +336,14 @@ function FounderDashboard({
   const queryClient = useQueryClient();
   const fetchAdminData = useServerFn(listAdminData);
   const fetchUsers = useServerFn(listUsers);
+  const fetchOverview = useServerFn(getFounderOverview);
+  // Bekleyen iş rozetleri; Bugün ekranı ve Genel durum aynı önbelleği kullanır.
+  const overview = useQuery({
+    queryKey: ["founder-overview"],
+    queryFn: () => fetchOverview(),
+    enabled: isOwner,
+    refetchInterval: 60000,
+  });
   const search = Route.useSearch();
   const navigate = useNavigate();
   const sections = visibleFounderSections(isOwner);
@@ -396,6 +407,7 @@ function FounderDashboard({
         sections={sections}
         active={activeSection.id}
         onSelect={(id) => openView({ section: id })}
+        badges={isOwner ? founderSectionBadges(overview.data?.queue) : {}}
       />
 
       {/*
@@ -403,7 +415,12 @@ function FounderDashboard({
         kullanıcı ve cihaz sayısı hesap geneli bilgi). Bekleyen işler listesi
         bir sonraki adımda buraya gelecek.
       */}
-      {activeSection.id === "bugun" && isOwner ? <OverviewPanel /> : null}
+      {activeSection.id === "bugun" && isOwner ? (
+        <>
+          <TodayPanel onOpen={openView} />
+          <OverviewPanel />
+        </>
+      ) : null}
 
       {activeSection.id === "ayarlar" && !view.tab ? (
         <FounderSettingsList onSelect={(tab) => openView({ section: "ayarlar", tab })} />
