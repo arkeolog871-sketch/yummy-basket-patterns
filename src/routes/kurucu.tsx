@@ -91,7 +91,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import {
+  FounderSectionNav,
+  FounderSectionTabs,
+  FounderSettingsBack,
+  FounderSettingsList,
+} from "@/components/founder/FounderNav";
+import {
+  resolveFounderView,
+  visibleFounderSections,
+  type FounderSectionId,
+} from "@/lib/founder-nav";
 import { ProductImportPanel } from "@/components/products/ProductImportPanel";
 import { SyncTokenPanel } from "@/components/products/SyncTokenPanel";
 import { VendorPairingPanel } from "@/components/founder/VendorPairingPanel";
@@ -100,7 +111,17 @@ import { CompliancePanel } from "@/components/founder/CompliancePanel";
 import { DeletionRequestsPanel } from "@/components/founder/DeletionRequestsPanel";
 import { shrinkFileForUse, type MediaUse } from "@/lib/image-resize";
 
+type FounderSearch = { bolum?: string; sekme?: string };
+
 export const Route = createFileRoute("/kurucu")({
+  // Açık bölüm/sekme adreste tutulur: telefonun geri tuşu bir önceki
+  // bölüme döner, sayfa yenilenince aynı yer açılır.
+  validateSearch: (search: Record<string, unknown>): FounderSearch => {
+    const next: FounderSearch = {};
+    if (typeof search["bolum"] === "string" && search["bolum"]) next.bolum = search["bolum"];
+    if (typeof search["sekme"] === "string" && search["sekme"]) next.sekme = search["sekme"];
+    return next;
+  },
   head: () => ({
     meta: [
       { title: "Sayfa Yöneticisi Paneli — SİLVAN CEBİMDE" },
@@ -312,6 +333,19 @@ function FounderDashboard({
   const queryClient = useQueryClient();
   const fetchAdminData = useServerFn(listAdminData);
   const fetchUsers = useServerFn(listUsers);
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const sections = visibleFounderSections(isOwner);
+  const view = resolveFounderView(search, isOwner);
+  const activeSection = sections.find((section) => section.id === view.section) ?? sections[0]!;
+
+  function openView(next: { section: FounderSectionId; tab?: string | null }) {
+    void navigate({
+      to: "/kurucu",
+      search: { bolum: next.section, ...(next.tab ? { sekme: next.tab } : {}) },
+    });
+    window.scrollTo({ top: 0 });
+  }
 
   const data = useQuery({ queryKey: ["admin-data"], queryFn: () => fetchAdminData() });
   // Kullanıcı listesi yalnızca sahibe açıktır (sunucu tarafında da founder zorunlu).
@@ -330,7 +364,8 @@ function FounderDashboard({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
+    // Alt boşluk: telefonda altta sabit duran bölüm menüsü içeriği örtmesin.
+    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-10 md:pb-10">
       <div className="flex items-center gap-3">
         <img
           src="/founder-crown.png"
@@ -357,40 +392,34 @@ function FounderDashboard({
         </p>
       ) : null}
 
+      <FounderSectionNav
+        sections={sections}
+        active={activeSection.id}
+        onSelect={(id) => openView({ section: id })}
+      />
+
       {/*
-        Özet yalnızca sahibe görünür: toplam kullanıcı ve cihaz sayısı hesap
-        geneli bilgi, bölge yöneticisinin yetkisi kendi bölgesiyle sınırlı.
-        Sunucu tarafı da aynı sınırı ayrıca uyguluyor.
+        Bugün: şimdilik genel durum özeti (yalnız sahibe görünür; toplam
+        kullanıcı ve cihaz sayısı hesap geneli bilgi). Bekleyen işler listesi
+        bir sonraki adımda buraya gelecek.
       */}
-      {isOwner ? <OverviewPanel /> : null}
+      {activeSection.id === "bugun" && isOwner ? <OverviewPanel /> : null}
 
-      <Tabs defaultValue={isOwner ? "gorunum" : "isletmeler"} className="mt-8">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-          {isOwner ? <TabsTrigger value="gorunum">Görünüm</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="tipografi">Tipografi</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="gorseller">Görseller</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="anasayfa">Alt bilgi</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="iletisim">İletişim</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="bildirimler">Bildirimler</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="reklamlar">Reklamlar</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="harita">Harita</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="sektorler">Kategoriler</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="bolgeler">Bölgeler</TabsTrigger> : null}
-          <TabsTrigger value="isletmeler">İşletmeler</TabsTrigger>
-          <TabsTrigger value="basvurular">Başvurular</TabsTrigger>
-          <TabsTrigger value="kategoriler">Menü kategorileri</TabsTrigger>
-          <TabsTrigger value="urunler">Ürünler</TabsTrigger>
-          <TabsTrigger value="toplu-urun">Toplu ürün</TabsTrigger>
-          {isOwner ? <TabsTrigger value="kullanicilar">Kullanıcılar</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="yetkiler">Yetkiler</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="silme-talepleri">Silme talepleri</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="guvenlik">Güvenlik</TabsTrigger> : null}
-          <TabsTrigger value="siparisler">Siparişler</TabsTrigger>
-          {isOwner ? <TabsTrigger value="uyum">Hukuk ve Uyum</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="denetim">Denetim kaydı</TabsTrigger> : null}
-          {isOwner ? <TabsTrigger value="hatalar">Sistem hataları</TabsTrigger> : null}
-        </TabsList>
+      {activeSection.id === "ayarlar" && !view.tab ? (
+        <FounderSettingsList onSelect={(tab) => openView({ section: "ayarlar", tab })} />
+      ) : null}
+      {activeSection.id === "ayarlar" && view.tab ? (
+        <FounderSettingsBack tab={view.tab} onBack={() => openView({ section: "ayarlar" })} />
+      ) : null}
+      {activeSection.id !== "ayarlar" ? (
+        <FounderSectionTabs
+          section={activeSection}
+          active={view.tab}
+          onSelect={(tab) => openView({ section: activeSection.id, tab })}
+        />
+      ) : null}
 
+      <Tabs value={view.tab ?? ""} className={view.tab ? "" : "hidden"}>
         {isOwner ? (
           <TabsContent value="gorunum" className="mt-6">
             <AppearancePanel />
