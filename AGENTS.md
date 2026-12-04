@@ -39,3 +39,23 @@ Kaçınmak için:
 Aynı kurallar Lovable'ın proje bilgisine (project knowledge) de yazıldı.
 
 - Keep homepage column preference browser-local and hydrate it after mount; use the card's compact variant only on the homepage so other business lists retain their layout.
+
+## Bekleyen iOS işi: bildirim kaydı çalışmıyor (bir sonraki iOS sürümünde ilk iş)
+
+Bir sonraki iOS sürümü (build 36 ve sonrası) hazırlanırken önce sahibine bunu
+hatırlat ve sürüme ekle. 4 Aralık 2026'da tespit edildi, sahibi "ileride ilk
+iOS sürümünde" dedi.
+
+- Belirti: iPhone'da hiçbir cihaz bildirim için kaydolamıyor. 7 günde 156
+  iPhone kullanıcısı, 0 yeni FCM jetonu; sistem hatası
+  "[ios-push] izin verildi ama bildirim anahtarı 3 dakikada da gelmedi".
+- Doğrulanmış ve DOĞRU olanlar (değiştirme): Apple App ID'de Push
+  Notifications açık; APNs anahtarı 9Y69NFYVVH (Team YP8PRJ4Q6M, Sandbox &
+  Production) Firebase'e Production olarak yüklü; GoogleService-Info.plist
+  derlemeye kopyalanıyor; SilvanPushPlugin kayıtlı; aps-environment=production.
+- Yapılacak: (1) SilvanPushPlugin'e teşhis metodu: bildirim izni durumu,
+  isRegisteredForRemoteNotifications, Messaging.apnsToken var mı,
+  didFailToRegisterForRemoteNotificationsWithError mesajı, son FCM hatası;
+  web tarafı bunu "[ios-push]" hata kaydına eklesin. (2) getFcmToken'da APNs
+  jetonu yoksa ve izin verilmişse registerForRemoteNotifications'ı yeniden
+  çağır.
