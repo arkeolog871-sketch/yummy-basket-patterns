@@ -449,9 +449,8 @@ function FounderDashboard({
       />
 
       {/*
-        Bugün: şimdilik genel durum özeti (yalnız sahibe görünür; toplam
-        kullanıcı ve cihaz sayısı hesap geneli bilgi). Bekleyen işler listesi
-        bir sonraki adımda buraya gelecek.
+        Bugün: bekleyen işler, bugünün sayıları, hızlı işlemler ve genel durum.
+        Yalnız sahibe görünür (toplam kullanıcı ve cihaz sayısı hesap geneli bilgi).
       */}
       {activeSection.id === "bugun" && isOwner ? (
         <>

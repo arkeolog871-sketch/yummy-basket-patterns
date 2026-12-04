@@ -38,7 +38,9 @@ describe("kurucu özeti yetkiyle sınırlı", () => {
   it("panel yalnızca sahibe çiziliyor", () => {
     expect(route).toContain("<OverviewPanel />");
     // Özet "Bugün" bölümünde ve yine yalnız sahibe (Bugün bölümü de yalnız sahibe açık).
-    expect(route).toMatch(/activeSection\.id === "bugun" && isOwner \?[\s\S]{0,120}<OverviewPanel \/>/);
+    expect(route).toMatch(
+      /activeSection\.id === "bugun" && isOwner \?[\s\S]{0,120}<OverviewPanel \/>/,
+    );
   });
 });
 
@@ -54,28 +56,29 @@ describe("kurucu özeti harekete geçiriyor", () => {
     expect(functions).toMatch(/withoutPush: withoutPush\.map\(\(row\) => row\.name\)/);
   });
 
-  it("sorun yokken uyarı çizilmiyor", () => {
-    expect(panel).toContain("if (count === 0) return null;");
+  it("Genel durum açılır pencerede değil, Bugün ekranında doğrudan görünüyor", () => {
+    expect(panel).not.toContain("menuOpen");
+    expect(panel).not.toContain("<DialogContent");
+    expect(panel).toContain("Genel durum");
   });
 
-  it("uyarı, işletme adlarını tek tek yazmak yerine açılır pencere açıyor", () => {
-    expect(panel).not.toMatch(/names\.join/);
-    expect(panel).toContain('openDetail("emptyCatalog")');
-    expect(panel).toContain('openDetail("withoutPush")');
+  it("Bekleyen işler'de olanlar Genel durum'da tekrar edilmiyor", () => {
+    // Açık sipariş, vitrini boş ve bildirim alamayan işletme yapılacak iş olarak
+    // Bugün > Bekleyen işler'de; burada yalnız dört genel sayı kalıyor.
+    const metrics = [...panel.matchAll(/metric: "(\w+)"/g)].map((match) => match[1]);
+    expect(metrics).toEqual(["users", "devices", "businesses", "orders"]);
+    expect(panel).not.toContain("Açık sipariş");
+    expect(panel).not.toContain("emptyCatalog");
+    expect(panel).not.toContain("withoutPush");
   });
 
-  it("genel durum iki etaplı açılır pencere: başlığa dokununca alt başlıklar, alt başlığa dokununca ayrıntı listesi açılıyor", () => {
-    // İlk pencere (alt başlıklar menüsü) "Genel durum" başlığına dokununca açılır.
-    expect(panel).toContain("const [menuOpen, setMenuOpen] = useState(false);");
-    expect(panel).toContain("onClick={() => setMenuOpen(true)}");
-    // Bir alt başlığa dokununca ilk pencere kapanıp ikinci pencere (ayrıntı) açılır.
-    expect(panel).toMatch(
-      /function openDetail\(metric: OverviewMetric\) \{\s*setMenuOpen\(false\);\s*setDetail\(metric\);/,
-    );
-    // Ayrıntı penceresi kapatılınca alt başlıklar menüsüne geri dönülür.
-    expect(panel).toMatch(
-      /function closeDetail\(\) \{\s*setDetail\(null\);\s*setMenuOpen\(true\);/,
-    );
+  it("az yer tutuyor: tek satırda dört sütun", () => {
+    expect(panel).toContain("grid grid-cols-4");
+  });
+
+  it("sütuna dokununca ayrıntı listesi açılıyor", () => {
+    expect(panel).toContain("onOpen={() => setDetail(cell.metric)}");
+    expect(panel).toContain("<OverviewDetailDialog metric={detail}");
   });
 
   it("açılır pencere türü ve sunucu doğrulayıcısı yeni iki listeyi tanıyor", () => {
