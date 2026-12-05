@@ -118,6 +118,17 @@ describe("ana sayfa düzeni", () => {
     expect(shelves).not.toContain("Şu an açık");
   });
 
+  it("öne çıkanlar reklam gibi kendiliğinden kayıyor, sonda başa dönüyor, tutunca duruyor", () => {
+    const shelves = read("src/components/home/HomeShelves.tsx");
+    expect(shelves).toContain("const FEATURED_AUTOPLAY_MS = 5000;");
+    expect(shelves).toMatch(/loop: count > 1/);
+    expect(shelves).toContain(
+      "window.setInterval(() => emblaApi.scrollNext(), FEATURED_AUTOPLAY_MS)",
+    );
+    expect(shelves).toContain("if (holding || count <= 1 || !emblaApi) return;");
+    expect(shelves).toContain('window.matchMedia("(prefers-reduced-motion: reduce)").matches');
+  });
+
   it("raf başlığında kategori renginde çizgi", () => {
     const shelves = read("src/components/home/HomeShelves.tsx");
     expect(shelves).toContain("style={color ? { backgroundColor: color } : undefined}");
