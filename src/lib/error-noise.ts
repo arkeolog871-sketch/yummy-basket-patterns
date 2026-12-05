@@ -49,3 +49,10 @@ export function isUserCancelledGoogleSignIn(reason: string | null | undefined): 
   const text = reason ?? "";
   return /cancel(?:l)?ed by user|user cancel(?:l)?ed/i.test(text) && !/reauth/i.test(text);
 }
+
+/**
+ * Hata kaydında gizlenecek e-posta adresi. Alan adı harfle biten bir uzantı
+ * ister: "leaflet@1.9.4/dist" gibi paket sürümleri e-posta sanılıp yığın izi
+ * "[EPOSTA]/dist/leaflet.js" diye okunmaz hale geliyordu.
+ */
+export const EMAIL_IN_TEXT = /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi;

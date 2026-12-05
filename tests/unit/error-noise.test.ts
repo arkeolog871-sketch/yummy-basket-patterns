@@ -112,3 +112,35 @@ describe("bildirim kayıtları", () => {
     expect(fn).toContain("isUserCancelledGoogleSignIn(data.message)");
   });
 });
+
+describe("harita kapanış hatası (_leaflet_pos) kayda düşmüyor", () => {
+  it("zararsız sayılıyor", async () => {
+    const { isBenignMapRuntimeError } = await import("@/lib/map-errors");
+    expect(
+      isBenignMapRuntimeError("Cannot read properties of undefined (reading '_leaflet_pos')"),
+    ).toBe(true);
+    expect(isBenignMapRuntimeError("Cannot read properties of undefined (reading 'name')")).toBe(
+      false,
+    );
+  });
+
+  it("istemci göndermiyor, sunucu eski sürümden geleni de süzüyor", () => {
+    expect(read("src/components/system/ErrorCollector.tsx")).toContain(
+      "if (isBenignMapRuntimeError(text, stack)) return;",
+    );
+    expect(read("src/lib/errors.functions.ts")).toContain(
+      'isBenignMapRuntimeError(data.message, data.stack ?? "")',
+    );
+  });
+
+  it("paket sürümü (leaflet@1.9.4) e-posta sanılıp gizlenmiyor", async () => {
+    const { EMAIL_IN_TEXT } = await import("@/lib/error-noise");
+    const scrub = (text: string) => text.replace(EMAIL_IN_TEXT, "[EPOSTA]");
+    expect(scrub("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js")).toBe(
+      "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    );
+    expect(scrub("kullanici: ali.veli+x@ornek.com.tr hata")).toBe("kullanici: [EPOSTA] hata");
+    expect(scrub("a@b.co ve c@d-e.online")).toBe("[EPOSTA] ve [EPOSTA]");
+    expect(read("src/lib/errors.server.ts")).toContain('.replace(EMAIL_IN_TEXT, "[EPOSTA]")');
+  });
+});
