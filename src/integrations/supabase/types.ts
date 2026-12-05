@@ -158,6 +158,12 @@ export type Database = {
         Row: {
           action_type: Database["public"]["Enums"]["advertisement_action_type"]
           action_value: string
+          business_id: string | null
+          page_body: string
+          page_phone: string
+          page_title: string
+          page_website: string
+          page_whatsapp: string
           click_count: number
           client_name: string
           client_phone: string
@@ -175,6 +181,12 @@ export type Database = {
         Insert: {
           action_type?: Database["public"]["Enums"]["advertisement_action_type"]
           action_value?: string
+          business_id?: string | null
+          page_body?: string
+          page_phone?: string
+          page_title?: string
+          page_website?: string
+          page_whatsapp?: string
           click_count?: number
           client_name?: string
           client_phone?: string
@@ -192,6 +204,12 @@ export type Database = {
         Update: {
           action_type?: Database["public"]["Enums"]["advertisement_action_type"]
           action_value?: string
+          business_id?: string | null
+          page_body?: string
+          page_phone?: string
+          page_title?: string
+          page_website?: string
+          page_whatsapp?: string
           click_count?: number
           client_name?: string
           client_phone?: string
@@ -2437,7 +2455,12 @@ export type Database = {
       vendor_restaurant_id: { Args: { _user_id: string }; Returns: string }
     }
     Enums: {
-      advertisement_action_type: "phone" | "internal_route" | "external_link"
+      advertisement_action_type:
+        | "phone"
+        | "internal_route"
+        | "external_link"
+        | "business"
+        | "ad_page"
       app_role: "admin" | "user" | "founder" | "vendor"
       order_status:
         | "pending"
@@ -2574,7 +2597,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      advertisement_action_type: ["phone", "internal_route", "external_link"],
+      advertisement_action_type: [
+        "phone",
+        "internal_route",
+        "external_link",
+        "business",
+        "ad_page",
+      ],
       app_role: ["admin", "user", "founder", "vendor"],
       order_status: [
         "pending",

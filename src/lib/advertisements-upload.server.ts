@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
   defaultAdDates,
+  isUuid,
   parseActionType,
   sanitizeActionValue,
   type AdActionType,
@@ -182,6 +183,13 @@ export type AdvertisementSaveFields = {
   is_active: boolean;
   start_date: string;
   end_date: string;
+  /** Gönderilmezse (eski JSON yolu) mevcut değerler korunur. */
+  business_id?: string | null;
+  page_title?: string;
+  page_body?: string;
+  page_phone?: string;
+  page_whatsapp?: string;
+  page_website?: string;
 };
 
 export async function persistFounderAdvertisement(input: {
@@ -210,6 +218,14 @@ export async function persistFounderAdvertisement(input: {
     is_active: input.fields.is_active,
     start_date: input.fields.start_date,
     end_date: input.fields.end_date,
+    ...(input.fields.business_id !== undefined ? { business_id: input.fields.business_id } : {}),
+    ...(input.fields.page_title !== undefined ? { page_title: input.fields.page_title } : {}),
+    ...(input.fields.page_body !== undefined ? { page_body: input.fields.page_body } : {}),
+    ...(input.fields.page_phone !== undefined ? { page_phone: input.fields.page_phone } : {}),
+    ...(input.fields.page_whatsapp !== undefined
+      ? { page_whatsapp: input.fields.page_whatsapp }
+      : {}),
+    ...(input.fields.page_website !== undefined ? { page_website: input.fields.page_website } : {}),
   };
   const id = input.fields.id ?? "";
 
@@ -254,12 +270,22 @@ function fieldsFromForm(form: FormData, imageUrl: string): AdvertisementSaveFiel
   const actionType = parseActionType(
     formText(form, "action_type") || "internal_route",
   ) as AdActionType;
+  const businessIdRaw = formText(form, "business_id");
+  const businessId = isUuid(businessIdRaw) ? businessIdRaw.toLowerCase() : null;
+  // İşletmeye git: hedef, seçilen işletme.
   const actionValue =
-    sanitizeActionValue(actionType, formText(form, "action_value")) ||
-    (actionType === "internal_route" ? "/" : "");
+    actionType === "business"
+      ? (businessId ?? "")
+      : sanitizeActionValue(actionType, formText(form, "action_value")) ||
+        (actionType === "internal_route" ? "/" : "");
   if (!actionValue) {
-    throw new Error("Aksiyon hedefi geçersiz (telefon, /rota veya https:// bağlantı).");
+    throw new Error(
+      actionType === "business"
+        ? "Listeden bir işletme seçin."
+        : "Aksiyon hedefi geçersiz (telefon, /rota veya https:// bağlantı).",
+    );
   }
+  const page = pageFieldsFromForm(form, actionType);
 
   const clientPhone = formText(form, "client_phone").slice(0, 30);
   if (clientPhone && !/^[0-9+()\s-]{10,30}$/.test(clientPhone)) {
@@ -287,7 +313,38 @@ function fieldsFromForm(form: FormData, imageUrl: string): AdvertisementSaveFiel
     is_active: formBool(form, "is_active", true),
     start_date: start.toISOString(),
     end_date: end.toISOString(),
+    // Telefon / harici bağlantıda işletme bağı tutulmaz.
+    business_id: actionType === "business" || actionType === "ad_page" ? businessId : null,
+    ...page,
   };
+}
+
+const PHONE_FIELD = /^[0-9+()\s-]{10,30}$/;
+
+/**
+ * Reklam sayfası alanları. Yalnız "Reklam sayfası" seçiliyken doğrulanır;
+ * diğer türlerde de saklanır (tür değiştirilip geri dönülürse içerik kaybolmasın).
+ */
+function pageFieldsFromForm(form: FormData, actionType: AdActionType) {
+  const page_title = formText(form, "page_title").slice(0, 120);
+  const page_body = formText(form, "page_body").slice(0, 2000);
+  const page_phone = formText(form, "page_phone").slice(0, 30);
+  const page_whatsapp = formText(form, "page_whatsapp").slice(0, 30);
+  const websiteRaw = formText(form, "page_website");
+  const page_website = websiteRaw ? sanitizeActionValue("external_link", websiteRaw) : "";
+  if (actionType === "ad_page") {
+    if (!page_title) throw new Error("Reklam sayfası için bir başlık girin.");
+    if (page_phone && !PHONE_FIELD.test(page_phone)) {
+      throw new Error("Reklam sayfasındaki telefon geçersiz.");
+    }
+    if (page_whatsapp && !PHONE_FIELD.test(page_whatsapp)) {
+      throw new Error("Reklam sayfasındaki WhatsApp numarası geçersiz.");
+    }
+    if (websiteRaw && !page_website) {
+      throw new Error("Web sitesi https:// ile başlayan geçerli bir adres olmalı.");
+    }
+  }
+  return { page_title, page_body, page_phone, page_whatsapp, page_website };
 }
 
 export async function uploadAndSaveFounderBanner(request: Request): Promise<{

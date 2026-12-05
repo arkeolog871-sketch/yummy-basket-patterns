@@ -1,4 +1,21 @@
-export const AD_ACTION_TYPES = ["phone", "internal_route", "external_link"] as const;
+/**
+ * Reklama dokununca ne olur:
+ * - phone: reklamvereni arar
+ * - internal_route: uygulama içi adres (eski kayıtlar; panelde yeni seçilmez)
+ * - external_link: web sitesi
+ * - business: listeden seçilen işletmenin sayfası (business_id)
+ * - ad_page: reklamın kendi sayfası (/reklam/<id>: açıklama ve düğmeler)
+ *
+ * Ana sayfaya giden akış (get_active_banners) business ve ad_page'i hazır
+ * yolla 'internal_route' olarak verir; eski istemciler de doğru yere gider.
+ */
+export const AD_ACTION_TYPES = [
+  "phone",
+  "internal_route",
+  "external_link",
+  "business",
+  "ad_page",
+] as const;
 export type AdActionType = (typeof AD_ACTION_TYPES)[number];
 export type AdTrackType = "impression" | "click";
 
@@ -10,6 +27,14 @@ export type Advertisement = {
   image_url: string;
   action_type: AdActionType;
   action_value: string;
+  /** "İşletmeye git" hedefi ya da reklam sayfasındaki bağlı işletme. */
+  business_id: string | null;
+  /** Reklam sayfası (ad_page) içeriği; boş düğme sayfada gösterilmez. */
+  page_title: string;
+  page_body: string;
+  page_phone: string;
+  page_whatsapp: string;
+  page_website: string;
   display_order: number;
   is_active: boolean;
   start_date: string;
@@ -91,8 +116,18 @@ function int(value: unknown, fallback: number, min: number, max: number): number
   return Math.min(max, Math.max(min, Math.round(n)));
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string | null | undefined): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value.trim());
+}
+
 export function sanitizeActionValue(type: AdActionType, raw: string): string {
   const value = raw.trim();
+  // İşletmeye git: hedef işletmenin kimliği (yol her çağrıda güncel slug'dan üretilir).
+  if (type === "business") return isUuid(value) ? value.toLowerCase() : "";
+  // Reklam sayfası: hedef reklamın kendisi; değer kullanılmaz.
+  if (type === "ad_page") return "/";
   if (type === "phone") {
     const digits = value.replace(/[^\d+]/g, "");
     if (digits.length < 10 || digits.length > 16) return "";
@@ -147,6 +182,12 @@ export function parseAdvertisement(raw: unknown): Advertisement | null {
     image_url: imageUrl,
     action_type: actionType,
     action_value: sanitizeActionValue(actionType, str(row["action_value"], "/", 500)) || "/",
+    business_id: isUuid(row["business_id"] as string) ? (row["business_id"] as string) : null,
+    page_title: str(row["page_title"], "", 120),
+    page_body: typeof row["page_body"] === "string" ? row["page_body"].slice(0, 2000) : "",
+    page_phone: str(row["page_phone"], "", 30),
+    page_whatsapp: str(row["page_whatsapp"], "", 30),
+    page_website: str(row["page_website"], "", 500),
     display_order: int(row["display_order"], 0, 0, 9999),
     is_active: bool(row["is_active"], true),
     start_date: isoDate(row["start_date"], new Date(dates.start_date)),
@@ -216,8 +257,14 @@ export function emptyAdvertisementDraft(): Omit<
     client_name: "",
     client_phone: "",
     image_url: "",
-    action_type: "internal_route",
-    action_value: "/",
+    action_type: "business",
+    action_value: "",
+    business_id: null,
+    page_title: "",
+    page_body: "",
+    page_phone: "",
+    page_whatsapp: "",
+    page_website: "",
     display_order: 0,
     is_active: true,
     start_date: dates.start_date,

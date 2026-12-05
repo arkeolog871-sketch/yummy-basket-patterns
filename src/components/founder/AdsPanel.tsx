@@ -1,8 +1,24 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ImageUp, Megaphone, Pencil, Plus, Trash2, Camera } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  Globe,
+  ImageUp,
+  Megaphone,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Plus,
+  Store,
+  Trash2,
+} from "lucide-react";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useAuth } from "@/hooks/useAuth";
@@ -26,6 +42,10 @@ import {
   type Advertisement,
 } from "@/lib/advertisements";
 import { HeroBannerSlider } from "@/components/home/HeroBannerSlider";
+import { AdPageView } from "@/components/ads/AdPageView";
+import { BusinessPicker, type PickableBusiness } from "@/components/founder/BusinessPicker";
+import { listAdminData } from "@/lib/founder.functions";
+import { adPageTitle, type AdPageBusiness } from "@/lib/ad-page";
 import { AdMedia } from "@/components/home/AdMedia";
 import {
   adImageTooLargeMessage,
@@ -38,6 +58,7 @@ import {
 import { shrinkFileForUse } from "@/lib/image-resize";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -52,9 +73,41 @@ import {
 
 const ACTION_LABELS: Record<AdActionType, string> = {
   phone: "Telefon",
-  internal_route: "Uygulama içi sayfa",
+  internal_route: "Uygulama içi adres",
   external_link: "Harici bağlantı",
+  business: "İşletmeye git",
+  ad_page: "Reklam sayfası",
 };
+
+/** Panelde seçilebilen dört tür (eski "uygulama içi adres" kayıtları düzenlenebilir kalır). */
+const ACTION_TILES: Array<{ type: AdActionType; label: string; hint: string; icon: ReactNode }> = [
+  {
+    type: "phone",
+    label: "Telefon ara",
+    hint: "Reklamvereni arar",
+    icon: <Phone className="size-5" />,
+  },
+  {
+    type: "business",
+    label: "İşletmeye git",
+    hint: "Listeden seçilen işletme",
+    icon: <Store className="size-5" />,
+  },
+  {
+    type: "external_link",
+    label: "Harici bağlantı",
+    hint: "Web sitesi açılır",
+    icon: <ExternalLink className="size-5" />,
+  },
+  {
+    type: "ad_page",
+    label: "Reklam sayfası",
+    hint: "Açıklama ve düğmelerle",
+    icon: <FileText className="size-5" />,
+  },
+];
+
+type AdminBusiness = PickableBusiness & Omit<AdPageBusiness, "id" | "name" | "slug" | "category">;
 
 type Draft = ReturnType<typeof emptyAdvertisementDraft> & { id?: string };
 
@@ -68,6 +121,12 @@ function toDraft(ad?: Advertisement | null): Draft {
     image_url,
     action_type,
     action_value,
+    business_id,
+    page_title,
+    page_body,
+    page_phone,
+    page_whatsapp,
+    page_website,
     display_order,
     is_active,
     start_date,
@@ -81,6 +140,12 @@ function toDraft(ad?: Advertisement | null): Draft {
     image_url,
     action_type,
     action_value,
+    business_id,
+    page_title,
+    page_body,
+    page_phone,
+    page_whatsapp,
+    page_website,
     display_order,
     is_active,
     start_date,
@@ -126,6 +191,20 @@ export function AdsPanel() {
   });
 
   const items = query.data?.items ?? [];
+
+  // İşletme seçici için: panelin genel işletme listesiyle aynı önbellek.
+  const fetchAdminData = useServerFn(listAdminData);
+  const adminData = useQuery({
+    queryKey: ["admin-data"],
+    queryFn: () => fetchAdminData(),
+    enabled: isFounder,
+  });
+  const businesses = useMemo(
+    () => (adminData.data?.businesses ?? []) as unknown as AdminBusiness[],
+    [adminData.data?.businesses],
+  );
+  const businessName = (id: string | null) =>
+    id ? (businesses.find((business) => business.id === id)?.name ?? "Seçili işletme") : "—";
 
   const toggleMutation = useMutation({
     mutationFn: (input: { id: string; is_active: boolean }) => toggleFn({ data: input }),
@@ -219,6 +298,14 @@ export function AdsPanel() {
       toast.error("Galeriden bir görsel veya video seçin");
       return;
     }
+    if (draft.action_type === "business" && !draft.business_id) {
+      toast.error("Listeden bir işletme seçin");
+      return;
+    }
+    if (draft.action_type === "ad_page" && !draft.page_title.trim()) {
+      toast.error("Reklam sayfası için bir başlık girin");
+      return;
+    }
     if (loading) return;
 
     setLoading(true);
@@ -230,7 +317,16 @@ export function AdsPanel() {
       form.set("client_phone", draft.client_phone);
       form.set("image_url", draft.image_url.trim());
       form.set("action_type", draft.action_type);
-      form.set("action_value", draft.action_value);
+      form.set(
+        "action_value",
+        draft.action_type === "business" ? (draft.business_id ?? "") : draft.action_value,
+      );
+      form.set("business_id", draft.business_id ?? "");
+      form.set("page_title", draft.page_title);
+      form.set("page_body", draft.page_body);
+      form.set("page_phone", draft.page_phone);
+      form.set("page_whatsapp", draft.page_whatsapp);
+      form.set("page_website", draft.page_website);
       form.set("display_order", String(draft.display_order));
       form.set("is_active", draft.is_active ? "true" : "false");
       form.set("start_date", draft.start_date);
@@ -378,7 +474,11 @@ export function AdsPanel() {
                     <TableCell>
                       <p>{ACTION_LABELS[ad.action_type]}</p>
                       <p className="max-w-[140px] truncate text-[11px] text-muted-foreground">
-                        {ad.action_value}
+                        {ad.action_type === "business"
+                          ? businessName(ad.business_id)
+                          : ad.action_type === "ad_page"
+                            ? ad.page_title || "—"
+                            : ad.action_value}
                       </p>
                     </TableCell>
                     <TableCell className="text-xs">
@@ -470,6 +570,8 @@ export function AdsPanel() {
             onPickClick={openGalleryPicker}
             onCameraClick={openCameraPicker}
             onSubmit={handleUpload}
+            businesses={businesses}
+            businessesLoading={adminData.isLoading}
           />
         </DialogContent>
       </Dialog>
@@ -503,7 +605,11 @@ function AdForm({
   onPickClick,
   onCameraClick,
   onSubmit,
+  businesses,
+  businessesLoading,
 }: {
+  businesses: AdminBusiness[];
+  businessesLoading: boolean;
   draft: Draft;
   setDraft: (next: Draft) => void;
   previewSrc: string;
@@ -514,6 +620,26 @@ function AdForm({
   onSubmit: (e: FormEvent) => void | Promise<void>;
 }) {
   const patch = (partial: Partial<Draft>) => setDraft({ ...draft, ...partial });
+  const [showPreview, setShowPreview] = useState(false);
+  function chooseAction(type: AdActionType) {
+    if (type === draft.action_type) return;
+    const next: Partial<Draft> = { action_type: type };
+    // Tür değişince eski hedef taşınmaz (telefon numarası bağlantı sanılmasın).
+    if (type === "phone") next.action_value = draft.client_phone;
+    if (type === "external_link") next.action_value = "";
+    if (type === "ad_page") {
+      // İlk açılışta bilinenle doldur: başlık ve reklamveren telefonu.
+      if (!draft.page_title.trim()) {
+        const title = draft.title.trim();
+        next.page_title = /\p{L}|\p{N}/u.test(title) ? title : "";
+      }
+      if (!draft.page_phone.trim()) next.page_phone = draft.client_phone;
+    }
+    patch(next);
+  }
+  const linked = draft.business_id
+    ? (businesses.find((business) => business.id === draft.business_id) ?? null)
+    : null;
   return (
     <form
       className="space-y-4"
@@ -584,37 +710,244 @@ function AdForm({
           </p>
         ) : null}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="ad-action">Tıklama aksiyonu</Label>
-          <select
-            id="ad-action"
-            className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-            value={draft.action_type}
-            onChange={(event) => patch({ action_type: event.target.value as AdActionType })}
-          >
-            <option value="phone">Telefon ara</option>
-            <option value="internal_route">Uygulama içi sayfa</option>
-            <option value="external_link">Harici bağlantı</option>
-          </select>
+      <div>
+        <p className="text-sm font-medium">Reklama dokununca</p>
+        <div
+          className="mt-2 grid grid-cols-2 gap-2"
+          role="radiogroup"
+          aria-label="Reklama dokununca"
+        >
+          {ACTION_TILES.map((tile) => {
+            const active = draft.action_type === tile.type;
+            return (
+              <button
+                key={tile.type}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                data-testid={`ad-action-tile-${tile.type}`}
+                onClick={() => chooseAction(tile.type)}
+                className={`relative flex flex-col gap-1 rounded-2xl border p-3 text-left transition ${
+                  active
+                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                    : "border-border bg-card hover:bg-muted/60"
+                }`}
+              >
+                {active ? (
+                  <span className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Check className="size-3" />
+                  </span>
+                ) : null}
+                <span className={active ? "text-primary" : "text-muted-foreground"}>
+                  {tile.icon}
+                </span>
+                <span className="text-sm font-semibold">{tile.label}</span>
+                <span className="text-[11px] leading-tight text-muted-foreground">{tile.hint}</span>
+              </button>
+            );
+          })}
         </div>
-        <div>
-          <Label htmlFor="ad-target">Hedef</Label>
+      </div>
+
+      {draft.action_type === "internal_route" ? (
+        <div className="space-y-2 rounded-2xl border border-dashed border-border p-3">
+          <p className="text-xs text-muted-foreground">
+            Bu reklam uygulama içi bir adrese gidiyor. İsterseniz yukarıdan yeni bir seçenek seçin;
+            ya da adresi burada düzenleyin.
+          </p>
           <Input
             id="ad-target"
             value={draft.action_value}
-            placeholder={
-              draft.action_type === "phone"
-                ? "+90…"
-                : draft.action_type === "external_link"
-                  ? "https://"
-                  : "/restoranlar"
-            }
+            placeholder="/restoranlar"
+            onChange={(event) => patch({ action_value: event.target.value })}
+          />
+        </div>
+      ) : null}
+
+      {draft.action_type === "phone" ? (
+        <div>
+          <Label htmlFor="ad-target">Aranacak telefon</Label>
+          <Input
+            id="ad-target"
+            value={draft.action_value}
+            inputMode="tel"
+            placeholder="0532 000 00 00"
             onChange={(event) => patch({ action_value: event.target.value })}
             className="mt-1"
           />
         </div>
-      </div>
+      ) : null}
+
+      {draft.action_type === "external_link" ? (
+        <div>
+          <Label htmlFor="ad-target">Web adresi</Label>
+          <Input
+            id="ad-target"
+            value={draft.action_value}
+            inputMode="url"
+            placeholder="https://"
+            onChange={(event) => patch({ action_value: event.target.value })}
+            className="mt-1"
+          />
+        </div>
+      ) : null}
+
+      {draft.action_type === "business" ? (
+        <div>
+          <Label>İşletme</Label>
+          <div className="mt-1">
+            <BusinessPicker
+              businesses={businesses}
+              loading={businessesLoading}
+              value={draft.business_id}
+              onChange={(id) => patch({ business_id: id, action_value: id ?? "" })}
+            />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Reklama dokunan müşteri bu işletmenin sayfasına gider.
+          </p>
+        </div>
+      ) : null}
+
+      {draft.action_type === "ad_page" ? (
+        <div className="space-y-4 rounded-2xl border border-dashed border-border p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Reklam sayfası
+            </p>
+            <button
+              type="button"
+              data-testid="ad-page-preview-toggle"
+              onClick={() => setShowPreview((value) => !value)}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+            >
+              {showPreview ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              {showPreview ? "Önizlemeyi kapat" : "Sayfayı önizle"}
+            </button>
+          </div>
+          {showPreview ? (
+            <div className="rounded-2xl border border-border bg-background p-3">
+              <AdPageView
+                preview
+                ad={{
+                  id: draft.id ?? "onizleme",
+                  title: adPageTitle(draft),
+                  body: draft.page_body,
+                  image_url: previewSrc,
+                  end_date: draft.end_date,
+                  phone: draft.page_phone,
+                  whatsapp: draft.page_whatsapp,
+                  website: draft.page_website,
+                  business: linked
+                    ? {
+                        id: linked.id,
+                        name: linked.name,
+                        slug: linked.slug,
+                        category: linked.category,
+                        cover_image_url: linked.cover_image_url,
+                        logo_url: linked.logo_url ?? null,
+                        address: linked.address,
+                        district: linked.district,
+                        city: linked.city,
+                        latitude: linked.latitude,
+                        longitude: linked.longitude,
+                        maps_url: linked.maps_url,
+                        mobile_service: linked.mobile_service,
+                        opens_at: linked.opens_at,
+                        closes_at: linked.closes_at,
+                        is_open_manual: linked.is_open_manual,
+                      }
+                    : null,
+                }}
+              />
+            </div>
+          ) : null}
+          <div>
+            <Label htmlFor="ad-page-title">Sayfa başlığı</Label>
+            <Input
+              id="ad-page-title"
+              value={draft.page_title}
+              maxLength={120}
+              placeholder="Örn. Kış sezonu indirimi"
+              onChange={(event) => patch({ page_title: event.target.value })}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label htmlFor="ad-page-body">Açıklama</Label>
+            <Textarea
+              id="ad-page-body"
+              value={draft.page_body}
+              maxLength={2000}
+              rows={4}
+              placeholder="Kampanyanın ayrıntıları, geçerlilik koşulları…"
+              onChange={(event) => patch({ page_body: event.target.value })}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label>Bağlı işletme (isteğe bağlı)</Label>
+            <div className="mt-1">
+              <BusinessPicker
+                businesses={businesses}
+                loading={businessesLoading}
+                value={draft.business_id}
+                allowClear
+                onChange={(id) => patch({ business_id: id })}
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Sayfada işletme kartı ve "İşletmeye git" düğmesi çıkar; yol tarifi işletmenin
+              konumundan alınır.
+            </p>
+          </div>
+          <div>
+            <p className="text-sm font-medium">
+              Düğmeler{" "}
+              <span className="font-normal text-muted-foreground">(boş bırakılan gösterilmez)</span>
+            </p>
+            <div className="mt-2 space-y-2">
+              <label className="flex items-center gap-2">
+                <span className="flex w-28 shrink-0 items-center gap-1.5 text-sm">
+                  <Phone className="size-4 text-primary" /> Ara
+                </span>
+                <Input
+                  value={draft.page_phone}
+                  inputMode="tel"
+                  placeholder="0532 000 00 00"
+                  onChange={(event) => patch({ page_phone: event.target.value })}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <span className="flex w-28 shrink-0 items-center gap-1.5 text-sm">
+                  <MessageCircle className="size-4 text-primary" /> WhatsApp
+                </span>
+                <Input
+                  value={draft.page_whatsapp}
+                  inputMode="tel"
+                  placeholder="0532 000 00 00"
+                  onChange={(event) => patch({ page_whatsapp: event.target.value })}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <span className="flex w-28 shrink-0 items-center gap-1.5 text-sm">
+                  <Globe className="size-4 text-primary" /> Web sitesi
+                </span>
+                <Input
+                  value={draft.page_website}
+                  inputMode="url"
+                  placeholder="https://"
+                  onChange={(event) => patch({ page_website: event.target.value })}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Yol tarifi düğmesi, bağlı işletmenin kayıtlı konumu varsa kendiliğinden çıkar.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="ad-start">Yayın başlangıcı</Label>
