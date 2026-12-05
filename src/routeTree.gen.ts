@@ -37,6 +37,7 @@ import { Route as UygulamaRouteImport } from './routes/uygulama'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSplatRouteImport } from './routes/admin.$'
+import { Route as ReklamIdRouteImport } from './routes/reklam.$id'
 import { Route as RestoranSlugRouteImport } from './routes/restoran.$slug'
 import { Route as SiparisIdRouteImport } from './routes/siparis.$id'
 import { Route as VendorDashboardRouteImport } from './routes/vendor.dashboard'
@@ -194,6 +195,11 @@ const AdminSplatRoute = AdminSplatRouteImport.update({
   path: '/admin/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReklamIdRoute = ReklamIdRouteImport.update({
+  id: '/reklam/$id',
+  path: '/reklam/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RestoranSlugRoute = RestoranSlugRouteImport.update({
   id: '/restoran/$slug',
   path: '/restoran/$slug',
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/uygulama': typeof UygulamaRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/$': typeof AdminSplatRoute
+  '/reklam/$id': typeof ReklamIdRoute
   '/restoran/$slug': typeof RestoranSlugRoute
   '/siparis/$id': typeof SiparisIdRoute
   '/vendor/dashboard': typeof VendorDashboardRoute
@@ -338,6 +345,7 @@ export interface FileRoutesByTo {
   '/uygulama': typeof UygulamaRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/$': typeof AdminSplatRoute
+  '/reklam/$id': typeof ReklamIdRoute
   '/restoran/$slug': typeof RestoranSlugRoute
   '/siparis/$id': typeof SiparisIdRoute
   '/vendor/dashboard': typeof VendorDashboardRoute
@@ -383,6 +391,7 @@ export interface FileRoutesById {
   '/uygulama': typeof UygulamaRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/$': typeof AdminSplatRoute
+  '/reklam/$id': typeof ReklamIdRoute
   '/restoran/$slug': typeof RestoranSlugRoute
   '/siparis/$id': typeof SiparisIdRoute
   '/vendor/dashboard': typeof VendorDashboardRoute
@@ -429,6 +438,7 @@ export interface FileRouteTypes {
     | '/uygulama'
     | '/.well-known/assetlinks.json'
     | '/admin/$'
+    | '/reklam/$id'
     | '/restoran/$slug'
     | '/siparis/$id'
     | '/vendor/dashboard'
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/uygulama'
     | '/.well-known/assetlinks.json'
     | '/admin/$'
+    | '/reklam/$id'
     | '/restoran/$slug'
     | '/siparis/$id'
     | '/vendor/dashboard'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/uygulama'
     | '/.well-known/assetlinks.json'
     | '/admin/$'
+    | '/reklam/$id'
     | '/restoran/$slug'
     | '/siparis/$id'
     | '/vendor/dashboard'
@@ -562,6 +574,7 @@ export interface RootRouteChildren {
   UygulamaRoute: typeof UygulamaRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   AdminSplatRoute: typeof AdminSplatRoute
+  ReklamIdRoute: typeof ReklamIdRoute
   RestoranSlugRoute: typeof RestoranSlugRoute
   SiparisIdRoute: typeof SiparisIdRoute
   VendorDashboardRoute: typeof VendorDashboardRoute
@@ -776,6 +789,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reklam/$id': {
+      id: '/reklam/$id'
+      path: '/reklam/$id'
+      fullPath: '/reklam/$id'
+      preLoaderRoute: typeof ReklamIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/restoran/$slug': {
       id: '/restoran/$slug'
       path: '/restoran/$slug'
@@ -917,6 +937,7 @@ const rootRouteChildren: RootRouteChildren = {
   UygulamaRoute: UygulamaRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   AdminSplatRoute: AdminSplatRoute,
+  ReklamIdRoute: ReklamIdRoute,
   RestoranSlugRoute: RestoranSlugRoute,
   SiparisIdRoute: SiparisIdRoute,
   VendorDashboardRoute: VendorDashboardRoute,

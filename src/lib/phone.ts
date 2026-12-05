@@ -22,6 +22,12 @@ export function toTelNumber(raw: string | null | undefined): string | null {
 
 export { openTelHref } from "@/lib/ios";
 
+/** WhatsApp sohbet bağlantısı (https://wa.me/905…); numara geçersizse null. */
+export function toWhatsAppHref(raw: string | null | undefined): string | null {
+  const number = toTelNumber(raw);
+  return number ? `https://wa.me/${number.replace(/^\+/, "")}` : null;
+}
+
 /** Ekranda gösterilecek Türkiye formatı; uymuyorsa orijinal metin. */
 export function formatPhoneDisplay(raw: string): string {
   const trimmed = raw.trim();
