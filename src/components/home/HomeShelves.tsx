@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import useEmblaCarousel from "embla-carousel-react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronRight, Clock, Store } from "lucide-react";
 import type { RestaurantSummary } from "@/components/restaurant/RestaurantCard";
@@ -147,67 +148,117 @@ function SectionTitle({
   );
 }
 
-/** Öne çıkanlar: kurucunun panelden seçtiği işletmeler, büyük kartlarla. */
+/** Öne çıkanlar kendiliğinden bu aralıkla kayar (reklamdan biraz yavaş, ikisi aynı anda dönmesin). */
+const FEATURED_AUTOPLAY_MS = 5000;
+
+/**
+ * Öne çıkanlar: kurucunun panelden seçtiği işletmeler, büyük kartlarla.
+ * Reklam gibi kendiliğinden kayar ve sona gelince başa döner; parmakla
+ * tutulunca durur, bırakınca devam eder. "Hareketi azalt" açık telefonda kaymaz.
+ */
 export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] }) {
+  const count = businesses.length;
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: count > 1,
+    align: "center",
+    containScroll: false,
+    duration: 22,
+    watchDrag: count > 1,
+  });
   const [active, setActive] = useState(0);
-  if (businesses.length === 0) return null;
+  const [holding, setHolding] = useState(false);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    const onSelect = () => setActive(emblaApi.selectedScrollSnap());
+    emblaApi.on("select", onSelect);
+    onSelect();
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
+  }, [emblaApi]);
+
+  useEffect(() => {
+    emblaApi?.reInit();
+  }, [count, emblaApi]);
+
+  // Her kayışta sayaç baştan başlar: elle kaydırılan kart da tam süre görünür.
+  useEffect(() => {
+    if (holding || count <= 1 || !emblaApi) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => emblaApi.scrollNext(), FEATURED_AUTOPLAY_MS);
+    return () => window.clearInterval(timer);
+  }, [holding, count, emblaApi, active]);
+
+  if (count === 0) return null;
   return (
-    <section className="pt-6" aria-label="Öne çıkanlar">
+    <section className="pt-6" aria-label="Öne çıkanlar" aria-roledescription="carousel">
       <SectionTitle title="Öne çıkanlar" color={null} />
       <div
-        className="no-scrollbar mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4"
-        onScroll={(event) => {
-          const el = event.currentTarget;
-          const card = el.firstElementChild as HTMLElement | null;
-          if (!card) return;
-          const step = card.offsetWidth + 12;
-          setActive(Math.min(businesses.length - 1, Math.round(el.scrollLeft / step)));
-        }}
+        className="mt-3 overflow-hidden"
+        ref={emblaRef}
+        onPointerDown={() => setHolding(true)}
+        onPointerUp={() => setHolding(false)}
+        onPointerCancel={() => setHolding(false)}
+        onPointerLeave={() => setHolding(false)}
       >
-        {businesses.map((business) => (
-          <Link
-            key={business.id}
-            to="/restoran/$slug"
-            params={{ slug: business.slug }}
-            data-testid="home-featured-card"
-            className="relative w-[88%] shrink-0 snap-center overflow-hidden rounded-3xl shadow-lifted sm:w-[26rem]"
-          >
-            <Cover business={business} color={null} className="aspect-[16/10] w-full" />
-            <span className="absolute right-3 top-3">
-              <OpenBadge business={business} />
-            </span>
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 to-transparent p-4 pt-14">
-              <div className="flex min-w-0 items-center gap-2.5">
-                {business.logo_url ? (
-                  <img
-                    src={business.logo_url}
-                    alt=""
-                    loading="lazy"
-                    width={40}
-                    height={40}
-                    className="size-10 shrink-0 rounded-full border-2 border-white/80 bg-white object-cover"
-                  />
-                ) : null}
-                <div className="min-w-0">
-                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                    Öne çıkan
-                  </span>
-                  <p className="mt-1 truncate text-lg font-semibold text-white">{business.name}</p>
-                  <p className="truncate text-xs text-white/80">{business.category}</p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900">
-                İncele
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
-      {businesses.length > 1 ? (
-        <div className="mt-2 flex justify-center gap-1.5" aria-hidden>
-          {businesses.map((business, index) => (
-            <span
+        <div className="flex touch-pan-y">
+          {businesses.map((business) => (
+            <div
               key={business.id}
+              className="min-w-0 shrink-0 grow-0 basis-[88%] pl-3 sm:basis-[26rem]"
+            >
+              <Link
+                key={business.id}
+                to="/restoran/$slug"
+                params={{ slug: business.slug }}
+                data-testid="home-featured-card"
+                className="relative block overflow-hidden rounded-3xl shadow-lifted"
+              >
+                <Cover business={business} color={null} className="aspect-[16/10] w-full" />
+                <span className="absolute right-3 top-3">
+                  <OpenBadge business={business} />
+                </span>
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 to-transparent p-4 pt-14">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {business.logo_url ? (
+                      <img
+                        src={business.logo_url}
+                        alt=""
+                        loading="lazy"
+                        width={40}
+                        height={40}
+                        className="size-10 shrink-0 rounded-full border-2 border-white/80 bg-white object-cover"
+                      />
+                    ) : null}
+                    <div className="min-w-0">
+                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                        Öne çıkan
+                      </span>
+                      <p className="mt-1 truncate text-lg font-semibold text-white">
+                        {business.name}
+                      </p>
+                      <p className="truncate text-xs text-white/80">{business.category}</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900">
+                    İncele
+                  </span>
+                </div>
+              </Link>
+            </div>
+          ))}
+        </div>
+      </div>
+      {count > 1 ? (
+        <div className="mt-2 flex justify-center gap-1.5">
+          {businesses.map((business, index) => (
+            <button
+              key={business.id}
+              type="button"
+              aria-label={`${index + 1}. öne çıkan işletme`}
+              aria-current={index === active}
+              onClick={() => emblaApi?.scrollTo(index)}
               className={`h-1.5 rounded-full transition-all ${
                 index === active ? "w-5 bg-primary" : "w-1.5 bg-border"
               }`}
