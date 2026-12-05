@@ -38,8 +38,14 @@ export function isForeignClientError(message: string | null | undefined): boolea
  * sayıp web'e bildiriyordu. Sonuç: vazgeçen kullanıcıya "hesabınızı yeniden
  * doğrulayın" uyarısı çıkıyor, tarayıcıdan giriş açılıyor ve olay hata
  * olarak kaydediliyordu. "Cancelled by user" gerçek vazgeçmedir.
+ *
+ * YAŞANDI (5 Aralık 2026): hesap ekleme ekranından geri dönen kullanıcı için
+ * Play Services "[16] User cancelled during add account flow and accounts
+ * were present." dedi; yalnız "cancelled by user" aranıyordu, vazgeçme hata
+ * kaydına düştü ve kullanıcı "yeniden doğrulayın" uyarısıyla tarayıcıya atıldı.
+ * İki söyleyiş de vazgeçmedir; "reauth" geçen mesaj değildir.
  */
 export function isUserCancelledGoogleSignIn(reason: string | null | undefined): boolean {
   const text = reason ?? "";
-  return /cancel(?:l)?ed by user/i.test(text) && !/reauth/i.test(text);
+  return /cancel(?:l)?ed by user|user cancel(?:l)?ed/i.test(text) && !/reauth/i.test(text);
 }
