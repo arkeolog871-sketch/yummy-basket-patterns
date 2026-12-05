@@ -1128,6 +1128,12 @@ function BusinessPanel({
       );
       setDeleteTarget(null);
       onDone();
+      if (view.kind === "edit") {
+        // Kalıcı silindiyse sayfası kalmadı: listeye dön. Gizlendiyse formdaki
+        // "Yayında" da kapansın; yoksa sonraki "Kaydet" işletmeyi yeniden açardı.
+        if (result?.softHidden) setForm((prev) => ({ ...prev, is_active: false }));
+        else onCloseForm();
+      }
     },
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
   });
@@ -1521,6 +1527,43 @@ function BusinessPanel({
               </Button>
             ) : null}
           </div>
+          {/*
+            Silme işletme sayfasında da var. YAŞANDI: işletmeye dokununca kendi
+            sayfası açılır oldu (Bilgiler sekmesi), çöp kutusu yalnız listede
+            kaldı; "işletme silinemiyor" sanıldı.
+          */}
+          {view.kind === "edit" && editTarget ? (
+            <div
+              className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 p-3"
+              data-testid="business-danger-zone"
+            >
+              <span className="text-sm">
+                <span className="font-medium">
+                  {editTarget.is_active ? "Yayından kaldır" : "Kalıcı olarak sil"}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {editTarget.is_active
+                    ? "Müşteriler artık göremez; her şey yerinde kalır, geri açılabilir."
+                    : "İşletme gizli. Kalıcı silme geri alınamaz; adını yazarak onaylanır."}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full border-destructive/40 text-destructive"
+                onClick={() =>
+                  setDeleteTarget({
+                    id: editTarget.id,
+                    name: editTarget.name,
+                    is_active: editTarget.is_active,
+                  })
+                }
+              >
+                <Trash2 className="size-4" />
+                {editTarget.is_active ? "Yayından kaldır" : "Kalıcı olarak sil"}
+              </Button>
+            </div>
+          ) : null}
         </form>
       )}
 
