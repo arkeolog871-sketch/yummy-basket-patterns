@@ -151,3 +151,21 @@ describe("veritabanı ve ana sayfa akışı", () => {
     expect(panel).not.toContain('<option value="internal_route">');
   });
 });
+
+describe("harici bağlantı kendi sitemizse uygulama içinde açılıyor", () => {
+  it("kendi alan adı → uygulama içi yol", async () => {
+    const { ownSitePath } = await import("@/lib/advertisements");
+    expect(ownSitePath("https://uygulamamcebimde.online/isletme-basvuru")).toBe("/isletme-basvuru");
+    expect(ownSitePath("https://www.uygulamamcebimde.online/restoranlar?kategori=yemek")).toBe(
+      "/restoranlar?kategori=yemek",
+    );
+    expect(ownSitePath("https://ornek.com/isletme-basvuru")).toBe(null);
+    expect(ownSitePath("https://localhost:5199/x", "localhost")).toBe("/x");
+    expect(ownSitePath("javascript:alert(1)")).toBe(null);
+  });
+
+  it("reklama dokununca kendi sayfamıza uygulama içinden gidiliyor", () => {
+    const slider = read("src/components/home/HeroBannerSlider.tsx");
+    expect(slider).toContain("const own = ownSitePath(value, window.location.hostname);");
+  });
+});

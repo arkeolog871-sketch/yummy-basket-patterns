@@ -789,6 +789,10 @@ function AdForm({
             onChange={(event) => patch({ action_value: event.target.value })}
             className="mt-1"
           />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Uygulamanın kendi sayfası yazılırsa (ör.
+            https://uygulamamcebimde.online/isletme-basvuru) uygulamanın içinde açılır.
+          </p>
         </div>
       ) : null}
 
