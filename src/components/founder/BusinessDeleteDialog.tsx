@@ -53,16 +53,42 @@ export function BusinessDeleteDialog({
                 <AlertDialogDescription>
                   İşletme, menüsü, görsel kayıtları, yorumları ve sahibiyle bağlantısı kalıcı olarak
                   silinir. <strong>Bu işlem geri alınamaz.</strong> Sipariş geçmişi olan işletme
-                  silinmez, gizli kalır. Onaylamak için işletmenin adını yazın.
+                  silinmez, gizli kalır.
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <Input
-                autoFocus
-                value={typed}
-                onChange={(event) => setTyped(event.target.value)}
-                placeholder={target.name}
-                aria-label="Onay için işletmenin adı"
-              />
+              {/*
+                YAŞANDI: kutuya klavyenin otomatik doldurduğu başka bir metin
+                ("Lütfen geçerli işletme bilgileri giriniz") girdi; düğme soluk
+                kaldı ve "silinemiyor" sanıldı. Ne yazılacağı açıkça gösterilir,
+                klavyenin doldurma/düzeltmesi kapalıdır, eşleşmezse söylenir.
+              */}
+              <div className="space-y-1.5">
+                <p className="text-sm">
+                  Onaylamak için şunu yazın:{" "}
+                  <strong className="select-all rounded bg-muted px-1.5 py-0.5">
+                    {target.name}
+                  </strong>
+                </p>
+                <Input
+                  autoFocus
+                  value={typed}
+                  onChange={(event) => setTyped(event.target.value)}
+                  placeholder={target.name}
+                  aria-label="Onay için işletmenin adı"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  name="business-delete-confirm"
+                  data-1p-ignore
+                  data-lpignore="true"
+                />
+                {typed.trim() && !canDelete ? (
+                  <p className="text-xs text-destructive" role="status">
+                    Ad eşleşmiyor. Kutuyu temizleyip "{target.name}" yazın.
+                  </p>
+                ) : null}
+              </div>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={pending}>Vazgeç</AlertDialogCancel>
                 <Button
