@@ -51,6 +51,29 @@ describe("Bugün ekranı", () => {
     expect(panel).toContain('search: { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" }');
   });
 
+  it("hızlı işlemlerde Öne çıkanlar: pencere açılıyor, tek dokunuşla ekle/çıkar", () => {
+    const panel = read("src/components/founder/TodayPanel.tsx");
+    expect(panel).toContain('label="Öne çıkanlar"');
+    expect(panel).toContain("onClick={() => setFeaturedOpen(true)}");
+    expect(panel).toContain(
+      "<FeaturedBusinessesDialog open={featuredOpen} onOpenChange={setFeaturedOpen} />",
+    );
+    const dialog = read("src/components/founder/FeaturedBusinessesDialog.tsx");
+    expect(dialog).toContain("mutation.mutate({ id: business.id, featured: next })");
+    expect(dialog).toContain('queryKey: ["admin-data"]');
+  });
+
+  it("öne çıkarma işlemi yalnız kurucuya açık ve denetim kaydına yazılıyor", () => {
+    const source = read("src/lib/founder.functions.ts");
+    const start = source.indexOf("export const setBusinessFeatured");
+    expect(start).toBeGreaterThan(-1);
+    const body = source.slice(start, start + 1500);
+    expect(body).toContain("requireSupabaseAuth");
+    expect(body).toContain("await assertFounder(");
+    expect(body).toContain('action: data.featured ? "business.feature" : "business.unfeature"');
+    expect(body).toContain(".update({ is_featured: data.featured })");
+  });
+
   it("panel Bugün'de bekleyen işleri ve genel durumu yalnız sahibe gösteriyor, menüde rozet var", () => {
     const route = read("src/routes/kurucu.tsx");
     expect(route).toContain("<TodayPanel onOpen={openView} />");
