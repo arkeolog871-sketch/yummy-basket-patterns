@@ -25,6 +25,7 @@ export const reportAppError = createServerFn({ method: "POST" })
       const { isBotUserAgent, isForeignClientError, isUserCancelledGoogleSignIn } =
         await import("./error-noise");
       const { getRequestHeader } = await import("@tanstack/react-start/server");
+      const { isBenignMapRuntimeError } = await import("./map-errors");
       // Google girişinden vazgeçme hata değil; önbellekte kalmış eski sürümler
       // de göndermeye devam edebilir, burada da süzülür.
       const googleCancel =
@@ -33,6 +34,8 @@ export const reportAppError = createServerFn({ method: "POST" })
       if (
         isBotUserAgent(getRequestHeader("user-agent")) ||
         isForeignClientError(data.message) ||
+        // Eski sürümden gelen zararsız harita kapanış hatası (_leaflet_pos).
+        isBenignMapRuntimeError(data.message, data.stack ?? "") ||
         googleCancel
       ) {
         return { ok: true };

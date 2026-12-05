@@ -1,4 +1,5 @@
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { EMAIL_IN_TEXT } from "./error-noise";
 
 const MESSAGE_LIMIT = 500;
 const STACK_LIMIT = 4_000;
@@ -18,7 +19,7 @@ function clientMeta(): { ip: string | null; userAgent: string | null } {
 function scrub(text: string): string {
   return text
     .replace(/(eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})/g, "[TOKEN]")
-    .replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, "[EPOSTA]")
+    .replace(EMAIL_IN_TEXT, "[EPOSTA]")
     .replace(
       /(?:password|secret|token|apikey|api_key|code)["'\s:=]+[^\s"'&]+/gi,
       "$&".slice(0, 0) + "[REDACTED]",

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { reportAppError } from "@/lib/errors.functions";
 import { isBotUserAgent, isForeignClientError } from "@/lib/error-noise";
+import { isBenignMapRuntimeError } from "@/lib/map-errors";
 
 /** Tarayıcıda oluşan çalışma zamanı hatalarını sistem hata kaydına gönderir. */
 export function ErrorCollector() {
@@ -14,6 +15,10 @@ export function ErrorCollector() {
       const text = message.trim();
       if (!text || seen.has(text)) return;
       if (isForeignClientError(text) || isBotUserAgent(navigator.userAgent)) return;
+      // Harita kapanırken Leaflet'in yarım kalan kaydırma/yakınlaştırma
+      // adımı (_leaflet_pos): harita zaten ekrandan gitmiş, kullanıcı bir şey
+      // görmüyor. map-errors bunu zararsız sayıyordu ama kayda yine düşüyordu.
+      if (isBenignMapRuntimeError(text, stack)) return;
       seen.add(text);
       void report({
         data: {
