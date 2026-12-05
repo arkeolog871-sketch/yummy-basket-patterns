@@ -146,6 +146,33 @@ export function sanitizeActionValue(type: AdActionType, raw: string): string {
   return "";
 }
 
+/** Uygulamanın kendi alan adları: buraya giden "harici" bağlantı uygulama içinde açılır. */
+const OWN_HOSTS = new Set([
+  "uygulamamcebimde.online",
+  "www.uygulamamcebimde.online",
+  "silvancebimde.lovable.app",
+]);
+
+/**
+ * Harici bağlantı uygulamanın kendi sayfasıysa (ör.
+ * https://uygulamamcebimde.online/isletme-basvuru) uygulama içi yolu döner;
+ * değilse null. YAŞANDI: panelde uygulama içi sayfa seçeneği kalkınca kendi
+ * sayfasına reklam veren, bağlantıyı "harici" girmek zorunda kaldı ve sayfa
+ * uygulamanın dışında, tarayıcıda açılıyordu.
+ */
+export function ownSitePath(raw: string, currentHost?: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    const host = url.hostname.toLowerCase();
+    if (!OWN_HOSTS.has(host) && host !== currentHost?.toLowerCase()) return null;
+    const path = `${url.pathname || "/"}${url.search}${url.hash}`;
+    return path.startsWith("/") && !path.startsWith("//") ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseActionType(value: unknown): AdActionType {
   return AD_ACTION_TYPES.includes(value as AdActionType)
     ? (value as AdActionType)

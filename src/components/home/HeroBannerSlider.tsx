@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import {
   BANNER_AUTOPLAY_MS,
   BANNER_IMPRESSION_MS,
+  ownSitePath,
   readableBannerTitle,
   trackBanner,
   type PublicBanner,
@@ -25,6 +26,12 @@ function activateBanner(banner: PublicBanner, navigate: ReturnType<typeof useNav
       return;
     }
     if (banner.action_type === "external_link") {
+      // Kendi sayfamızsa (başvuru sayfası gibi) uygulamadan çıkmadan aç.
+      const own = ownSitePath(value, window.location.hostname);
+      if (own) {
+        void navigate({ to: own as never });
+        return;
+      }
       if (!openExternalUrl(value)) {
         window.open(value, "_blank", "noopener,noreferrer");
       }
