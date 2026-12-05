@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { namesMatchForDelete } from "@/lib/business-delete";
+import { deleteBlockerMessage, namesMatchForDelete } from "@/lib/business-delete";
 
 const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
 
@@ -43,5 +43,31 @@ describe("işletme silme onayı", () => {
     expect(panel).toContain('deleteMutation.mutate({ id, mode: "hide" })');
     const dialog = read("src/components/founder/BusinessDeleteDialog.tsx");
     expect(dialog).toContain("disabled={!canDelete || pending}");
+  });
+});
+
+describe("işletme sayfasından silme ve doğru engel mesajı", () => {
+  it("işletme sayfasının Bilgiler sekmesinde de yayından kaldır / kalıcı sil var", () => {
+    const panel = read("src/routes/kurucu.tsx");
+    expect(panel).toContain('data-testid="business-danger-zone"');
+    expect(panel).toMatch(/view\.kind === "edit" && editTarget \? \(/);
+  });
+
+  it("sayfada gizleyince form da gizli olur (sonraki Kaydet yeniden yayınlamasın), silince listeye dönülür", () => {
+    const panel = read("src/routes/kurucu.tsx");
+    expect(panel).toContain(
+      "if (result?.softHidden) setForm((prev) => ({ ...prev, is_active: false }));",
+    );
+    expect(panel).toContain("else onCloseForm();");
+  });
+
+  it("silmeyi engelleyen kayıt doğru adlandırılıyor", () => {
+    const fk = (table: string) =>
+      `update or delete on table "restaurants" violates foreign key constraint "${table}_restaurant_id_fkey" on table "${table}"`;
+    expect(deleteBlockerMessage(fk("orders"))).toContain("sipariş geçmişi");
+    expect(deleteBlockerMessage(fk("order_fee_lines"))).toContain("sipariş geçmişi");
+    expect(deleteBlockerMessage(fk("refund_requests"))).toContain("iade talebi");
+    expect(deleteBlockerMessage(fk("complaints"))).toContain("şikayet");
+    expect(deleteBlockerMessage("bilinmeyen")).toContain("bağlı kayıtlar");
   });
 });

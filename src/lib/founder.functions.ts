@@ -790,9 +790,10 @@ export const deleteBusiness = createServerFn({ method: "POST" })
         const { error } = await supabaseAdmin.from("restaurants").delete().eq("id", data.id);
         if (error) {
           if (error.code === "23503") {
-            throw new Error(
-              "Bu işletmenin sipariş geçmişi olduğu için kalıcı olarak silinemez; gizli kalmaya devam ediyor.",
-            );
+            // Engel olan tabloyu söyle: yalnız siparişler değil, iade talebi,
+            // şikayet ve sipariş ücret kayıtları da silmeyi engelliyor.
+            const { deleteBlockerMessage } = await import("./business-delete");
+            throw new Error(deleteBlockerMessage(`${error.message} ${error.details ?? ""}`));
           }
           throw new Error(error.message);
         }
