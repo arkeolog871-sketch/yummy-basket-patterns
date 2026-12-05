@@ -1921,6 +1921,7 @@ export type Database = {
           min_order: number
           mobile_service: boolean
           name: string
+          is_featured: boolean
           onsite_only: boolean
           opens_at: string | null
           pairing_code: string | null
@@ -1968,6 +1969,7 @@ export type Database = {
           min_order?: number
           mobile_service?: boolean
           name: string
+          is_featured?: boolean
           onsite_only?: boolean
           opens_at?: string | null
           pairing_code?: string | null
@@ -2015,6 +2017,7 @@ export type Database = {
           min_order?: number
           mobile_service?: boolean
           name?: string
+          is_featured?: boolean
           onsite_only?: boolean
           opens_at?: string | null
           pairing_code?: string | null

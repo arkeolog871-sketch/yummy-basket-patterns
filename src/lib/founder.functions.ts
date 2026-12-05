@@ -256,6 +256,9 @@ const businessSchema = z.object({
   // İşletme adından ayrı: yetkilinin kişisel ad soyadı. profiles.full_name'e yazılır.
   contact_person: z.string().trim().min(2, "Yetkili ad soyad girin").max(120),
   is_active: z.boolean().default(true),
+  // Ana sayfa "Öne çıkanlar" şeridi. Yalnız kurucu değiştirir (aşağıda);
+  // gönderilmezse mevcut değer korunur.
+  is_featured: z.boolean().optional(),
 });
 
 const timeField = z
@@ -576,7 +579,11 @@ export const saveBusiness = createServerFn({ method: "POST" })
         context.userId,
         context.claims as never,
       );
-      const { id, coverImage, ...values } = data;
+      const { id, coverImage, is_featured: isFeatured, ...values } = data;
+      // Öne çıkarma yalnız kurucunun kararı: bölge yöneticisi gönderse de yok
+      // sayılır; gönderilmezse mevcut değer korunur.
+      const featuredPatch =
+        access.isOwner && isFeatured !== undefined ? { is_featured: isFeatured } : {};
       // İş yeri olmayan işletmede eski bir nokta kalmasın: müşteriyi yanlış
       // yere götürürdü. İlçe/şehir (hizmet bölgesi) korunur.
       if (values.mobile_service) {
@@ -626,8 +633,13 @@ export const saveBusiness = createServerFn({ method: "POST" })
           // paneline ilk girişte doğrular (vendor.dashboard doğrulama ekranı).
           // Böylece geçici bir e-posta arızası işletmeyi yayına almayı engellemez.
           const { error } = id
-            ? await supabaseAdmin.from("restaurants").update(values).eq("id", id)
-            : await supabaseAdmin.from("restaurants").insert({ ...values, id: businessId });
+            ? await supabaseAdmin
+                .from("restaurants")
+                .update({ ...values, ...featuredPatch })
+                .eq("id", id)
+            : await supabaseAdmin
+                .from("restaurants")
+                .insert({ ...values, ...featuredPatch, id: businessId });
           if (error) throw new Error(error.message);
           try {
             const vendor = await ensureBusinessVendorAccount({
