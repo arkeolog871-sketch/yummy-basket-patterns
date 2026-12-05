@@ -796,6 +796,7 @@ type BusinessRow = {
   maps_url?: string | null;
   mobile_service?: boolean | null;
   onsite_only?: boolean | null;
+  is_featured?: boolean | null;
   contact_email?: string | null;
   contact_phone?: string | null;
   contact_person?: string | null;
@@ -854,6 +855,7 @@ const emptyBusiness = {
   min_order: 0,
   /** Yerinde hizmet: dışarıya sipariş/teslimat yok (teslimat ücreti/min. sepet pasif). */
   onsite_only: false,
+  is_featured: false,
   cover_image_url: "",
   address: "",
   district: "",
@@ -902,6 +904,7 @@ function businessToForm(business: BusinessRow) {
     delivery_fee: Number(business.delivery_fee),
     min_order: Number(business.min_order),
     onsite_only: Boolean(business.onsite_only),
+    is_featured: Boolean(business.is_featured),
     cover_image_url: business.cover_image_url ?? "",
     address: business.address ?? "",
     district: business.district ?? "",
@@ -1062,6 +1065,8 @@ function BusinessPanel({
           delivery_fee: form.onsite_only ? 0 : Number(form.delivery_fee),
           min_order: form.onsite_only ? 0 : Number(form.min_order),
           onsite_only: form.onsite_only,
+          // Bölge yöneticisi göndermez; sunucu da yalnız kurucudan kabul eder.
+          ...(isOwner ? { is_featured: form.is_featured } : {}),
           cover_image_url: form.cover_image_url || null,
           coverImage: pickedCover
             ? {
@@ -1460,6 +1465,22 @@ function BusinessPanel({
               onCheckedChange={(checked) => setForm({ ...form, is_active: checked })}
             />
           </div>
+          {isOwner ? (
+            <div className="flex items-center justify-between rounded-2xl border border-border p-3">
+              <span className="text-sm">
+                <span className="font-medium">Öne çıkar</span>
+                <span className="block text-xs text-muted-foreground">
+                  Ana sayfanın üstündeki "Öne çıkanlar" şeridinde gösterilir. Kapak görseli olan
+                  işletmede iyi görünür.
+                </span>
+              </span>
+              <Switch
+                data-testid="business-featured-switch"
+                checked={form.is_featured}
+                onCheckedChange={(checked) => setForm({ ...form, is_featured: checked })}
+              />
+            </div>
+          ) : null}
           <div className="space-y-3 rounded-2xl border border-border p-3">
             <p className="text-xs font-medium text-muted-foreground">
               Çalışma saatleri — boş bırakılırsa 24 saat açık kabul edilir
@@ -1593,6 +1614,11 @@ function BusinessPanel({
                                     (gizli)
                                   </span>
                                 )}
+                                {business.is_featured ? (
+                                  <span className="ml-2 rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                    Öne çıkan
+                                  </span>
+                                ) : null}
                               </p>
                               <p className="text-xs text-muted-foreground">
                                 {business.category} · /{business.slug}

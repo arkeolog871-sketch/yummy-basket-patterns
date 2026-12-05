@@ -35,6 +35,8 @@ export type RestaurantSummary = {
   opens_at?: string | null;
   closes_at?: string | null;
   is_open_manual?: boolean | null;
+  /** Kurucunun ana sayfada "Öne çıkanlar" şeridine aldığı işletme. */
+  is_featured?: boolean | null;
   /** Aramada ürün adıyla eşleştiyse o ürünler (en çok 3). */
   matched_products?: string[];
 };

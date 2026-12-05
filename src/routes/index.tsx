@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, Suspense, lazy } from "react";
+import { useEffect, useMemo, useState, Suspense, lazy } from "react";
 import { Search, Rows3, Columns2, Columns3 } from "lucide-react";
 import {
   BUSINESS_COLUMNS_KEY,
@@ -17,6 +17,8 @@ import { seedFromHex, themeBackgroundHex } from "@/lib/theme-palette";
 import { fetchPublicBanners } from "@/lib/advertisements";
 import { HeroBannerSlider, legacySlidesToBanners } from "@/components/home/HeroBannerSlider";
 import { BusinessApplyCta } from "@/components/home/BusinessApplyCta";
+import { CategoryCircles, CategoryShelves, FeaturedStrip } from "@/components/home/HomeShelves";
+import { buildHomeShelves, featuredBusinesses } from "@/lib/home-shelves";
 import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { useAppCategories } from "@/hooks/useTaxonomy";
 import { Button } from "@/components/ui/button";
@@ -108,7 +110,7 @@ function Index() {
     refetchOnWindowFocus: true,
     staleTime: 30_000,
   });
-  const results = homeQueryResult.data ?? [];
+  const results = useMemo(() => homeQueryResult.data ?? [], [homeQueryResult.data]);
   const loadingFirst = homeQueryResult.isPending;
   const loadFailed = homeQueryResult.isError && results.length === 0;
   const bannersQuery = useQuery({
@@ -121,6 +123,11 @@ function Index() {
   const [term, setTerm] = useState(search.q ?? "");
   const [columns, setColumns] = useState<BusinessColumns>(DEFAULT_BUSINESS_COLUMNS);
   const activeSector = search.kategori;
+  // Filtre ve arama yokken vitrin (öne çıkanlar + kategori rafları); biri
+  // seçilince tek listelik ızgara (sütun seçimi o görünümde).
+  const browsing = !activeSector && !search.q;
+  const shelves = useMemo(() => buildHomeShelves(results, categories), [results, categories]);
+  const featured = useMemo(() => featuredBusinesses(results), [results]);
   const liveBanners = bannersQuery.data && bannersQuery.data.length > 0 ? bannersQuery.data : [];
   // Eski tek banner yalnız reklam listesi GELDİKTEN sonra ve boşsa yedek.
   // Yüklenirken yedeğe düşülüyordu: 2 MB'lık eski banner her açılışta
@@ -171,207 +178,249 @@ function Index() {
 
   return (
     <div>
+      {/*
+        Üstte arama, hemen altında reklam: reklam ilk ekranda ve başka bir
+        kaydırmalı alanla yan yana değil (rafların arasında kayboluyordu).
+      */}
       <section className="bg-gradient-hero">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:py-8">
-          <div
-            className={
-              bannerSlides.length > 0
-                ? "grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"
-                : undefined
-            }
+        <div className="mx-auto w-full max-w-6xl px-4 pb-5 pt-4 lg:pb-8 lg:pt-6">
+          <form
+            className="max-w-xl"
+            onSubmit={(event) => {
+              event.preventDefault();
+              runSearch();
+            }}
           >
-            <div className={bannerSlides.length > 0 ? "order-2 lg:order-1" : undefined}>
-              <form
-                className="max-w-md"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  runSearch();
-                }}
-              >
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      value={term}
-                      name="q"
-                      onChange={(event) => setTerm(event.target.value)}
-                      placeholder="Ne arıyorsun?"
-                      aria-label="İşletme ara"
-                      className="h-12 rounded-full bg-card pl-9"
-                    />
-                  </div>
-                  <Button type="submit" size="lg" className="h-12 rounded-full px-6">
-                    Ara
-                  </Button>
-                </div>
-              </form>
-            </div>
-
-            {bannerSlides.length > 0 ? (
-              <div className="order-1 lg:order-2">
-                <HeroBannerSlider banners={bannerSlides} />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={term}
+                  name="q"
+                  onChange={(event) => setTerm(event.target.value)}
+                  placeholder="Ne arıyorsun?"
+                  aria-label="İşletme ara"
+                  className="h-12 rounded-full bg-card pl-9"
+                />
               </div>
-            ) : null}
-          </div>
+              <Button type="submit" size="lg" className="h-12 rounded-full px-6">
+                Ara
+              </Button>
+            </div>
+          </form>
+
+          {bannerSlides.length > 0 ? (
+            <div className="mt-4 lg:max-w-4xl">
+              <HeroBannerSlider banners={bannerSlides} />
+            </div>
+          ) : null}
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-12">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl">
-              {activeSector
-                ? (categories.find((sector) => sector.slug === activeSector)?.label ?? activeSector)
-                : "Tüm işletmeler"}
-            </h2>
-            {!loadFailed && !loadingFirst ? (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {results.length} işletme listeleniyor
-                {search.q ? ` · “${search.q}” için` : ""}
-              </p>
-            ) : null}
-          </div>
-          <div
-            role="group"
-            aria-label="İşletme görünümü"
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card p-1"
-          >
-            {(
-              [
-                { value: 1, Icon: Rows3 },
-                { value: 2, Icon: Columns2 },
-                { value: 3, Icon: Columns3 },
-              ] as const
-            ).map(({ value, Icon }) => (
-              <Button
-                key={value}
-                type="button"
-                variant={columns === value ? "default" : "ghost"}
-                size="icon"
-                aria-label={`${value} sütun`}
-                title={`${value} sütun`}
-                aria-pressed={columns === value}
-                onClick={() => selectColumns(value)}
-              >
-                <Icon className="size-4" />
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => apply({ q: search.q })}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-              activeSector
-                ? "border-border bg-card hover:bg-warm hover:text-warm-foreground"
-                : "border-transparent bg-primary text-primary-foreground"
-            }`}
-          >
-            Tümü
-          </button>
-          {categories.map((sector) => {
-            const active = activeSector === sector.slug;
-            const color = sector.color;
-            // Koyu temada kategori rengi koyu zeminde okunmaz; aynı ton açılır.
-            const text = color ? categoryChipText(color, pageBackground) : undefined;
-            return (
-              <button
-                key={sector.slug}
-                type="button"
-                onClick={() => apply({ q: search.q, kategori: active ? undefined : sector.slug })}
-                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                  color
-                    ? ""
-                    : active
-                      ? "border-transparent bg-primary text-primary-foreground"
-                      : "border-border bg-card hover:bg-warm hover:text-warm-foreground"
-                }`}
-                style={
-                  color
-                    ? active
-                      ? { backgroundColor: color, borderColor: color, color: "#fff" }
-                      : { backgroundColor: `${color}1a`, borderColor: `${text}55`, color: text }
-                    : undefined
-                }
-              >
-                {sector.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {loadingFirst ? (
-          <div className={gridClass}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-56 animate-pulse rounded-3xl bg-muted" />
-            ))}
-          </div>
-        ) : loadFailed ? (
-          <div className="mt-10 rounded-3xl border border-destructive/30 bg-card p-10 text-center">
-            <p className="font-semibold">İşletmeler yüklenemedi</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Bağlantı sorunu nedeniyle işletme listesi alınamadı. Birkaç kez otomatik olarak
-              yeniden denedik; isterseniz şimdi tekrar deneyin.
-            </p>
-            <Button
-              className="mt-5 rounded-full"
-              onClick={() => void homeQueryResult.refetch()}
-              disabled={homeQueryResult.isFetching}
-            >
-              {homeQueryResult.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
-            </Button>
-          </div>
-        ) : results.length === 0 ? (
-          <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-            <p className="font-semibold">Aramanıza uygun işletme bulamadık</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Farklı bir kelime deneyin veya kategori filtresini kaldırın.
-            </p>
-            <Button
-              className="mt-5 rounded-full"
-              onClick={() => {
-                setTerm("");
-                apply({});
-              }}
-            >
-              Filtreleri temizle
-            </Button>
-          </div>
-        ) : (
-          <>
-            {homeQueryResult.isError ? (
-              <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-card px-4 py-3 text-sm">
-                <span className="text-muted-foreground">
-                  Liste güncellenemedi, eski liste gösteriliyor.
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full"
-                  onClick={() => void homeQueryResult.refetch()}
-                  disabled={homeQueryResult.isFetching}
-                >
-                  {homeQueryResult.isFetching ? "Deneniyor…" : "Tekrar dene"}
-                </Button>
-              </div>
-            ) : null}
-            <div className={gridClass}>
-              {results.map((business) => (
-                <RestaurantCard
-                  key={business.id}
-                  restaurant={business}
-                  compact={columns !== 1}
-                  categoryColor={
-                    categories.find((sector) => sector.slug === business.sector)?.color
-                  }
-                />
+      {browsing ? (
+        <div className="mx-auto w-full max-w-6xl pb-12">
+          <CategoryCircles
+            categories={categories}
+            pageBackground={pageBackground}
+            onSelect={(slug) => apply({ kategori: slug })}
+          />
+          {loadingFirst ? (
+            <div className="space-y-6 px-4 pt-6" aria-label="İşletmeler yükleniyor">
+              {[0, 1].map((i) => (
+                <div key={i} className="h-56 animate-pulse rounded-3xl bg-muted" />
               ))}
             </div>
-          </>
-        )}
-      </section>
+          ) : loadFailed ? (
+            <div className="mx-4 mt-8 rounded-3xl border border-destructive/30 bg-card p-10 text-center">
+              <p className="font-semibold">İşletmeler yüklenemedi</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Bağlantı sorunu nedeniyle işletme listesi alınamadı. Birkaç kez otomatik olarak
+                yeniden denedik; isterseniz şimdi tekrar deneyin.
+              </p>
+              <Button
+                className="mt-5 rounded-full"
+                onClick={() => void homeQueryResult.refetch()}
+                disabled={homeQueryResult.isFetching}
+              >
+                {homeQueryResult.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
+              </Button>
+            </div>
+          ) : results.length === 0 ? (
+            <p className="mx-4 mt-8 rounded-3xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+              Henüz listelenen işletme yok.
+            </p>
+          ) : (
+            <>
+              <FeaturedStrip businesses={featured} />
+              <CategoryShelves
+                shelves={shelves}
+                pageBackground={pageBackground}
+                onOpenCategory={(slug) => apply({ kategori: slug })}
+              />
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {browsing ? null : (
+        <section className="mx-auto w-full max-w-6xl px-4 py-12">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl">
+                {activeSector
+                  ? (categories.find((sector) => sector.slug === activeSector)?.label ??
+                    activeSector)
+                  : "Tüm işletmeler"}
+              </h2>
+              {!loadFailed && !loadingFirst ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {results.length} işletme listeleniyor
+                  {search.q ? ` · “${search.q}” için` : ""}
+                </p>
+              ) : null}
+            </div>
+            <div
+              role="group"
+              aria-label="İşletme görünümü"
+              className="flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card p-1"
+            >
+              {(
+                [
+                  { value: 1, Icon: Rows3 },
+                  { value: 2, Icon: Columns2 },
+                  { value: 3, Icon: Columns3 },
+                ] as const
+              ).map(({ value, Icon }) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={columns === value ? "default" : "ghost"}
+                  size="icon"
+                  aria-label={`${value} sütun`}
+                  title={`${value} sütun`}
+                  aria-pressed={columns === value}
+                  onClick={() => selectColumns(value)}
+                >
+                  <Icon className="size-4" />
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => apply({ q: search.q })}
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                activeSector
+                  ? "border-border bg-card hover:bg-warm hover:text-warm-foreground"
+                  : "border-transparent bg-primary text-primary-foreground"
+              }`}
+            >
+              Tümü
+            </button>
+            {categories.map((sector) => {
+              const active = activeSector === sector.slug;
+              const color = sector.color;
+              // Koyu temada kategori rengi koyu zeminde okunmaz; aynı ton açılır.
+              const text = color ? categoryChipText(color, pageBackground) : undefined;
+              return (
+                <button
+                  key={sector.slug}
+                  type="button"
+                  onClick={() => apply({ q: search.q, kategori: active ? undefined : sector.slug })}
+                  className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                    color
+                      ? ""
+                      : active
+                        ? "border-transparent bg-primary text-primary-foreground"
+                        : "border-border bg-card hover:bg-warm hover:text-warm-foreground"
+                  }`}
+                  style={
+                    color
+                      ? active
+                        ? { backgroundColor: color, borderColor: color, color: "#fff" }
+                        : { backgroundColor: `${color}1a`, borderColor: `${text}55`, color: text }
+                      : undefined
+                  }
+                >
+                  {sector.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {loadingFirst ? (
+            <div className={gridClass}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-56 animate-pulse rounded-3xl bg-muted" />
+              ))}
+            </div>
+          ) : loadFailed ? (
+            <div className="mt-10 rounded-3xl border border-destructive/30 bg-card p-10 text-center">
+              <p className="font-semibold">İşletmeler yüklenemedi</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Bağlantı sorunu nedeniyle işletme listesi alınamadı. Birkaç kez otomatik olarak
+                yeniden denedik; isterseniz şimdi tekrar deneyin.
+              </p>
+              <Button
+                className="mt-5 rounded-full"
+                onClick={() => void homeQueryResult.refetch()}
+                disabled={homeQueryResult.isFetching}
+              >
+                {homeQueryResult.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
+              </Button>
+            </div>
+          ) : results.length === 0 ? (
+            <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
+              <p className="font-semibold">Aramanıza uygun işletme bulamadık</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Farklı bir kelime deneyin veya kategori filtresini kaldırın.
+              </p>
+              <Button
+                className="mt-5 rounded-full"
+                onClick={() => {
+                  setTerm("");
+                  apply({});
+                }}
+              >
+                Filtreleri temizle
+              </Button>
+            </div>
+          ) : (
+            <>
+              {homeQueryResult.isError ? (
+                <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-card px-4 py-3 text-sm">
+                  <span className="text-muted-foreground">
+                    Liste güncellenemedi, eski liste gösteriliyor.
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => void homeQueryResult.refetch()}
+                    disabled={homeQueryResult.isFetching}
+                  >
+                    {homeQueryResult.isFetching ? "Deneniyor…" : "Tekrar dene"}
+                  </Button>
+                </div>
+              ) : null}
+              <div className={gridClass}>
+                {results.map((business) => (
+                  <RestaurantCard
+                    key={business.id}
+                    restaurant={business}
+                    compact={columns !== 1}
+                    categoryColor={
+                      categories.find((sector) => sector.slug === business.sector)?.color
+                    }
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {results.length > 0 ? (
         <section className="mx-auto w-full max-w-6xl px-4 pb-16">

@@ -1,85 +1,11 @@
-import { useState, type ComponentType } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import {
-  ArrowDown,
-  ArrowUp,
-  Pencil,
-  Plus,
-  Trash2,
-  // Yeme-içme
-  UtensilsCrossed,
-  ChefHat,
-  Coffee,
-  Pizza,
-  Sandwich,
-  Cake,
-  Croissant,
-  IceCream,
-  Fish,
-  Beef,
-  Wheat,
-  Carrot,
-  Apple,
-  Milk,
-  // Alışveriş
-  ShoppingCart,
-  Store,
-  Shirt,
-  Footprints,
-  Glasses,
-  Watch,
-  Gift,
-  Package,
-  Sofa,
-  // Kişisel bakım ve sağlık
-  Scissors,
-  SprayCan,
-  Flower2,
-  Stethoscope,
-  Pill,
-  Dumbbell,
-  // Zanaat ve teknik
-  Wrench,
-  Hammer,
-  Drill,
-  Flame,
-  Paintbrush,
-  Plug,
-  Zap,
-  Droplet,
-  Key,
-  // Ulaşım ve lojistik
-  Truck,
-  Car,
-  CarTaxiFront,
-  Bike,
-  Fuel,
-  Warehouse,
-  // Teknoloji
-  Laptop,
-  Smartphone,
-  Cpu,
-  Camera,
-  // Tarım ve hayvancılık
-  Tractor,
-  PawPrint,
-  Egg,
-  TreePine,
-  Leaf,
-  // Diğer
-  PartyPopper,
-  Music,
-  BookOpen,
-  GraduationCap,
-  Baby,
-  Home,
-  Building2,
-  Sparkles,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAppCategories, type AppCategory } from "@/hooks/useTaxonomy";
+import { CATEGORY_ICONS, FALLBACK_CATEGORY_ICON } from "@/lib/category-icons";
 import { saveCategory, deleteCategory, moveCategory } from "@/lib/taxonomy.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -165,74 +91,8 @@ const ICON_GROUPS = [
   },
 ] as const;
 
-/** Yalnızca kullanılan ikonları içe aktarır — `import * as Icons` tüm ikon
- * kütüphanesini bu (kurucu paneline özel) paketin içine gömüyordu. */
-const ICON_REGISTRY: Record<string, ComponentType<{ className?: string }>> = {
-  UtensilsCrossed,
-  ChefHat,
-  Coffee,
-  Pizza,
-  Sandwich,
-  Cake,
-  Croissant,
-  IceCream,
-  Fish,
-  Beef,
-  Wheat,
-  Carrot,
-  Apple,
-  Milk,
-  ShoppingCart,
-  Store,
-  Shirt,
-  Footprints,
-  Glasses,
-  Watch,
-  Gift,
-  Package,
-  Sofa,
-  Scissors,
-  SprayCan,
-  Flower2,
-  Stethoscope,
-  Pill,
-  Dumbbell,
-  Wrench,
-  Hammer,
-  Drill,
-  Flame,
-  Paintbrush,
-  Plug,
-  Zap,
-  Droplet,
-  Key,
-  Truck,
-  Car,
-  CarTaxiFront,
-  Bike,
-  Fuel,
-  Warehouse,
-  Laptop,
-  Smartphone,
-  Cpu,
-  Camera,
-  Tractor,
-  PawPrint,
-  Egg,
-  TreePine,
-  Leaf,
-  PartyPopper,
-  Music,
-  BookOpen,
-  GraduationCap,
-  Baby,
-  Home,
-  Building2,
-  Sparkles,
-};
-
 function CategoryIcon({ name, className }: { name: string; className?: string }) {
-  const Component = ICON_REGISTRY[name] ?? Sparkles;
+  const Component = CATEGORY_ICONS[name] ?? FALLBACK_CATEGORY_ICON;
   return className ? <Component className={className} /> : <Component />;
 }
 
