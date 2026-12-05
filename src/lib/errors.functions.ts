@@ -22,9 +22,19 @@ export const reportAppError = createServerFn({ method: "POST" })
     try {
       // Botların ve başka uygulamaların enjekte ettiği betiklerin hataları
       // kullanıcıyı etkilemiyor; kayda girince gerçek hataları gömüyordu.
-      const { isBotUserAgent, isForeignClientError } = await import("./error-noise");
+      const { isBotUserAgent, isForeignClientError, isUserCancelledGoogleSignIn } =
+        await import("./error-noise");
       const { getRequestHeader } = await import("@tanstack/react-start/server");
-      if (isBotUserAgent(getRequestHeader("user-agent")) || isForeignClientError(data.message)) {
+      // Google girişinden vazgeçme hata değil; önbellekte kalmış eski sürümler
+      // de göndermeye devam edebilir, burada da süzülür.
+      const googleCancel =
+        data.message.startsWith("Native Google girişi kullanılamadı:") &&
+        isUserCancelledGoogleSignIn(data.message);
+      if (
+        isBotUserAgent(getRequestHeader("user-agent")) ||
+        isForeignClientError(data.message) ||
+        googleCancel
+      ) {
         return { ok: true };
       }
       const { enforceSensitiveRateLimit } = await import("./rate-limit.server");

@@ -50,6 +50,16 @@ describe("sistem hata kaydı: hata olmayanlar ayıklanıyor", () => {
     expect(isUserCancelledGoogleSignIn(undefined)).toBe(false);
   });
 
+  it("hesap ekleme ekranından geri dönmek de vazgeçme sayılıyor", () => {
+    expect(
+      isUserCancelledGoogleSignIn(
+        "GetCredentialCancellationException: [16] User cancelled during add account flow and accounts were present.",
+      ),
+    ).toBe(true);
+    expect(isUserCancelledGoogleSignIn("[16] User canceled the selector")).toBe(true);
+    expect(isUserCancelledGoogleSignIn("[16] User cancelled; account reauth failed")).toBe(false);
+  });
+
   it("vazgeçmede uyarı, tarayıcıya atma ve hata kaydı yok", () => {
     const source = read("src/hooks/useNativeGoogleSignIn.tsx");
     const handler = source.slice(source.indexOf("__onNativeGoogleSignInUnavailable = "));
@@ -94,5 +104,11 @@ describe("bildirim kayıtları", () => {
       expect(source, path).toContain("keepWaitingForIosToken(register");
       expect(source, path).not.toContain("anahtar zaman aşımına uğradı");
     }
+  });
+
+  it("sunucu da Google vazgeçme kaydını almıyor (önbellekteki eski sürümler için)", () => {
+    const fn = read("src/lib/errors.functions.ts");
+    expect(fn).toContain('data.message.startsWith("Native Google girişi kullanılamadı:")');
+    expect(fn).toContain("isUserCancelledGoogleSignIn(data.message)");
   });
 });
