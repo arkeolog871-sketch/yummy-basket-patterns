@@ -21,6 +21,8 @@ const ACTION_LABELS: Record<string, string> = {
   "settings.update": "Tema/ayar güncelleme",
   "business.create": "İşletme ekleme",
   "business.update": "İşletme güncelleme",
+  "business.feature": "Öne çıkarma",
+  "business.unfeature": "Öne çıkanlardan çıkarma",
   "business.delete": "İşletme silme",
   "menu_category.create": "Menü kategorisi ekleme",
   "menu_category.update": "Menü kategorisi güncelleme",

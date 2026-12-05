@@ -667,6 +667,46 @@ export const saveBusiness = createServerFn({ method: "POST" })
   );
 
 /**
+ * Ana sayfa "Öne çıkanlar" şeridine işletme ekler/çıkarır (Bugün > Hızlı
+ * işlemler > Öne çıkanlar). Yalnız kurucu: bölge yöneticisi öne çıkaramaz.
+ * Formun tamamını göndermeden tek alanı değiştirir.
+ */
+export const setBusinessFeatured = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z.object({ id: z.string().uuid(), featured: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data, context }) =>
+    runServerFn(async () => {
+      const { assertFounder } = await import("./founder.server");
+      await assertFounder(context.supabase, context.userId, context.claims as never);
+      const { audited } = await import("./audit.server");
+      return audited(
+        {
+          actorId: context.userId,
+          actorEmail: (context.claims as { email?: string } | null)?.email ?? null,
+          action: data.featured ? "business.feature" : "business.unfeature",
+          entity: "restaurants",
+          entityId: data.id,
+          detail: { featured: data.featured },
+        },
+        async () => {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: row, error } = await supabaseAdmin
+            .from("restaurants")
+            .update({ is_featured: data.featured })
+            .eq("id", data.id)
+            .select("id")
+            .maybeSingle();
+          if (error) throw new Error(error.message);
+          if (!row) throw new Error("İşletme bulunamadı.");
+          return { ok: true, featured: data.featured };
+        },
+      );
+    }),
+  );
+
+/**
  * İşletmeyi yayından kaldırır ya da (ikinci adımda) kalıcı olarak siler.
  *
  * YAŞANDI: panelde çöp kutusuna tek dokunuş, sipariş geçmişi olmayan

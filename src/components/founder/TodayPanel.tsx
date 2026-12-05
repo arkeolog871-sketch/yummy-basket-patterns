@@ -12,10 +12,12 @@ import {
   Megaphone,
   PackageOpen,
   Plus,
+  Star,
   UserMinus,
 } from "lucide-react";
 import { getFounderOverview } from "@/lib/founder.functions";
 import type { FounderSectionId } from "@/lib/founder-nav";
+import { FeaturedBusinessesDialog } from "@/components/founder/FeaturedBusinessesDialog";
 import {
   OverviewDetailDialog,
   type OverviewMetric,
@@ -56,6 +58,31 @@ function TaskRow({ task }: { task: Task }) {
   );
 }
 
+/** Hızlı işlem düğmesi: simge üstte, ad altta (üçü bir satıra sığsın). */
+function QuickAction({
+  testId,
+  icon,
+  label,
+  onClick,
+}: {
+  testId: string;
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      onClick={onClick}
+      className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3 text-xs font-medium transition hover:bg-muted/60"
+    >
+      <span className="text-primary">{icon}</span>
+      {label}
+    </button>
+  );
+}
+
 function Figure({ label, value }: { label: string; value: number }) {
   return (
     <div className="px-2 text-center">
@@ -79,6 +106,7 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
     refetchInterval: 60000,
   });
   const [detail, setDetail] = useState<OverviewMetric | null>(null);
+  const [featuredOpen, setFeaturedOpen] = useState(false);
   const navigate = useNavigate();
 
   if (isLoading) {
@@ -179,32 +207,35 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
         <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Hızlı işlemler
         </h2>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-testid="today-quick-announce"
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <QuickAction
+            testId="today-quick-announce"
+            icon={<Megaphone className="size-5" />}
+            label="Duyuru gönder"
             onClick={() => onOpen({ section: "ayarlar", tab: "bildirimler" })}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 py-3 text-sm font-medium transition hover:bg-muted/60"
-          >
-            <Megaphone className="size-4" /> Duyuru gönder
-          </button>
-          <button
-            type="button"
-            data-testid="today-quick-business"
+          />
+          <QuickAction
+            testId="today-quick-business"
+            icon={<Plus className="size-5" />}
+            label="İşletme ekle"
             onClick={() =>
               void navigate({
                 to: "/kurucu",
                 search: { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" },
               })
             }
-            className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 py-3 text-sm font-medium transition hover:bg-muted/60"
-          >
-            <Plus className="size-4" /> İşletme ekle
-          </button>
+          />
+          <QuickAction
+            testId="today-quick-featured"
+            icon={<Star className="size-5" />}
+            label="Öne çıkanlar"
+            onClick={() => setFeaturedOpen(true)}
+          />
         </div>
       </section>
 
       <OverviewDetailDialog metric={detail} onClose={() => setDetail(null)} />
+      <FeaturedBusinessesDialog open={featuredOpen} onOpenChange={setFeaturedOpen} />
     </div>
   );
 }
