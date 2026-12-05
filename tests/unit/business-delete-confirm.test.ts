@@ -71,3 +71,14 @@ describe("işletme sayfasından silme ve doğru engel mesajı", () => {
     expect(deleteBlockerMessage("bilinmeyen")).toContain("bağlı kayıtlar");
   });
 });
+
+describe("onay kutusu ne yazılacağını gösteriyor, klavye doldurmasına kapalı", () => {
+  it("ad açıkça gösteriliyor, otomatik doldurma kapalı, eşleşmezse uyarı", () => {
+    const dialog = read("src/components/founder/BusinessDeleteDialog.tsx");
+    expect(dialog).toContain("Onaylamak için şunu yazın:");
+    expect(dialog).toContain('autoComplete="off"');
+    expect(dialog).toContain('autoCorrect="off"');
+    expect(dialog).toContain("spellCheck={false}");
+    expect(dialog).toContain("Ad eşleşmiyor.");
+  });
+});
