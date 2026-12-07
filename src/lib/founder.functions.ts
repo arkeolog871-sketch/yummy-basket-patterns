@@ -444,7 +444,7 @@ export const updateTypography = createServerFn({ method: "POST" })
       async () => {
         const { error } = await context.supabase
           .from("site_settings")
-          .update({ typography: data as unknown as Json })
+          .update({ typography: data as unknown as NonNullable<Json> })
           .eq("id", "global");
         if (error) {
           if (isMissingColumnError(error, "typography")) {
