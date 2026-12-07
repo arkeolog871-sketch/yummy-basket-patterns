@@ -22,15 +22,13 @@ import { Footer } from "@/components/layout/Footer";
 import { IosHomeScreenGuide } from "@/components/iphone/IosHomeScreenGuide";
 import { Toaster } from "@/components/ui/sonner";
 import { AppRealtimeBridge } from "@/hooks/useAppRealtime";
-import { FcmTokenBridge } from "@/hooks/useFcmTokenBridge";
-import { PushPermissionPrompt } from "@/components/notifications/PushPermissionPrompt";
 import { GoogleOAuthRelayBridge } from "@/components/auth/GoogleOAuthRelayBridge";
 import { HomeAuthGate } from "@/components/auth/HomeAuthGate";
 import { OpenInAppPrompt } from "@/components/app/OpenInAppPrompt";
 import { LegalConsentGate } from "@/components/legal/LegalConsentGate";
 import { ErrorCollector } from "@/components/system/ErrorCollector";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
-import { fcmTokenCatcherInlineScript, publicEnvInlineScript } from "@/lib/public-env";
+import { publicEnvInlineScript } from "@/lib/public-env";
 import { markNativeShell, nativeShellMarkerInlineScript } from "@/lib/native-shell";
 import { installIosFullScreen, iosShellMarkerInlineScript } from "@/lib/ios-full-screen";
 import { textPrefsInlineScript } from "@/lib/text-prefs";
@@ -172,11 +170,6 @@ function RootShell({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{ __html: publicEnvInlineScript() }}
           suppressHydrationWarning
         />
-        {/* Bildirim token'ı React'ten önce gelebiliyor; karşılayıcı burada. */}
-        <script
-          dangerouslySetInnerHTML={{ __html: fcmTokenCatcherInlineScript() }}
-          suppressHydrationWarning
-        />
         <HeadContent />
       </head>
       <body>
@@ -289,8 +282,6 @@ function RootComponent() {
                   )}
                 </AppErrorBoundary>
                 <AppRealtimeBridge />
-                <FcmTokenBridge />
-                <PushPermissionPrompt />
                 <OpenInAppPrompt />
                 <GoogleOAuthRelayBridge />
                 <LegalConsentGate />

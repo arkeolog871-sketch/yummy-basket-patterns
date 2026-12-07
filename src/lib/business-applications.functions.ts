@@ -174,14 +174,6 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
       });
       if (error) throw new Error(error.message);
 
-      const { notifyFoundersOfNewApplication } =
-        await import("./business-application-alert.server");
-      await notifyFoundersOfNewApplication({
-        businessName: data.name,
-        city: data.city,
-        district: data.district,
-      });
-
       return { ok: true };
     }),
   );
@@ -272,9 +264,6 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
           detail: { name: application.name, slug: application.slug },
         },
         async () => {
-          const { notifyApplicantOfApplicationReview } =
-            await import("./business-application-alert.server");
-
           if (data.action === "reject") {
             const { error } = await supabaseAdmin
               .from("business_applications")
@@ -286,12 +275,6 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
               })
               .eq("id", data.id);
             if (error) throw new Error(error.message);
-            await notifyApplicantOfApplicationReview({
-              applicantUserId: application.applicant_user_id,
-              businessName: application.name,
-              approved: false,
-              founderNote: data.note,
-            });
             return { ok: true, approved: false as const };
           }
 
@@ -346,13 +329,6 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
               })
               .eq("id", data.id);
             if (statusError) throw new Error(statusError.message);
-
-            await notifyApplicantOfApplicationReview({
-              applicantUserId: application.applicant_user_id,
-              businessName: application.name,
-              approved: true,
-              contactEmail: application.contact_email,
-            });
 
             return {
               ok: true,

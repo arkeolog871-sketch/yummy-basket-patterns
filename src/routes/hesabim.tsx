@@ -196,11 +196,8 @@ function AccountPage() {
           </section>
 
           <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card">
-            <p className="font-semibold">Bildirimler ve yasal metinler</p>
+            <p className="font-semibold">Yasal metinler</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button asChild variant="outline" className="rounded-full">
-                <Link to="/bildirimler">Bildirimlerim</Link>
-              </Button>
               <Button asChild variant="outline" className="rounded-full">
                 <Link to="/kvkk">KVKK Aydınlatma Metni</Link>
               </Button>

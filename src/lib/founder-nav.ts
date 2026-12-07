@@ -45,8 +45,8 @@ export const FOUNDER_SETTINGS_GROUPS: FounderSettingsGroup[] = [
     tabs: [tab("sektorler", "Kategoriler"), tab("bolgeler", "Bölgeler")],
   },
   {
-    title: "Duyuru ve reklam",
-    tabs: [tab("bildirimler", "Bildirimler"), tab("reklamlar", "Reklamlar")],
+    title: "Reklam",
+    tabs: [tab("reklamlar", "Reklamlar")],
   },
   {
     title: "Güvenlik ve kayıtlar",
@@ -154,7 +154,8 @@ export const FOUNDER_BUSINESS_TABS = [
   { id: "menu", label: "Menü" },
   { id: "urunler", label: "Ürünler" },
   { id: "toplu", label: "Toplu ürün" },
-  { id: "bildirim", label: "Bildirim" },
+  // Kimlik "bildirim" eski bağlantılar bozulmasın diye korunuyor.
+  { id: "bildirim", label: "Panel hesabı" },
 ] as const;
 
 export type FounderBusinessTab = (typeof FOUNDER_BUSINESS_TABS)[number]["id"];

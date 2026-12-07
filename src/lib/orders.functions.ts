@@ -418,20 +418,6 @@ export const cancelMyOrder = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       const parsed = result as { ok?: boolean; error?: string } | null;
       if (!parsed?.ok) throw new Error(parsed?.error || "Sipariş iptal edilemedi.");
-
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: order } = await supabaseAdmin
-        .from("orders")
-        .select("restaurant_id, recipient_name")
-        .eq("id", data.id)
-        .maybeSingle();
-      if (order) {
-        const { notifyVendorOfCancelledOrder } = await import("./order-cancel-alert.server");
-        await notifyVendorOfCancelledOrder({
-          restaurantId: order.restaurant_id,
-          recipientName: order.recipient_name,
-        });
-      }
       return { ok: true as const };
     }),
   );

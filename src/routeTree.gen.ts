@@ -14,7 +14,6 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as AdreslerimRouteImport } from './routes/adreslerim'
 import { Route as AndroidRouteImport } from './routes/android'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as BildirimlerRouteImport } from './routes/bildirimler'
 import { Route as GizlilikPolitikasiRouteImport } from './routes/gizlilik-politikasi'
 import { Route as HesabimRouteImport } from './routes/hesabim'
 import { Route as HizmetSaglayiciBilgileriRouteImport } from './routes/hizmet-saglayici-bilgileri'
@@ -77,11 +76,6 @@ const AndroidRoute = AndroidRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BildirimlerRoute = BildirimlerRouteImport.update({
-  id: '/bildirimler',
-  path: '/bildirimler',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GizlilikPolitikasiRoute = GizlilikPolitikasiRouteImport.update({
@@ -285,7 +279,6 @@ export interface FileRoutesByFullPath {
   '/adreslerim': typeof AdreslerimRoute
   '/android': typeof AndroidRoute
   '/auth': typeof AuthRoute
-  '/bildirimler': typeof BildirimlerRoute
   '/gizlilik-politikasi': typeof GizlilikPolitikasiRoute
   '/hesabim': typeof HesabimRoute
   '/hizmet-saglayici-bilgileri': typeof HizmetSaglayiciBilgileriRoute
@@ -331,7 +324,6 @@ export interface FileRoutesByTo {
   '/adreslerim': typeof AdreslerimRoute
   '/android': typeof AndroidRoute
   '/auth': typeof AuthRoute
-  '/bildirimler': typeof BildirimlerRoute
   '/gizlilik-politikasi': typeof GizlilikPolitikasiRoute
   '/hesabim': typeof HesabimRoute
   '/hizmet-saglayici-bilgileri': typeof HizmetSaglayiciBilgileriRoute
@@ -378,7 +370,6 @@ export interface FileRoutesById {
   '/adreslerim': typeof AdreslerimRoute
   '/android': typeof AndroidRoute
   '/auth': typeof AuthRoute
-  '/bildirimler': typeof BildirimlerRoute
   '/gizlilik-politikasi': typeof GizlilikPolitikasiRoute
   '/hesabim': typeof HesabimRoute
   '/hizmet-saglayici-bilgileri': typeof HizmetSaglayiciBilgileriRoute
@@ -426,7 +417,6 @@ export interface FileRouteTypes {
     | '/adreslerim'
     | '/android'
     | '/auth'
-    | '/bildirimler'
     | '/gizlilik-politikasi'
     | '/hesabim'
     | '/hizmet-saglayici-bilgileri'
@@ -472,7 +462,6 @@ export interface FileRouteTypes {
     | '/adreslerim'
     | '/android'
     | '/auth'
-    | '/bildirimler'
     | '/gizlilik-politikasi'
     | '/hesabim'
     | '/hizmet-saglayici-bilgileri'
@@ -518,7 +507,6 @@ export interface FileRouteTypes {
     | '/adreslerim'
     | '/android'
     | '/auth'
-    | '/bildirimler'
     | '/gizlilik-politikasi'
     | '/hesabim'
     | '/hizmet-saglayici-bilgileri'
@@ -565,7 +553,6 @@ export interface RootRouteChildren {
   AdreslerimRoute: typeof AdreslerimRoute
   AndroidRoute: typeof AndroidRoute
   AuthRoute: typeof AuthRoute
-  BildirimlerRoute: typeof BildirimlerRoute
   GizlilikPolitikasiRoute: typeof GizlilikPolitikasiRoute
   HesabimRoute: typeof HesabimRoute
   HizmetSaglayiciBilgileriRoute: typeof HizmetSaglayiciBilgileriRoute
@@ -640,13 +627,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bildirimler': {
-      id: '/bildirimler'
-      path: '/bildirimler'
-      fullPath: '/bildirimler'
-      preLoaderRoute: typeof BildirimlerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gizlilik-politikasi': {
@@ -936,7 +916,6 @@ const rootRouteChildren: RootRouteChildren = {
   AdreslerimRoute: AdreslerimRoute,
   AndroidRoute: AndroidRoute,
   AuthRoute: AuthRoute,
-  BildirimlerRoute: BildirimlerRoute,
   GizlilikPolitikasiRoute: GizlilikPolitikasiRoute,
   HesabimRoute: HesabimRoute,
   HizmetSaglayiciBilgileriRoute: HizmetSaglayiciBilgileriRoute,

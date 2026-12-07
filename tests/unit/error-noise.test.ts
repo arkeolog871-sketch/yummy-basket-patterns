@@ -82,30 +82,7 @@ describe("sistem hata kaydı: hata olmayanlar ayıklanıyor", () => {
   });
 });
 
-describe("bildirim kayıtları", () => {
-  const push = read("src/lib/push.server.ts");
-
-  it("cihazı olmayan müşteriye bildirim gitmemesi hata değil; işletmeye sipariş bildirimi gitmemesi hata", () => {
-    expect(push).toContain("options.reportIfUndelivered");
-    expect(read("src/lib/order-vendor-alert.server.ts")).toContain("reportIfUndelivered: true");
-    expect(read("src/lib/order-customer-alert.server.ts")).not.toContain("reportIfUndelivered");
-  });
-
-  it("yalnız geçersiz jeton temizliği hata olarak yazılmıyor", () => {
-    expect(push).toContain('!label.startsWith("invalid_token")');
-  });
-
-  it("iOS'ta anahtar geç gelirse izin veren kullanıcı 'reddetti' sayılmıyor, arka planda bekleniyor", () => {
-    for (const path of [
-      "src/components/auth/OnboardingPermissions.tsx",
-      "src/components/notifications/PushPermissionPrompt.tsx",
-    ]) {
-      const source = read(path);
-      expect(source, path).toContain("keepWaitingForIosToken(register");
-      expect(source, path).not.toContain("anahtar zaman aşımına uğradı");
-    }
-  });
-
+describe("sunucu tarafı süzgeçler", () => {
   it("sunucu da Google vazgeçme kaydını almıyor (önbellekteki eski sürümler için)", () => {
     const fn = read("src/lib/errors.functions.ts");
     expect(fn).toContain('data.message.startsWith("Native Google girişi kullanılamadı:")');

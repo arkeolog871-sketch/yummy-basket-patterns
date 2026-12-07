@@ -35,11 +35,11 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
     expect([...panelTabValues()].sort()).toEqual([...menuTabs].sort());
   });
 
-  it("Ayarlar dört grup: görünüm, katalog, duyuru ve reklam, güvenlik", () => {
+  it("Ayarlar dört grup: görünüm, katalog, reklam, güvenlik (duyuru sekmesi kaldırıldı)", () => {
     expect(FOUNDER_SETTINGS_GROUPS.map((group) => group.title)).toEqual([
       "Site görünümü",
       "Katalog",
-      "Duyuru ve reklam",
+      "Reklam",
       "Güvenlik ve kayıtlar",
     ]);
   });
@@ -107,7 +107,7 @@ describe("işletme sayfası: bir işletmenin her şeyi tek yerde", () => {
       "Menü",
       "Ürünler",
       "Toplu ürün",
-      "Bildirim",
+      "Panel hesabı",
     ]);
   });
 
@@ -128,7 +128,7 @@ describe("işletme sayfası: bir işletmenin her şeyi tek yerde", () => {
     expect(route).toContain("<MenuCategoryPanel restaurantId={openBusinessId}");
     expect(route).toContain("<MenuItemPanel restaurantId={openBusinessId}");
     expect(route).toContain("<BulkProductPanel restaurantId={openBusinessId} />");
-    expect(route).toContain("<NotificationLinkPanel restaurantId={openBusinessId} />");
+    expect(route).toContain("<VendorAccountLinkPanel restaurantId={openBusinessId} />");
   });
 
   it("listede işletmeye dokununca sayfası açılıyor; yeni işletme ayrı formda", () => {

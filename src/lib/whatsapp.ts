@@ -500,3 +500,67 @@ export function groupWhatsAppConversations(rows: WhatsAppMessageRow[]): WhatsApp
   }
   return [...byId.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 }
+
+export type WhatsAppTemplateState = {
+  name: string;
+  /** Son durum olayı: APPROVED, REJECTED, PAUSED… (yoksa null = henüz haber yok). */
+  status: string | null;
+  statusAt: string | null;
+  reason: string | null;
+  /** Meta kategoriyi değiştirdiyse yeni kategori. */
+  category: string | null;
+};
+
+/**
+ * Denetim kaydındaki şablon olaylarından her şablonun en son durumu.
+ * Bizim beş şablonumuz her zaman listelenir; Meta henüz haber vermediyse
+ * durum "bekleniyor" olarak görünür.
+ */
+export function latestTemplateStates(
+  rows: Array<{ action: string; detail: Record<string, unknown>; created_at: string }>,
+): WhatsAppTemplateState[] {
+  const states = new Map<string, WhatsAppTemplateState>();
+  for (const name of Object.values(WHATSAPP_TEMPLATES)) {
+    states.set(name, { name, status: null, statusAt: null, reason: null, category: null });
+  }
+  const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  for (const row of sorted) {
+    const name = typeof row.detail["template"] === "string" ? row.detail["template"] : null;
+    const value = typeof row.detail["value"] === "string" ? row.detail["value"] : null;
+    if (!name || !value) continue;
+    const state = states.get(name) ?? {
+      name,
+      status: null,
+      statusAt: null,
+      reason: null,
+      category: null,
+    };
+    if (row.action === "whatsapp.template_status" && state.status === null) {
+      state.status = value;
+      state.statusAt = row.created_at;
+      state.reason = typeof row.detail["reason"] === "string" ? row.detail["reason"] : null;
+    }
+    if (row.action === "whatsapp.template_category" && state.category === null) {
+      state.category = value;
+    }
+    states.set(name, state);
+  }
+  return [...states.values()];
+}
+
+/** Şablon durumunun Türkçe etiketi ve tonu (panel rozeti). */
+export function templateStateLabel(state: WhatsAppTemplateState): {
+  label: string;
+  tone: "ok" | "warn" | "wait";
+} {
+  if (!state.status) return { label: "Onay bekleniyor", tone: "wait" };
+  if (state.status === "APPROVED") {
+    return state.category === "MARKETING"
+      ? { label: "Onaylı · Pazarlama", tone: "warn" }
+      : { label: "Onaylı", tone: "ok" };
+  }
+  if (state.status === "REJECTED") return { label: "Reddedildi", tone: "warn" };
+  if (state.status === "PAUSED") return { label: "Durduruldu", tone: "warn" };
+  if (state.status === "DISABLED") return { label: "Kapatıldı", tone: "warn" };
+  return { label: state.status.toLowerCase(), tone: "wait" };
+}

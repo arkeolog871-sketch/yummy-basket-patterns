@@ -40,22 +40,19 @@ Aynı kurallar Lovable'ın proje bilgisine (project knowledge) de yazıldı.
 
 - Keep homepage column preference browser-local and hydrate it after mount; use the card's compact variant only on the homepage so other business lists retain their layout.
 
-## Bekleyen iOS işi: bildirim kaydı çalışmıyor (bir sonraki iOS sürümünde ilk iş)
+## Bildirim altyapısı: yalnız WhatsApp (7 Aralık 2026, sahibin kararı)
 
-Bir sonraki iOS sürümü (build 36 ve sonrası) hazırlanırken önce sahibine bunu
-hatırlat ve sürüme ekle. 4 Aralık 2026'da tespit edildi, sahibi "ileride ilk
-iOS sürümünde" dedi.
+Telefon bildirimi (web push + FCM/APNs), işletmeye sipariş e-postası ve
+uygulama içi Bildirimler sayfası kaldırıldı. Sipariş bilgilendirmesinin tek
+kanalı WhatsApp Cloud API (0850 885 43 98): `src/lib/whatsapp*.ts`,
+`/api/public/whatsapp/webhook`, kurucu paneli → Siparişler → WhatsApp.
 
-- Belirti: iPhone'da hiçbir cihaz bildirim için kaydolamıyor. 7 günde 156
-  iPhone kullanıcısı, 0 yeni FCM jetonu; sistem hatası
-  "[ios-push] izin verildi ama bildirim anahtarı 3 dakikada da gelmedi".
-- Doğrulanmış ve DOĞRU olanlar (değiştirme): Apple App ID'de Push
-  Notifications açık; APNs anahtarı 9Y69NFYVVH (Team YP8PRJ4Q6M, Sandbox &
-  Production) Firebase'e Production olarak yüklü; GoogleService-Info.plist
-  derlemeye kopyalanıyor; SilvanPushPlugin kayıtlı; aps-environment=production.
-- Yapılacak: (1) SilvanPushPlugin'e teşhis metodu: bildirim izni durumu,
-  isRegisteredForRemoteNotifications, Messaging.apnsToken var mı,
-  didFailToRegisterForRemoteNotificationsWithError mesajı, son FCM hatası;
-  web tarafı bunu "[ios-push]" hata kaydına eklesin. (2) getFcmToken'da APNs
-  jetonu yoksa ve izin verilmişse registerForRemoteNotifications'ı yeniden
-  çağır.
+- Push/FCM/e-posta bildirimini geri ekleme; yeni bir bildirim ihtiyacı WhatsApp
+  şablonu olarak çözülür (Meta onayı gerekir, Bilgilendirme kategorisi).
+- Giriş/doğrulama e-postaları (OTP, şifre sıfırlama) bildirim değildir, durur.
+- `fcm_tokens`, `push_subscriptions`, `notifications`, `order_vendor_alerts`
+  tabloları veri kaybı olmasın diye silinmedi; kod artık okumuyor/yazmıyor.
+- Mobil uygulamaların yerel kodunda (SilvanPushPlugin, FCM) bildirim parçaları
+  hâlâ var ama web tarafı onları çağırmıyor. Eski "iOS bildirim kaydı" işi
+  (build 36) artık gerekmiyor; bir sonraki yerel sürümde istenirse bu
+  parçalar ve bildirim izni metinleri sökülebilir, önce sahibine sor.

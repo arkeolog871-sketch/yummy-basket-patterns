@@ -121,3 +121,103 @@ export const sendWhatsAppReply = createServerFn({ method: "POST" })
       return { ok: true as const };
     }),
   );
+
+const quickReplySchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().trim().min(1, "Başlık girin").max(60),
+  body: z.string().trim().min(1, "Metin girin").max(1000),
+});
+
+/** Gelen kutusundaki hazır cevaplar (sırasıyla). */
+export const listWhatsAppQuickReplies = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      await assertOwner(context);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await supabaseAdmin
+        .from("whatsapp_quick_replies")
+        .select("id, title, body, position")
+        .order("position")
+        .order("created_at");
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }),
+  );
+
+/** Hazır cevap ekler ya da düzenler. */
+export const saveWhatsAppQuickReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => quickReplySchema.parse(input))
+  .handler(async ({ data, context }) =>
+    runServerFn(async () => {
+      await assertOwner(context);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      if (data.id) {
+        const { error } = await supabaseAdmin
+          .from("whatsapp_quick_replies")
+          .update({ title: data.title, body: data.body, updated_at: new Date().toISOString() })
+          .eq("id", data.id);
+        if (error) throw new Error(error.message);
+        return { ok: true as const };
+      }
+      const { data: last } = await supabaseAdmin
+        .from("whatsapp_quick_replies")
+        .select("position")
+        .order("position", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const { error } = await supabaseAdmin.from("whatsapp_quick_replies").insert({
+        title: data.title,
+        body: data.body,
+        position: (last?.position ?? 0) + 1,
+      });
+      if (error) throw new Error(error.message);
+      return { ok: true as const };
+    }),
+  );
+
+/** Hazır cevabı siler. */
+export const deleteWhatsAppQuickReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) =>
+    runServerFn(async () => {
+      await assertOwner(context);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("whatsapp_quick_replies")
+        .delete()
+        .eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return { ok: true as const };
+    }),
+  );
+
+/**
+ * Şablonların son durumu: Meta'nın web kancasıyla bildirdiği onay / ret /
+ * kategori olayları denetim kaydından okunur (her şablonun en son olayı).
+ */
+export const listWhatsAppTemplateStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      await assertOwner(context);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await supabaseAdmin
+        .from("audit_logs")
+        .select("action, detail, created_at")
+        .in("action", ["whatsapp.template_status", "whatsapp.template_category"])
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      const { latestTemplateStates } = await import("./whatsapp");
+      return latestTemplateStates(
+        (data ?? []).map((row) => ({
+          action: row.action,
+          detail: (row.detail ?? {}) as Record<string, unknown>,
+          created_at: row.created_at,
+        })),
+      );
+    }),
+  );

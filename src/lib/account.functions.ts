@@ -47,8 +47,5 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
 
-    const { notifyFoundersOfDeletionRequest } = await import("./account-deletion-alert.server");
-    await notifyFoundersOfDeletionRequest({ requesterEmail });
-
     return { ok: true as const, alreadyPending: false as const };
   });

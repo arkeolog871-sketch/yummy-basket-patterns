@@ -10,7 +10,13 @@ import {
 import { getOverviewDetail } from "@/lib/founder-overview-detail.functions";
 
 export type OverviewMetric =
-  "users" | "devices" | "businesses" | "emptyCatalog" | "withoutPush" | "openOrders" | "orders";
+  | "users"
+  | "whatsapp"
+  | "businesses"
+  | "emptyCatalog"
+  | "withoutWhatsApp"
+  | "openOrders"
+  | "orders";
 
 /**
  * Genel durum kartına tıklandığında sayının arkasındaki satırları gösterir.

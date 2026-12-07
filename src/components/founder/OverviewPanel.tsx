@@ -51,7 +51,11 @@ function overviewCells({
 }: Pick<OverviewData, "users" | "businesses" | "orders">): Cell[] {
   return [
     { metric: "users", label: "kullanıcı", value: users.total, hint: `7 günde +${users.recent}` },
-    { metric: "devices", label: "bildirim alan cihaz", value: users.devices },
+    {
+      metric: "whatsapp",
+      label: "WhatsApp bildirimli işletme",
+      value: businesses.whatsapp,
+    },
     { metric: "businesses", label: "aktif işletme", value: businesses.active },
     {
       metric: "orders",

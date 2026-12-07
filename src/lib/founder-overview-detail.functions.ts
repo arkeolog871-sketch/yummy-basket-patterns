@@ -7,9 +7,9 @@ import { ORDER_STATUS_LABELS, formatDateTime, formatPrice } from "./format";
 /**
  * Genel durum kartlarının ayrıntısı.
  *
- * Kartlar yalnızca sayı gösteriyordu: "bildirim alan cihaz 14/29" doğru ama
- * hangi 15 kullanıcının cihazı yok, hangi işletmenin vitrini boş, açık
- * siparişte kim bekliyor — hiçbiri görünmüyordu. Sayının arkasındaki satırları
+ * Kartlar yalnızca sayı gösteriyordu: hangi işletmenin WhatsApp bildirimi
+ * kapalı, hangi işletmenin vitrini boş, açık siparişte kim bekliyor — hiçbiri
+ * görünmüyordu. Sayının arkasındaki satırları
  * göstermek, panelin tek tıkla eyleme dönüşmesini sağlıyor.
  *
  * Tek ve aynı biçimde satır döndürüyoruz ki arayüz her ölçüt için ayrı tablo
@@ -39,10 +39,10 @@ const ROW_LIMIT = 50;
 const detailSchema = z.object({
   metric: z.enum([
     "users",
-    "devices",
+    "whatsapp",
     "businesses",
     "emptyCatalog",
-    "withoutPush",
+    "withoutWhatsApp",
     "openOrders",
     "orders",
   ]),
@@ -50,12 +50,10 @@ const detailSchema = z.object({
 
 type AdminUser = { id: string; email: string | null; created_at: string };
 
-/** Kayıtlı kullanıcılar + kimin cihazı var. İki kart da bunu kullanıyor. */
+/** Kayıtlı kullanıcılar ve profil adları. */
 async function loadUsers(): Promise<{
   users: AdminUser[];
   nameById: Map<string, string | null>;
-  nativeIds: Set<string>;
-  webIds: Set<string>;
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -73,20 +71,12 @@ async function loadUsers(): Promise<{
     if (data.users.length < 200) break;
   }
 
-  const [profiles, tokens, webPush] = await Promise.all([
-    supabaseAdmin.from("profiles").select("id, full_name"),
-    supabaseAdmin.from("fcm_tokens").select("user_id"),
-    supabaseAdmin.from("push_subscriptions").select("user_id"),
-  ]);
-  for (const row of [profiles, tokens, webPush]) {
-    if (row.error) throw new Error(row.error.message);
-  }
+  const profiles = await supabaseAdmin.from("profiles").select("id, full_name");
+  if (profiles.error) throw new Error(profiles.error.message);
 
   return {
     users: users.sort((a, b) => b.created_at.localeCompare(a.created_at)),
     nameById: new Map((profiles.data ?? []).map((row) => [row.id, row.full_name])),
-    nativeIds: new Set((tokens.data ?? []).map((row) => row.user_id)),
-    webIds: new Set((webPush.data ?? []).map((row) => row.user_id)),
   };
 }
 
@@ -100,77 +90,42 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
       if (data.metric === "users") {
-        const { users, nameById, nativeIds, webIds } = await loadUsers();
+        const { users, nameById } = await loadUsers();
         return {
           title: "Kayıtlı kullanıcılar",
           note:
             users.length > ROW_LIMIT
               ? `En son kaydolan ${ROW_LIMIT} kişi gösteriliyor (toplam ${users.length}).`
               : null,
-          rows: users.slice(0, ROW_LIMIT).map((user) => {
-            const hasDevice = nativeIds.has(user.id) || webIds.has(user.id);
-            return {
-              id: user.id,
-              primary: nameById.get(user.id) || user.email || "Adı girilmemiş hesap",
-              secondary: user.email,
-              meta: formatDateTime(user.created_at),
-              tone: hasDevice ? ("ok" as const) : null,
-            };
-          }),
-        } satisfies OverviewDetail;
-      }
-
-      if (data.metric === "devices") {
-        const { users, nameById, nativeIds, webIds } = await loadUsers();
-        // Cihazı olmayanlar önce: kartın asıl sorusu "kime ulaşamıyorum".
-        const sorted = [...users].sort((a, b) => {
-          const aHas = nativeIds.has(a.id) || webIds.has(a.id);
-          const bHas = nativeIds.has(b.id) || webIds.has(b.id);
-          if (aHas === bHas) return b.created_at.localeCompare(a.created_at);
-          return aHas ? 1 : -1;
-        });
-        const without = users.filter((user) => !nativeIds.has(user.id) && !webIds.has(user.id));
-        return {
-          title: "Bildirim alabilen cihazlar",
-          note: without.length
-            ? `${without.length} kullanıcının kayıtlı cihazı yok; onlara bildirim gönderilemez.`
-            : "Tüm kullanıcıların kayıtlı cihazı var.",
-          rows: sorted.slice(0, ROW_LIMIT).map((user) => {
-            const channels = [
-              nativeIds.has(user.id) ? "uygulama" : null,
-              webIds.has(user.id) ? "tarayıcı" : null,
-            ].filter(Boolean);
-            return {
-              id: user.id,
-              primary: nameById.get(user.id) || user.email || "Adı girilmemiş hesap",
-              secondary: user.email,
-              meta: channels.length ? channels.join(" + ") : "cihaz yok",
-              tone: channels.length ? ("ok" as const) : ("warn" as const),
-            };
-          }),
+          rows: users.slice(0, ROW_LIMIT).map((user) => ({
+            id: user.id,
+            primary: nameById.get(user.id) || user.email || "Adı girilmemiş hesap",
+            secondary: user.email,
+            meta: formatDateTime(user.created_at),
+            tone: null,
+          })),
         } satisfies OverviewDetail;
       }
 
       if (
         data.metric === "businesses" ||
         data.metric === "emptyCatalog" ||
-        data.metric === "withoutPush"
+        data.metric === "whatsapp" ||
+        data.metric === "withoutWhatsApp"
       ) {
-        const [restaurants, items, assignments, tokens, webPush, openOrders] = await Promise.all([
+        const [restaurants, items, openOrders] = await Promise.all([
           supabaseAdmin
             .from("restaurants")
-            .select("id, name, category, is_active")
+            .select("id, name, category, is_active, contact_phone, whatsapp_order_alerts")
             .eq("is_active", true)
             .order("name"),
           supabaseAdmin.from("menu_items").select("restaurant_id").eq("is_available", true),
-          supabaseAdmin.from("vendor_assignments").select("user_id, restaurant_id"),
-          supabaseAdmin.from("fcm_tokens").select("user_id"),
-          supabaseAdmin.from("push_subscriptions").select("user_id"),
           supabaseAdmin.from("orders").select("restaurant_id").in("status", OPEN_STATUSES),
         ]);
-        for (const row of [restaurants, items, assignments, tokens, webPush, openOrders]) {
+        for (const row of [restaurants, items, openOrders]) {
           if (row.error) throw new Error(row.error.message);
         }
+        const { toWhatsAppId } = await import("./whatsapp");
 
         const productCount = new Map<string, number>();
         for (const row of items.data ?? []) {
@@ -180,15 +135,10 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
         for (const row of openOrders.data ?? []) {
           openCount.set(row.restaurant_id, (openCount.get(row.restaurant_id) ?? 0) + 1);
         }
-        const reachableUsers = new Set([
-          ...(tokens.data ?? []).map((row) => row.user_id),
-          ...(webPush.data ?? []).map((row) => row.user_id),
-        ]);
-        const reachable = new Set(
-          (assignments.data ?? [])
-            .filter((row) => reachableUsers.has(row.user_id))
-            .map((row) => row.restaurant_id),
-        );
+        const whatsappOn = (restaurant: {
+          contact_phone: string | null;
+          whatsapp_order_alerts: boolean;
+        }) => restaurant.whatsapp_order_alerts && Boolean(toWhatsAppId(restaurant.contact_phone));
 
         // Kartın kendisi yalnızca ilgili alt kümeyi gösterir ki açılır pencere
         // uzun bir "aktif işletmeler" listesi değil, aranan soruyu yanıtlasın.
@@ -197,19 +147,25 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
           restaurantRows = restaurantRows.filter(
             (restaurant) => (productCount.get(restaurant.id) ?? 0) === 0,
           );
-        } else if (data.metric === "withoutPush") {
-          restaurantRows = restaurantRows.filter((restaurant) => !reachable.has(restaurant.id));
+        } else if (data.metric === "withoutWhatsApp") {
+          restaurantRows = restaurantRows.filter((restaurant) => !whatsappOn(restaurant));
+        } else if (data.metric === "whatsapp") {
+          restaurantRows = restaurantRows.filter((restaurant) => whatsappOn(restaurant));
         }
 
         const rows = restaurantRows.map((restaurant) => {
           const products = productCount.get(restaurant.id) ?? 0;
           const open = openCount.get(restaurant.id) ?? 0;
-          const canNotify = reachable.has(restaurant.id);
+          const canNotify = whatsappOn(restaurant);
           return {
             id: restaurant.id,
             primary: restaurant.name,
             secondary: `${restaurant.category} · ${products} ürün${open > 0 ? ` · ${open} açık sipariş` : ""}`,
-            meta: canNotify ? "bildirim açık" : "bildirim YOK",
+            meta: canNotify
+              ? "WhatsApp açık"
+              : toWhatsAppId(restaurant.contact_phone)
+                ? "WhatsApp kapalı"
+                : "telefon yok",
             tone: canNotify && products > 0 ? ("ok" as const) : ("warn" as const),
           };
         });
@@ -223,12 +179,19 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
             rows,
           } satisfies OverviewDetail;
         }
-        if (data.metric === "withoutPush") {
+        if (data.metric === "withoutWhatsApp") {
           return {
-            title: "Bildirim alamayan işletmeler",
+            title: "WhatsApp bildirimi almayan işletmeler",
             note: rows.length
-              ? "Buraya düşen sipariş kimseye ulaşmaz. İşletmeler sekmesindeki Bildirim bağlantısı bölümünden durumu görüp bağlama kodu üretin."
-              : "Tüm işletmeler bildirim alabiliyor.",
+              ? 'Yeni sipariş bu işletmelere haber verilmez. İşletmenin onayını alıp işletme formundan "WhatsApp\'tan sipariş bildirimi"ni açın; telefonu yoksa önce ekleyin.'
+              : "Tüm işletmeler yeni siparişi WhatsApp'tan öğreniyor.",
+            rows,
+          } satisfies OverviewDetail;
+        }
+        if (data.metric === "whatsapp") {
+          return {
+            title: "WhatsApp bildirimli işletmeler",
+            note: rows.length ? null : "Henüz WhatsApp bildirimi açık işletme yok.",
             rows,
           } satisfies OverviewDetail;
         }

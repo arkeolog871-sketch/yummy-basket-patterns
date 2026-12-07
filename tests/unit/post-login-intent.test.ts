@@ -39,7 +39,6 @@ describe("post-login intent", () => {
       "/adreslerim",
       "/siparislerim",
       "/hesabim",
-      "/bildirimler",
     ]) {
       expect(sanitizePostLoginPath(path)).toBe(path);
     }

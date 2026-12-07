@@ -115,78 +115,6 @@ export const updateFounderContact = createServerFn({ method: "POST" })
     );
   });
 
-const adminMessageSchema = z
-  .object({
-    target_type: z.enum(["all", "customers", "vendors", "restaurant"]),
-    restaurant_id: z.string().uuid().nullable().default(null),
-    title: z.string().trim().min(2).max(120),
-    body: z.string().trim().min(2).max(1000),
-  })
-  .refine((data) => data.target_type !== "restaurant" || Boolean(data.restaurant_id), {
-    message: "Belirli bir işletme seçmelisiniz",
-    path: ["restaurant_id"],
-  });
-
-export const sendAdminMessage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => adminMessageSchema.parse(input))
-  .handler(async ({ data, context }) => {
-    const { assertFounder } = await import("./founder.server");
-    const { audited } = await import("./audit.server");
-    await assertFounder(context.supabase, context.userId, context.claims as never);
-    const restaurantId = data.target_type === "restaurant" ? data.restaurant_id : null;
-    return audited(
-      {
-        actorId: context.userId,
-        actorEmail: (context.claims as { email?: string } | null)?.email ?? null,
-        action: "message.send",
-        entity: "admin_messages",
-        detail: { target_type: data.target_type, restaurant_id: restaurantId, title: data.title },
-      },
-      async () => {
-        const { data: inserted, error } = await context.supabase
-          .from("admin_messages")
-          .insert({
-            sender_id: context.userId,
-            target_type: data.target_type,
-            restaurant_id: restaurantId,
-            title: data.title,
-            body: data.body,
-          })
-          .select("id")
-          .single();
-        if (error) throw new Error(error.message);
-        const { notifyAdminMessageAudience } = await import("./admin-message-alert.server");
-        // Teslimat özeti panele dönüyor: "gönderildi" yazıp kimseye
-        // ulaşmamış olmak, gönderenin göremediği en kötü durumdu.
-        const delivery = await notifyAdminMessageAudience({
-          messageId: inserted?.id ?? null,
-          targetType: data.target_type,
-          restaurantId,
-          title: data.title,
-          body: data.body,
-        });
-        return { ok: true, delivery };
-      },
-    );
-  });
-
-export const listAdminMessages = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) =>
-    runServerFn(async () => {
-      const { assertFounder } = await import("./founder.server");
-      await assertFounder(context.supabase, context.userId, context.claims as never);
-      const { data, error } = await context.supabase
-        .from("admin_messages")
-        .select("id, target_type, restaurant_id, title, body, created_at, restaurants(name)")
-        .order("created_at", { ascending: false })
-        .limit(30);
-      if (error) throw new Error(error.message);
-      return data ?? [];
-    }),
-  );
-
 // Kurucunun/sayfa yöneticisinin işletme adına yüklediği görsel (ürün fotoğrafı
 // veya işletme kapak görseli). data URL öneki olmadan base64; vendor tarafındaki
 // sınırlarla aynı (~4MB, PNG/JPG/WEBP/AVIF).
@@ -1654,64 +1582,45 @@ export const getFounderOverview = createServerFn({ method: "GET" })
       ),
     ]);
 
-    // Aşağıdaki üç tablo küçük ve birbirine bağlı; tek tek sayım yerine
+    // Aşağıdaki tablolar küçük ve birbirine bağlı; tek tek sayım yerine
     // satırları çekip eşleştirmek hem daha az gidiş geliş hem de "hangi
     // işletme" sorusunu cevaplamayı mümkün kılıyor.
-    const [tokenRows, webPushRows, restaurantRows, itemRows, assignmentRows, lastOrderRow] =
-      await Promise.all([
-        supabaseAdmin.from("fcm_tokens").select("token, device_id, user_id"),
-        // Bildirim iki kanaldan gidiyor (bkz. sendPushToUserIds): native cihaz
-        // jetonu ve tarayıcı aboneliği. Yalnızca fcm_tokens'a bakmak, web
-        // push'la ulaşılabilen bir işletmeyi "hiçbir cihazı kayıtlı değil"
-        // diye göstermeye yol açıyordu.
-        supabaseAdmin.from("push_subscriptions").select("user_id"),
-        supabaseAdmin.from("restaurants").select("id, name").eq("is_active", true),
-        supabaseAdmin.from("menu_items").select("restaurant_id").eq("is_available", true),
-        supabaseAdmin.from("vendor_assignments").select("user_id, restaurant_id"),
-        supabaseAdmin
-          .from("orders")
-          .select("created_at")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
+    const [restaurantRows, itemRows, lastOrderRow] = await Promise.all([
+      supabaseAdmin
+        .from("restaurants")
+        .select("id, name, contact_phone, whatsapp_order_alerts")
+        .eq("is_active", true),
+      supabaseAdmin.from("menu_items").select("restaurant_id").eq("is_available", true),
+      supabaseAdmin
+        .from("orders")
+        .select("created_at")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
 
-    for (const row of [
-      tokenRows,
-      webPushRows,
-      restaurantRows,
-      itemRows,
-      assignmentRows,
-      lastOrderRow,
-    ]) {
+    for (const row of [restaurantRows, itemRows, lastOrderRow]) {
       if (row.error) throw new Error(row.error.message);
     }
 
-    // Aynı telefon jetonunu yenileyince yeni satır yazılıyor; cihaz kimliği
-    // olan satırlar onunla, olmayan eski satırlar jetonuyla tekilleşir.
-    const devices = new Set((tokenRows.data ?? []).map((row) => row.device_id ?? row.token));
-
     const stockedRestaurants = new Set((itemRows.data ?? []).map((row) => row.restaurant_id));
-    const pushUsers = new Set([
-      ...(tokenRows.data ?? []).map((row) => row.user_id),
-      ...(webPushRows.data ?? []).map((row) => row.user_id),
-    ]);
-    const reachableRestaurants = new Set(
-      (assignmentRows.data ?? [])
-        .filter((row) => pushUsers.has(row.user_id))
-        .map((row) => row.restaurant_id),
-    );
+    const { toWhatsAppId } = await import("./whatsapp");
 
     const active = restaurantRows.data ?? [];
     const emptyCatalog = active.filter((row) => !stockedRestaurants.has(row.id));
-    const withoutPush = active.filter((row) => !reachableRestaurants.has(row.id));
+    // Sipariş bildirimi tek kanal: WhatsApp. Ayarı kapalı ya da numarası
+    // geçersiz işletmeye yeni sipariş haber verilmez.
+    const withoutWhatsApp = active.filter(
+      (row) => !row.whatsapp_order_alerts || !toWhatsAppId(row.contact_phone),
+    );
 
     return {
-      users: { total: userTotal, recent: userRecent, devices: devices.size },
+      users: { total: userTotal, recent: userRecent },
       businesses: {
         active: active.length,
         emptyCatalog: emptyCatalog.map((row) => row.name),
-        withoutPush: withoutPush.map((row) => row.name),
+        whatsapp: active.length - withoutWhatsApp.length,
+        withoutWhatsApp: withoutWhatsApp.map((row) => row.name),
       },
       orders: {
         total: orderTotal,

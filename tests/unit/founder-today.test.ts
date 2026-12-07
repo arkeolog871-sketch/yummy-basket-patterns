@@ -39,14 +39,15 @@ describe("Bugün ekranı", () => {
     expect(panel).toContain('onOpen({ section: "kullanicilar", tab: "silme-talepleri" })');
     expect(panel).toContain('onOpen({ section: "siparisler" })');
     expect(panel).toContain('navigate({ to: "/sistem-hatalari" })');
-    expect(panel).toContain('setDetail("withoutPush")');
+    expect(panel).toContain('setDetail("withoutWhatsApp")');
     expect(panel).toContain(".filter((task) => task.count > 0)");
     expect(panel).toContain("Bekleyen iş yok.");
   });
 
-  it("hızlı işlemler: duyuru gönder ve işletme ekle", () => {
+  it("hızlı işlemler: WhatsApp gelen kutusu ve işletme ekle", () => {
     const panel = read("src/components/founder/TodayPanel.tsx");
-    expect(panel).toContain('onOpen({ section: "ayarlar", tab: "bildirimler" })');
+    expect(panel).toContain('onOpen({ section: "siparisler", tab: "whatsapp" })');
+    expect(panel).not.toContain("Duyuru gönder");
     // İşletme ekle doğrudan yeni işletme formunu açar.
     expect(panel).toContain('search: { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" }');
   });

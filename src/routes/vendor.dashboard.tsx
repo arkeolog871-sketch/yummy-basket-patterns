@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Store,
   LogOut,
@@ -12,25 +12,15 @@ import {
   Package,
   ExternalLink,
   KeyRound,
-  Bell,
   FileText,
   Image as ImageIcon,
-  Megaphone,
   UserRound,
 } from "lucide-react";
 import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
-import {
-  showNativeNotification,
-  loadSeenAlertIds,
-  saveSeenAlertIds,
-  loadSeenMessageIds,
-  saveSeenMessageIds,
-} from "@/lib/native-notify";
 import { supabase } from "@/integrations/supabase/client";
 
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { AccessDenied } from "@/components/auth/AccessDenied";
-import { PushNotificationButton } from "@/components/notifications/PushNotificationButton";
 import { VendorWhatsAppAlerts } from "@/components/vendor/VendorWhatsAppAlerts";
 import { EmptyState } from "@/components/vendor/EmptyState";
 import { ProductPanel } from "@/components/vendor/ProductPanel";
@@ -44,7 +34,6 @@ import { useAuth } from "@/hooks/useAuth";
 
 import {
   getVendorDashboard,
-  markVendorOrderAlertRead,
   setVendorItemAvailability,
   setVendorOrderStatus,
   setVendorStoreOpen,
@@ -157,7 +146,6 @@ function VendorDashboard() {
   const updateStatus = useServerFn(setVendorOrderStatus);
   const updateStore = useServerFn(setVendorStoreOpen);
   const updateItem = useServerFn(setVendorItemAvailability);
-  const markAlertRead = useServerFn(markVendorOrderAlertRead);
 
   const dashboard = useQuery({
     queryKey: ["vendor-dashboard"],
@@ -175,18 +163,6 @@ function VendorDashboard() {
     if (!restaurantId) return;
     const channel = supabase
       .channel(`vendor-new-order:${restaurantId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "order_vendor_alerts",
-          filter: `restaurant_id=eq.${restaurantId}`,
-        },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ["vendor-dashboard"] });
-        },
-      )
       .on(
         "postgres_changes",
         {
@@ -232,57 +208,6 @@ function VendorDashboard() {
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
   });
 
-  const alertReadMutation = useMutation({
-    mutationFn: (id: string) => markAlertRead({ data: { id } }),
-    onSuccess: () => invalidate(),
-  });
-
-  const allAlerts = dashboard.data?.alerts ?? [];
-  const unreadAlerts = allAlerts.filter((alert) => !alert.read_at);
-  const notifiedAlertIds = useRef<Set<string> | null>(null);
-
-  useEffect(() => {
-    if (!notifiedAlertIds.current) {
-      notifiedAlertIds.current = new Set(loadSeenAlertIds());
-    }
-    const seen = notifiedAlertIds.current;
-    const ordersById = new Map((dashboard.data?.orders ?? []).map((order) => [order.id, order]));
-    let changed = false;
-    for (const alert of unreadAlerts) {
-      if (seen.has(alert.id)) continue;
-      seen.add(alert.id);
-      changed = true;
-      toast.success(alert.title || "Yeni sipariş", { description: alert.body });
-      const order = ordersById.get(alert.order_id);
-      const body = order
-        ? `${order.recipient_name} · ${order.phone} · ${order.order_items
-            .map((line) => `${line.quantity}x ${line.name}`)
-            .join(", ")} · ${formatPrice(Number(order.total))}`.slice(0, 220)
-        : alert.body;
-      showNativeNotification("Yeni sipariş", body);
-    }
-    if (changed) saveSeenAlertIds(seen);
-  }, [unreadAlerts, dashboard.data?.orders]);
-
-  const adminMessages = useMemo(() => dashboard.data?.adminMessages ?? [], [dashboard.data]);
-  const notifiedMessageIds = useRef<Set<string> | null>(null);
-
-  useEffect(() => {
-    if (!notifiedMessageIds.current) {
-      notifiedMessageIds.current = new Set(loadSeenMessageIds());
-    }
-    const seen = notifiedMessageIds.current;
-    let changed = false;
-    for (const message of adminMessages) {
-      if (seen.has(message.id)) continue;
-      seen.add(message.id);
-      changed = true;
-      toast.info(message.title, { description: message.body });
-      showNativeNotification(message.title, message.body);
-    }
-    if (changed) saveSeenMessageIds(seen);
-  }, [adminMessages]);
-
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -310,8 +235,10 @@ function VendorDashboard() {
   const restaurant = dashboard.data?.restaurant ?? null;
   const items = dashboard.data?.items ?? [];
   const orders = dashboard.data?.orders ?? [];
-  const ordersById = new Map(orders.map((order) => [order.id, order]));
-  const unreadOrderIds = new Set(unreadAlerts.map((alert) => alert.order_id));
+  // Henüz hazırlanmaya başlanmamış (yeni) siparişler vurgulanır.
+  const newOrderIds = new Set(
+    orders.filter((order) => order.status === "confirmed").map((order) => order.id),
+  );
   const activeOrders = orders.filter(
     (order) => order.status !== "delivered" && order.status !== "cancelled",
   );
@@ -397,40 +324,19 @@ function VendorDashboard() {
         </section>
 
         <Tabs defaultValue="siparisler" className="mt-6">
-          <TabsList className="grid h-auto w-full grid-cols-5 gap-1 p-1">
+          <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1">
             <PanelTab
               value="siparisler"
               icon={<ClipboardList className="size-4" />}
               label="Siparişler"
-              count={unreadAlerts.length}
+              count={newOrderIds.size}
             />
             <PanelTab value="urunler" icon={<Package className="size-4" />} label="Ürünler" />
             <PanelTab value="isletmem" icon={<Store className="size-4" />} label="İşletmem" />
-            <PanelTab value="duyurular" icon={<Megaphone className="size-4" />} label="Duyurular" />
             <PanelTab value="hesap" icon={<UserRound className="size-4" />} label="Hesap" />
           </TabsList>
 
           <TabsContent value="siparisler" className="mt-5 space-y-3">
-            {unreadAlerts.map((alert) => (
-              <div
-                key={alert.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-primary/40 bg-primary/5 p-4"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">Yeni sipariş</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{alert.body}</p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-full"
-                  disabled={alertReadMutation.isPending}
-                  onClick={() => alertReadMutation.mutate(alert.id)}
-                >
-                  Gördüm
-                </Button>
-              </div>
-            ))}
             {orders.length === 0 ? (
               <EmptyState
                 title="Henüz sipariş yok"
@@ -441,7 +347,7 @@ function VendorDashboard() {
                 <div
                   key={order.id}
                   className={`rounded-3xl border bg-card p-5 shadow-card ${
-                    unreadOrderIds.has(order.id) ? "border-primary/50" : "border-border"
+                    newOrderIds.has(order.id) ? "border-primary/50" : "border-border"
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -604,45 +510,7 @@ function VendorDashboard() {
             <VendorProfileForm onSaved={invalidate} />
           </TabsContent>
 
-          <TabsContent value="duyurular" className="mt-5 space-y-3">
-            {adminMessages.length === 0 ? (
-              <EmptyState
-                title="Duyuru yok"
-                description="Sayfa yöneticisinin işletmelere gönderdiği duyurular burada görünür."
-              />
-            ) : (
-              adminMessages.map((message) => (
-                <div key={message.id} className="rounded-3xl border border-border bg-card p-4">
-                  <p className="font-semibold">{message.title}</p>
-                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
-                    {message.body}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {formatDateTime(message.created_at)}
-                  </p>
-                </div>
-              ))
-            )}
-          </TabsContent>
-
           <TabsContent value="hesap" className="mt-5 space-y-4">
-            <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                  <Bell className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="font-semibold">Sipariş bildirimleri</h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    Yeni sipariş geldiğinde telefonunuza bildirim düşer. Uygulamayı kullanıyorsanız
-                    bildirim izninin açık olduğundan emin olun.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3">
-                <PushNotificationButton />
-              </div>
-            </section>
             <VendorWhatsAppAlerts />
             <details className="rounded-3xl border border-border bg-card">
               <summary className="flex cursor-pointer items-center gap-2 p-4 text-sm font-semibold">

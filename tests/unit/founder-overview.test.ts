@@ -45,15 +45,15 @@ describe("kurucu özeti yetkiyle sınırlı", () => {
 });
 
 describe("kurucu özeti harekete geçiriyor", () => {
-  it("vitrini boş ve bildirimsiz işletmeleri ayrı ayrı hesaplıyor", () => {
+  it("vitrini boş ve WhatsApp bildirimi kapalı işletmeleri ayrı ayrı hesaplıyor", () => {
     expect(functions).toContain("emptyCatalog");
-    expect(functions).toContain("withoutPush");
+    expect(functions).toContain("withoutWhatsApp");
   });
 
   it("uyarılar işletme adlarını taşıyor, yalnızca sayı değil", () => {
     // "3 işletme boş" bir şey yaptırmaz; hangileri olduğu yaptırır.
     expect(functions).toMatch(/emptyCatalog: emptyCatalog\.map\(\(row\) => row\.name\)/);
-    expect(functions).toMatch(/withoutPush: withoutPush\.map\(\(row\) => row\.name\)/);
+    expect(functions).toMatch(/withoutWhatsApp: withoutWhatsApp\.map\(\(row\) => row\.name\)/);
   });
 
   it("Genel durum açılır pencerede değil, Bugün ekranında doğrudan görünüyor", () => {
@@ -66,10 +66,10 @@ describe("kurucu özeti harekete geçiriyor", () => {
     // Açık sipariş, vitrini boş ve bildirim alamayan işletme yapılacak iş olarak
     // Bugün > Bekleyen işler'de; burada yalnız dört genel sayı kalıyor.
     const metrics = [...panel.matchAll(/metric: "(\w+)"/g)].map((match) => match[1]);
-    expect(metrics).toEqual(["users", "devices", "businesses", "orders"]);
+    expect(metrics).toEqual(["users", "whatsapp", "businesses", "orders"]);
     expect(panel).not.toContain("Açık sipariş");
     expect(panel).not.toContain("emptyCatalog");
-    expect(panel).not.toContain("withoutPush");
+    expect(panel).not.toContain("withoutWhatsApp");
   });
 
   it("az yer tutuyor: tek satırda dört sütun", () => {
@@ -83,9 +83,9 @@ describe("kurucu özeti harekete geçiriyor", () => {
 
   it("açılır pencere türü ve sunucu doğrulayıcısı yeni iki listeyi tanıyor", () => {
     expect(detailDialog).toMatch(/"emptyCatalog"/);
-    expect(detailDialog).toMatch(/"withoutPush"/);
+    expect(detailDialog).toMatch(/"withoutWhatsApp"/);
     expect(detailFunctions).toMatch(/"emptyCatalog"/);
-    expect(detailFunctions).toMatch(/"withoutPush"/);
+    expect(detailFunctions).toMatch(/"withoutWhatsApp"/);
   });
 
   it("özet yüklenemezse panelin geri kalanı ayakta kalıyor", () => {
@@ -93,15 +93,15 @@ describe("kurucu özeti harekete geçiriyor", () => {
   });
 });
 
-describe("kurucu özeti cihazları doğru sayıyor", () => {
+describe("kurucu özeti WhatsApp kapsamını doğru sayıyor", () => {
   /**
-   * Jeton yenilenince yeni satır yazılıyor; aynı telefonu iki kez saymak
-   * "kaç cihaza ulaşıyoruz" sorusunu yanlış cevaplar. Cihaz kimliği varsa
-   * onunla, yoksa jetonla tekilleşmeli.
+   * Sipariş bildiriminin tek kanalı WhatsApp: ayarı açık ama telefonu geçersiz
+   * işletme de bildirim alamaz, "açık" sayılmamalı.
    */
-  it("aynı cihazın birden çok jetonunu tek sayıyor", () => {
-    expect(functions).toMatch(
-      /new Set\(\(tokenRows\.data \?\? \[\]\)\.map\(\(row\) => row\.device_id \?\? row\.token\)\)/,
+  it("ayar açık olsa da geçersiz numaralı işletme WhatsApp kapsamında sayılmıyor", () => {
+    expect(functions).toContain(
+      "(row) => !row.whatsapp_order_alerts || !toWhatsAppId(row.contact_phone)",
     );
+    expect(functions).not.toMatch(/fcm_tokens|push_subscriptions/);
   });
 });

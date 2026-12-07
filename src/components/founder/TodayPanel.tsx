@@ -4,12 +4,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  BellOff,
+  MessageCircleOff,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
   FileText,
-  Megaphone,
+  MessageCircle,
   PackageOpen,
   Plus,
   Star,
@@ -157,11 +157,11 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
     },
     {
       key: "bildirimsiz",
-      icon: <BellOff className="size-4" />,
-      title: "işletme bildirim alamıyor",
-      count: businesses.withoutPush.length,
-      hint: "Buraya düşen sipariş telefona bildirim olarak gitmez",
-      action: () => setDetail("withoutPush"),
+      icon: <MessageCircleOff className="size-4" />,
+      title: "işletme WhatsApp bildirimi almıyor",
+      count: businesses.withoutWhatsApp.length,
+      hint: "Yeni sipariş bu işletmelere haber verilmez; ayarı açın",
+      action: () => setDetail("withoutWhatsApp"),
     },
     {
       key: "vitrin",
@@ -209,10 +209,10 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
         </h2>
         <div className="mt-2 grid grid-cols-3 gap-2">
           <QuickAction
-            testId="today-quick-announce"
-            icon={<Megaphone className="size-5" />}
-            label="Duyuru gönder"
-            onClick={() => onOpen({ section: "ayarlar", tab: "bildirimler" })}
+            testId="today-quick-whatsapp"
+            icon={<MessageCircle className="size-5" />}
+            label="WhatsApp"
+            onClick={() => onOpen({ section: "siparisler", tab: "whatsapp" })}
           />
           <QuickAction
             testId="today-quick-business"
