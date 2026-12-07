@@ -263,12 +263,14 @@ export async function uploadRestaurantImage(input: {
   return { path, url: `/api/public/media/${input.bucket}/${path}` };
 }
 
-/** Depolamadan görseli siler; başarısızlık kaydı engellemez. */
+/** Yalnızca yetkilendirilmiş işletmenin klasöründeki görseli siler.
+ * Veritabanındaki yol güvenilir değildir; geçersiz/eski bağlantılar atlanır. */
 export async function removeRestaurantImage(
   bucket: "product-images" | "business-images",
+  restaurantId: string,
   path: string | null,
 ) {
-  if (!path) return;
+  if (!path || !SAFE_MEDIA_PATH.test(path) || !path.startsWith(`${restaurantId}/`)) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.storage.from(bucket).remove([path]);
 }

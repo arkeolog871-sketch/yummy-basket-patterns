@@ -11,6 +11,8 @@
 
 <!-- LOVABLE:END -->
 
+- Privileged restaurant image deletion must validate the stored path against the restaurant ID obtained from server authorization; gallery row ownership alone cannot establish file ownership.
+
 ## Paralel düzenleme tehlikesi (yaşanmış olay)
 
 Bu depo iki taraftan birden değişiklik alıyor: Lovable editörü ve GitHub

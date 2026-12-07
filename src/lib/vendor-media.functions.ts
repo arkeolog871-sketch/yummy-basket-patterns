@@ -261,6 +261,6 @@ export const deleteVendorGalleryImage = createServerFn({ method: "POST" })
     if (!deleted) throw new Error("Bu görsel işletmenize ait değil");
 
     const { removeRestaurantImage } = await import("./vendor-media.server");
-    await removeRestaurantImage("business-images", deleted.storage_path);
+    await removeRestaurantImage("business-images", restaurantId, deleted.storage_path);
     return { ok: true };
   });
