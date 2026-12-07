@@ -2542,6 +2542,10 @@ export type Database = {
           title: string
         }[]
       }
+      get_public_site_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

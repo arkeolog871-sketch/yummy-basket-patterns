@@ -12,11 +12,8 @@ import {
 import {
   applyTypographyCss,
   DEFAULT_TYPOGRAPHY,
-  isMissingColumnError,
   isTypographyConfigured,
   parseTypography,
-  SITE_SETTINGS_BASE_COLUMNS,
-  SITE_SETTINGS_COLUMNS_WITH_TYPOGRAPHY,
   type TypographySettings,
 } from "@/lib/typography";
 
@@ -145,28 +142,12 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     queryKey: ["site-settings"],
     queryFn: async (): Promise<SiteSettings & FounderContactInfo & FooterContent> => {
       try {
-        const withTypography = await supabase
-          .from("site_settings")
-          .select(SITE_SETTINGS_COLUMNS_WITH_TYPOGRAPHY)
-          .eq("id", "global")
-          .maybeSingle();
-        if (withTypography.error && isMissingColumnError(withTypography.error, "typography")) {
-          const fallback = await supabase
-            .from("site_settings")
-            .select(SITE_SETTINGS_BASE_COLUMNS)
-            .eq("id", "global")
-            .maybeSingle();
-          if (fallback.error) {
-            console.error("[site-settings]", fallback.error.message);
-            return mergeSettings(null);
-          }
-          return mergeSettings((fallback.data ?? {}) as Record<string, unknown>);
-        }
-        if (withTypography.error) {
-          console.error("[site-settings]", withTypography.error.message);
+        const { data, error } = await supabase.rpc("get_public_site_settings");
+        if (error) {
+          console.error("[site-settings]", error.message);
           return mergeSettings(null);
         }
-        return mergeSettings((withTypography.data ?? {}) as Record<string, unknown>);
+        return mergeSettings((data ?? {}) as Record<string, unknown>);
       } catch (error) {
         console.error("[site-settings]", error);
         return mergeSettings(null);
