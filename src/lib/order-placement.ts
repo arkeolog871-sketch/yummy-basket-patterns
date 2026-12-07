@@ -17,6 +17,8 @@ export const createOrderSchema = z.object({
   directions: z.string().trim().max(300).optional().nullable(),
   note: z.string().trim().max(300).optional().nullable(),
   idempotency_key: z.string().uuid().optional(),
+  /** Müşteri "sipariş durumunu WhatsApp'tan bildir" kutusunu işaretledi (Meta izin şartı). */
+  whatsapp_updates: z.boolean().optional(),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

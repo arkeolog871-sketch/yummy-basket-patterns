@@ -37,6 +37,8 @@ export const Route = createFileRoute("/odeme")({
   ),
 });
 
+const WHATSAPP_UPDATES_KEY = "silvan-whatsapp-order-updates";
+
 function CheckoutPage() {
   const cart = useCart();
   const navigate = useNavigate();
@@ -47,6 +49,16 @@ function CheckoutPage() {
   const [preInfoRead, setPreInfoRead] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  // Meta, sistemin müşteriye WhatsApp'tan yazması için açık izin istiyor:
+  // kutu varsayılan olarak boş. Seçim yalnız bu tarayıcıda hatırlanır.
+  const [whatsappUpdates, setWhatsappUpdates] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(WHATSAPP_UPDATES_KEY) === "1") setWhatsappUpdates(true);
+    } catch {
+      // Tarayıcı depolaması kapalı: kutu boş kalır.
+    }
+  }, []);
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef(
     typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`,
@@ -85,6 +97,7 @@ function CheckoutPage() {
           directions: address.directions,
           note: note || null,
           idempotency_key: idempotencyKeyRef.current,
+          whatsapp_updates: whatsappUpdates,
         },
       });
       if (!result.ok) throw new Error(result.error);
@@ -193,6 +206,33 @@ function CheckoutPage() {
           className="rounded-2xl"
         />
       </div>
+
+      <label
+        className="mt-4 flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 text-sm"
+        data-testid="checkout-whatsapp-updates"
+      >
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-primary"
+          checked={whatsappUpdates}
+          onChange={(event) => {
+            const next = event.target.checked;
+            setWhatsappUpdates(next);
+            try {
+              window.localStorage.setItem(WHATSAPP_UPDATES_KEY, next ? "1" : "0");
+            } catch {
+              // Hatırlanmasa da bu siparişte seçim geçerli.
+            }
+          }}
+        />
+        <span>
+          <span className="block font-semibold">Sipariş durumunu WhatsApp'tan bildir</span>
+          <span className="block text-xs text-muted-foreground">
+            Siparişiniz hazırlanmaya başlayınca, yola çıkınca ya da iptal olursa adresteki telefon
+            numarasına Silvan Cebimde (0850 885 43 98) WhatsApp hesabından mesaj gelir.
+          </span>
+        </span>
+      </label>
 
       <div className="mt-6 space-y-3">
         <p className="font-semibold">Ödeme yöntemi</p>

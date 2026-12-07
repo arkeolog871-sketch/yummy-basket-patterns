@@ -1,0 +1,339 @@
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  WHATSAPP_TEMPLATES,
+  buildTemplatePayload,
+  buildTextPayload,
+  canReplyFreely,
+  customerTemplateForStatus,
+  deliveryLabel,
+  formatWhatsAppId,
+  groupWhatsAppConversations,
+  isTemplateParamMismatch,
+  orderItemsSummary,
+  parseWhatsAppWebhook,
+  renderTemplate,
+  shouldAdvanceStatus,
+  templateParam,
+  toWhatsAppId,
+  type WhatsAppMessageRow,
+} from "@/lib/whatsapp";
+import { verifyMetaSignature } from "@/lib/whatsapp.server";
+import { FOUNDER_SECTIONS, visibleFounderSections } from "@/lib/founder-nav";
+
+const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
+
+describe("numara ve şablon değişkenleri", () => {
+  it("Türkiye numarası WhatsApp kimliğine çevriliyor", () => {
+    expect(toWhatsAppId("0532 000 00 00")).toBe("905320000000");
+    expect(toWhatsAppId("+90 (532) 000-00-00")).toBe("905320000000");
+    expect(toWhatsAppId("5320000000")).toBe("905320000000");
+    expect(toWhatsAppId("0090 532 000 00 00")).toBe("905320000000");
+    expect(toWhatsAppId("123")).toBe(null);
+    expect(toWhatsAppId(null)).toBe(null);
+    expect(formatWhatsAppId("905320000000")).toBe("+90 532 000 00 00");
+  });
+
+  it("değişkende satır sonu, sekme, art arda boşluk ve boş değer kalmıyor", () => {
+    expect(templateParam("Ahmet\nYılmaz\t  Bey")).toBe("Ahmet Yılmaz Bey");
+    expect(templateParam("   ")).toBe("-");
+    expect(templateParam(null)).toBe("-");
+    expect(templateParam("x".repeat(50), 10)).toBe(`${"x".repeat(9)}…`);
+  });
+
+  it("sipariş özeti kısa kalıyor", () => {
+    expect(
+      orderItemsSummary([
+        { name: "Lahmacun", quantity: 2 },
+        { name: "Ayran", quantity: 1 },
+      ]),
+    ).toBe("2× Lahmacun, 1× Ayran");
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      name: `Ürün adı uzun ${index}`,
+      quantity: 1,
+    }));
+    const summary = orderItemsSummary(many, 80);
+    expect(summary.length).toBeLessThanOrEqual(100);
+    expect(summary).toMatch(/ve \d+ ürün daha$/);
+  });
+
+  it("teslimat satırı işletmenin teslimat türünden", () => {
+    expect(deliveryLabel("gel_al")).toBe("Gel-al (müşteri gelip alacak)");
+    expect(deliveryLabel("kargo")).toBe("Kargo");
+    expect(deliveryLabel("kurye")).toBe("Adrese teslim");
+    expect(deliveryLabel(null)).toBe("Adrese teslim");
+  });
+});
+
+describe("hangi durumda hangi şablon", () => {
+  it("onay mesajı hazırlanmaya başlayınca; yolda / gel-al hazır; iptal; teslimde yok", () => {
+    expect(customerTemplateForStatus("confirmed", "kurye")).toBe(null);
+    expect(customerTemplateForStatus("preparing", "kurye")).toBe("musteri_siparis_onaylandi");
+    expect(customerTemplateForStatus("on_the_way", "kurye")).toBe("musteri_siparis_yolda");
+    expect(customerTemplateForStatus("on_the_way", "gel_al")).toBe("musteri_siparis_hazir_gel_al");
+    expect(customerTemplateForStatus("cancelled", "kargo")).toBe("musteri_siparis_iptal");
+    expect(customerTemplateForStatus("delivered", "kurye")).toBe(null);
+  });
+
+  it("şablon metinleri Meta'ya girilenlerle aynı", () => {
+    expect(
+      renderTemplate(WHATSAPP_TEMPLATES.vendorNewOrder, [
+        "Ahmet Y.",
+        "2× Lahmacun, 1× Ayran",
+        "180 ₺",
+        "Adrese teslim",
+      ]),
+    ).toBe(
+      "Silvan Cebimde üzerinden yeni bir sipariş aldınız.\n\nMüşteri: Ahmet Y.\nSipariş: 2× Lahmacun, 1× Ayran\nTutar: 180 ₺\nTeslimat: Adrese teslim\n\nSiparişi onaylamak için işletme panelinize girin.",
+    );
+    expect(renderTemplate(WHATSAPP_TEMPLATES.customerCancelled, ["Kahve Diyarı", "180 ₺"])).toBe(
+      "Siparişiniz iptal edildi.\n\nİşletme: Kahve Diyarı\nTutar: 180 ₺\n\nSorunuz olursa bu mesaja cevap yazabilirsiniz.",
+    );
+  });
+});
+
+describe("Cloud API gövdesi", () => {
+  it("şablon Türkçe, gövde değişkenleri sırayla; düğme yalnız istenirse", () => {
+    const plain = buildTemplatePayload({
+      to: "905320000000",
+      template: "musteri_siparis_yolda",
+      params: ["Kahve Diyarı"],
+    });
+    expect(plain).toEqual({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: "905320000000",
+      type: "template",
+      template: {
+        name: "musteri_siparis_yolda",
+        language: { code: "tr" },
+        components: [{ type: "body", parameters: [{ type: "text", text: "Kahve Diyarı" }] }],
+      },
+    });
+    const withButton = buildTemplatePayload({
+      to: "905320000000",
+      template: "musteri_siparis_onaylandi",
+      params: ["Kahve Diyarı", "180 ₺"],
+      urlButtonParam: "order-1",
+    });
+    expect(withButton.template.components?.[1]).toEqual({
+      type: "button",
+      sub_type: "url",
+      index: "0",
+      parameters: [{ type: "text", text: "order-1" }],
+    });
+    expect(buildTextPayload("905320000000", "Merhaba").text).toEqual({
+      preview_url: false,
+      body: "Merhaba",
+    });
+  });
+
+  it("değişken sayısı uymazsa düğmeyle yeniden denenir", () => {
+    expect(isTemplateParamMismatch(132000)).toBe(true);
+    expect(isTemplateParamMismatch(131008)).toBe(true);
+    expect(isTemplateParamMismatch(131026)).toBe(false);
+    const server = read("src/lib/whatsapp.server.ts");
+    expect(server).toContain("isTemplateParamMismatch(result.code) && input.urlButtonParam");
+  });
+});
+
+describe("web kancası", () => {
+  const payload = {
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        changes: [
+          {
+            value: {
+              contacts: [{ wa_id: "905320000000", profile: { name: "Ayşe" } }],
+              messages: [
+                {
+                  id: "wamid.1",
+                  from: "905320000000",
+                  timestamp: "1796650000",
+                  type: "text",
+                  text: { body: "Siparişim nerede?" },
+                },
+                {
+                  id: "wamid.2",
+                  from: "905320000000",
+                  timestamp: "1796650010",
+                  type: "image",
+                  image: { caption: "fiş" },
+                },
+              ],
+              statuses: [
+                { id: "wamid.out1", status: "delivered" },
+                {
+                  id: "wamid.out2",
+                  status: "failed",
+                  errors: [{ code: 131026, title: "Undeliverable" }],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  it("gelen mesajlar ve durumlar ayıklanıyor", () => {
+    const parsed = parseWhatsAppWebhook(payload);
+    expect(parsed.messages).toEqual([
+      {
+        waMessageId: "wamid.1",
+        waId: "905320000000",
+        contactName: "Ayşe",
+        body: "Siparişim nerede?",
+        timestamp: new Date(1796650000 * 1000).toISOString(),
+      },
+      {
+        waMessageId: "wamid.2",
+        waId: "905320000000",
+        contactName: "Ayşe",
+        body: "[Fotoğraf] fiş",
+        timestamp: new Date(1796650010 * 1000).toISOString(),
+      },
+    ]);
+    expect(parsed.statuses).toEqual([
+      { waMessageId: "wamid.out1", status: "delivered", errorCode: null, errorMessage: null },
+      {
+        waMessageId: "wamid.out2",
+        status: "failed",
+        errorCode: 131026,
+        errorMessage: "Undeliverable",
+      },
+    ]);
+    expect(parseWhatsAppWebhook({ object: "page" })).toEqual({ messages: [], statuses: [] });
+    expect(parseWhatsAppWebhook("çöp")).toEqual({ messages: [], statuses: [] });
+  });
+
+  it("durum geri gitmiyor (okundu sonrası gelen 'iletildi' yok sayılır)", () => {
+    expect(shouldAdvanceStatus("sent", "delivered")).toBe(true);
+    expect(shouldAdvanceStatus("read", "delivered")).toBe(false);
+    expect(shouldAdvanceStatus("pending", "failed")).toBe(true);
+  });
+
+  it("imza doğrulaması", () => {
+    const raw = JSON.stringify(payload);
+    const signature = `sha256=${createHmac("sha256", "gizli").update(raw).digest("hex")}`;
+    expect(verifyMetaSignature(raw, signature, "gizli")).toBe(true);
+    expect(verifyMetaSignature(raw, signature, "baska")).toBe(false);
+    expect(verifyMetaSignature(`${raw} `, signature, "gizli")).toBe(false);
+    expect(verifyMetaSignature(raw, null, "gizli")).toBe(false);
+    expect(verifyMetaSignature(raw, "md5=abc", "gizli")).toBe(false);
+  });
+
+  it("imza doğrulanmadan kayıt yazılmıyor; gizli ayar yoksa kapalı", () => {
+    const route = read("src/routes/api/public/whatsapp.webhook.ts");
+    expect(route.indexOf("verifyMetaSignature(raw")).toBeGreaterThan(-1);
+    expect(route.indexOf("verifyMetaSignature(raw")).toBeLessThan(
+      route.indexOf('from("whatsapp_messages")'),
+    );
+    expect(route).toContain('json(503, { error: "whatsapp_not_configured" })');
+    expect(route).toContain('json(401, { error: "invalid_signature" })');
+  });
+});
+
+describe("gelen kutusu", () => {
+  const row = (over: Partial<WhatsAppMessageRow>): WhatsAppMessageRow => ({
+    id: Math.random().toString(36),
+    direction: "in",
+    wa_id: "905320000000",
+    contact_name: null,
+    body: "",
+    template_name: null,
+    status: "received",
+    error: null,
+    read_at: null,
+    created_at: "2026-12-07T10:00:00.000Z",
+    order_id: null,
+    ...over,
+  });
+
+  it("kişilere göre gruplanıyor, okunmamış sayılıyor, en son konuşulan üstte", () => {
+    const list = groupWhatsAppConversations([
+      row({ body: "Merhaba", contact_name: "Ayşe", created_at: "2026-12-07T10:00:00.000Z" }),
+      row({ body: "Orada mısınız?", created_at: "2026-12-07T10:05:00.000Z" }),
+      row({
+        direction: "out",
+        body: "Buyurun",
+        status: "read",
+        created_at: "2026-12-07T10:06:00.000Z",
+      }),
+      row({
+        wa_id: "905550000000",
+        body: "Fiyat?",
+        read_at: "2026-12-07T09:00:00.000Z",
+        created_at: "2026-12-07T08:00:00.000Z",
+      }),
+    ]);
+    expect(list.map((item) => item.waId)).toEqual(["905320000000", "905550000000"]);
+    expect(list[0]).toMatchObject({
+      name: "Ayşe",
+      lastBody: "Buyurun",
+      lastDirection: "out",
+      unread: 2,
+      lastInboundAt: "2026-12-07T10:05:00.000Z",
+    });
+    expect(list[1]?.unread).toBe(0);
+  });
+
+  it("serbest cevap yalnız 24 saat içinde", () => {
+    const now = Date.parse("2026-12-07T12:00:00.000Z");
+    expect(canReplyFreely("2026-12-07T10:00:00.000Z", now)).toBe(true);
+    expect(canReplyFreely("2026-12-06T11:00:00.000Z", now)).toBe(false);
+    expect(canReplyFreely(null, now)).toBe(false);
+    const fns = read("src/lib/whatsapp.functions.ts");
+    expect(fns).toContain("if (!canReplyFreely(lastInbound?.created_at ?? null))");
+  });
+
+  it("gelen kutusu yalnız kurucuda (bölge yöneticisi görmüyor)", () => {
+    const tabs = FOUNDER_SECTIONS.find((section) => section.id === "siparisler")?.tabs ?? [];
+    expect(tabs.map((item) => item.id)).toEqual(["siparisler", "whatsapp"]);
+    const manager = visibleFounderSections(false).flatMap((section) =>
+      section.tabs.map((item) => item.id),
+    );
+    expect(manager).not.toContain("whatsapp");
+    const fns = read("src/lib/whatsapp.functions.ts");
+    expect(fns.match(/await assertOwner\(context\);/g)?.length).toBe(4);
+  });
+});
+
+describe("izin ve sipariş akışı", () => {
+  it("ödeme sayfasında izin kutusu varsayılan boş ve siparişe gidiyor", () => {
+    const page = read("src/routes/odeme.tsx");
+    expect(page).toContain("const [whatsappUpdates, setWhatsappUpdates] = useState(false);");
+    expect(page).toContain("whatsapp_updates: whatsappUpdates,");
+    const orders = read("src/lib/orders.functions.ts");
+    expect(orders).toContain(
+      "if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);",
+    );
+  });
+
+  it("müşteriye yalnız izin verdiyse; işletmeye yalnız ayar açıksa", () => {
+    const customer = read("src/lib/order-customer-alert.server.ts");
+    expect(customer).toContain("if (error || !order || !order.whatsapp_updates) return;");
+    const vendor = read("src/lib/order-vendor-alert.server.ts");
+    expect(vendor).toContain("if (restaurant.whatsapp_order_alerts) {");
+  });
+
+  it("anahtar yoksa hiçbir şey gönderilmiyor; aynı sipariş için şablon bir kez", () => {
+    const server = read("src/lib/whatsapp.server.ts");
+    expect(server).toContain('if (!whatsappConfigured()) return "skipped";');
+    expect(server).toContain('if (isUniqueViolation(claim.error)) return "duplicate";');
+    const sql = read("supabase/migrations/20261207120000_whatsapp_messages.sql");
+    expect(sql).toContain("ON public.whatsapp_messages (order_id, template_name)");
+    expect(sql).toContain(
+      "REVOKE ALL ON TABLE public.whatsapp_messages FROM PUBLIC, anon, authenticated;",
+    );
+    expect(sql).toContain(
+      "ADD COLUMN IF NOT EXISTS whatsapp_updates boolean NOT NULL DEFAULT false",
+    );
+    expect(sql).toContain(
+      "ADD COLUMN IF NOT EXISTS whatsapp_order_alerts boolean NOT NULL DEFAULT false",
+    );
+  });
+});

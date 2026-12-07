@@ -1420,6 +1420,7 @@ export type Database = {
           total: number
           updated_at: string
           user_id: string | null
+          whatsapp_updates: boolean
         }
         Insert: {
           city: string
@@ -1445,6 +1446,7 @@ export type Database = {
           total: number
           updated_at?: string
           user_id?: string | null
+          whatsapp_updates?: boolean
         }
         Update: {
           city?: string
@@ -1470,6 +1472,7 @@ export type Database = {
           total?: number
           updated_at?: string
           user_id?: string | null
+          whatsapp_updates?: boolean
         }
         Relationships: [
           {
@@ -1955,6 +1958,7 @@ export type Database = {
           updated_at: string
           verification_note: string | null
           verification_status: string
+          whatsapp_order_alerts: boolean
         }
         Insert: {
           address?: string | null
@@ -2003,6 +2007,7 @@ export type Database = {
           updated_at?: string
           verification_note?: string | null
           verification_status?: string
+          whatsapp_order_alerts?: boolean
         }
         Update: {
           address?: string | null
@@ -2051,6 +2056,7 @@ export type Database = {
           updated_at?: string
           verification_note?: string | null
           verification_status?: string
+          whatsapp_order_alerts?: boolean
         }
         Relationships: []
       }
@@ -2328,6 +2334,75 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "vendor_assignments_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_messages: {
+        Row: {
+          body: string
+          contact_name: string | null
+          created_at: string
+          direction: string
+          error: string | null
+          id: string
+          order_id: string | null
+          read_at: string | null
+          restaurant_id: string | null
+          sent_by: string | null
+          status: string
+          template_name: string | null
+          updated_at: string
+          wa_id: string
+          wa_message_id: string | null
+        }
+        Insert: {
+          body?: string
+          contact_name?: string | null
+          created_at?: string
+          direction: string
+          error?: string | null
+          id?: string
+          order_id?: string | null
+          read_at?: string | null
+          restaurant_id?: string | null
+          sent_by?: string | null
+          status?: string
+          template_name?: string | null
+          updated_at?: string
+          wa_id: string
+          wa_message_id?: string | null
+        }
+        Update: {
+          body?: string
+          contact_name?: string | null
+          created_at?: string
+          direction?: string
+          error?: string | null
+          id?: string
+          order_id?: string | null
+          read_at?: string | null
+          restaurant_id?: string | null
+          sent_by?: string | null
+          status?: string
+          template_name?: string | null
+          updated_at?: string
+          wa_id?: string
+          wa_message_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_restaurant_id_fkey"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"

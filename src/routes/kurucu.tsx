@@ -96,6 +96,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import {
   FounderSectionNav,
   FounderSectionTabs,
@@ -626,6 +627,12 @@ function FounderDashboard({
         </TabsContent>
 
         {isOwner ? (
+          <TabsContent value="whatsapp" className="mt-6">
+            <WhatsAppInboxPanel />
+          </TabsContent>
+        ) : null}
+
+        {isOwner ? (
           <TabsContent value="uyum" className="mt-6">
             <CompliancePanel />
           </TabsContent>
@@ -797,6 +804,7 @@ type BusinessRow = {
   mobile_service?: boolean | null;
   onsite_only?: boolean | null;
   is_featured?: boolean | null;
+  whatsapp_order_alerts?: boolean | null;
   contact_email?: string | null;
   contact_phone?: string | null;
   contact_person?: string | null;
@@ -856,6 +864,7 @@ const emptyBusiness = {
   /** Yerinde hizmet: dışarıya sipariş/teslimat yok (teslimat ücreti/min. sepet pasif). */
   onsite_only: false,
   is_featured: false,
+  whatsapp_order_alerts: false,
   cover_image_url: "",
   address: "",
   district: "",
@@ -905,6 +914,7 @@ function businessToForm(business: BusinessRow) {
     min_order: Number(business.min_order),
     onsite_only: Boolean(business.onsite_only),
     is_featured: Boolean(business.is_featured),
+    whatsapp_order_alerts: Boolean(business.whatsapp_order_alerts),
     cover_image_url: business.cover_image_url ?? "",
     address: business.address ?? "",
     district: business.district ?? "",
@@ -1066,7 +1076,9 @@ function BusinessPanel({
           min_order: form.onsite_only ? 0 : Number(form.min_order),
           onsite_only: form.onsite_only,
           // Bölge yöneticisi göndermez; sunucu da yalnız kurucudan kabul eder.
-          ...(isOwner ? { is_featured: form.is_featured } : {}),
+          ...(isOwner
+            ? { is_featured: form.is_featured, whatsapp_order_alerts: form.whatsapp_order_alerts }
+            : {}),
           cover_image_url: form.cover_image_url || null,
           coverImage: pickedCover
             ? {
@@ -1484,6 +1496,23 @@ function BusinessPanel({
                 data-testid="business-featured-switch"
                 checked={form.is_featured}
                 onCheckedChange={(checked) => setForm({ ...form, is_featured: checked })}
+              />
+            </div>
+          ) : null}
+          {isOwner ? (
+            <div className="flex items-center justify-between rounded-2xl border border-border p-3">
+              <span className="text-sm">
+                <span className="font-medium">WhatsApp'tan sipariş bildirimi</span>
+                <span className="block text-xs text-muted-foreground">
+                  Yeni siparişte iletişim telefonuna Silvan Cebimde hesabından WhatsApp mesajı
+                  gider. İşletmenin onayını alarak açın; işletme panelinden kendisi de açıp
+                  kapatabilir.
+                </span>
+              </span>
+              <Switch
+                data-testid="business-whatsapp-switch"
+                checked={form.whatsapp_order_alerts}
+                onCheckedChange={(checked) => setForm({ ...form, whatsapp_order_alerts: checked })}
               />
             </div>
           ) : null}
