@@ -70,7 +70,6 @@ import { useAppCategories, useBusinessCategoryCatalog } from "@/hooks/useTaxonom
 import { resolveCatalogSector } from "@/lib/business-category-catalog";
 import { CategorySearchField } from "@/components/business/CategorySearchField";
 import { formatPrice, formatDateTime, ORDER_STATUS_LABELS, slugify } from "@/lib/format";
-import { formatPhoneDisplay } from "@/lib/phone";
 import {
   listAdminData,
   listBusinessCatalog,
@@ -95,6 +94,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
+import {
+  PHONE_FORMAT_MESSAGE,
+  WHATSAPP_MOBILE_MESSAGE,
+  formatPhoneDisplay,
+  isTurkishMobile,
+  normalizePhone,
+} from "@/lib/phone";
 import {
   FounderSectionNav,
   FounderSectionTabs,
@@ -1454,8 +1460,14 @@ function BusinessPanel({
               placeholder="İşletme telefonu (05xx xxx xx xx)"
               value={form.contact_phone}
               onChange={(event) => setForm({ ...form, contact_phone: event.target.value })}
+              aria-invalid={form.contact_phone.trim() !== "" && !normalizePhone(form.contact_phone)}
               required
             />
+            {form.contact_phone.trim() !== "" && !normalizePhone(form.contact_phone) ? (
+              <p className="px-1 text-xs text-destructive" data-testid="business-phone-error">
+                {PHONE_FORMAT_MESSAGE}
+              </p>
+            ) : null}
             <Input
               placeholder="Yetkili ad soyad (kişisel isim)"
               autoComplete="name"
@@ -1506,6 +1518,14 @@ function BusinessPanel({
                 onCheckedChange={(checked) => setForm({ ...form, whatsapp_order_alerts: checked })}
               />
             </div>
+          ) : null}
+          {isOwner && form.whatsapp_order_alerts && !isTurkishMobile(form.contact_phone) ? (
+            <p
+              className="-mt-2 px-1 text-xs text-destructive"
+              data-testid="business-whatsapp-mobile"
+            >
+              {WHATSAPP_MOBILE_MESSAGE}
+            </p>
           ) : null}
           <div className="space-y-3 rounded-2xl border border-border p-3">
             <p className="text-xs font-medium text-muted-foreground">

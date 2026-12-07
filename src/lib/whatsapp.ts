@@ -7,6 +7,8 @@
  * aynı olmalı. Serbest metin yalnız müşteri son 24 saatte yazdıysa gider.
  */
 
+import { normalizePhone } from "./phone";
+
 export const WHATSAPP_GRAPH_VERSION = "v25.0";
 
 /** Meta'daki telefon numarası kimliği (+90 850 885 43 98). Gizli bilgi değil. */
@@ -51,20 +53,15 @@ export function renderTemplate(name: WhatsAppTemplateName, params: string[]): st
 
 /**
  * WhatsApp numara kimliği: başında + olmadan ülke koduyla rakamlar
- * ("0532 000 00 00" → "905320000000"). Geçersizse null.
+ * ("0532 000 00 00" → "905320000000"). Türkiye'de yalnız cep telefonu
+ * (WhatsApp sabit hatta mesaj iletmez); "+" ile yazılmış yabancı numara da
+ * olur. Geçersizse null.
  */
 export function toWhatsAppId(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  let compact = raw.trim().replace(/[^\d+]/g, "");
-  if (!compact) return null;
-  if (compact.startsWith("00")) compact = `+${compact.slice(2)}`;
-  const digits = compact.replace(/\D/g, "");
-  let id: string;
-  if (compact.startsWith("+")) id = digits;
-  else if (digits.length === 11 && digits.startsWith("0")) id = `90${digits.slice(1)}`;
-  else if (digits.length === 10) id = `90${digits}`;
-  else id = digits;
-  return id.length >= 10 && id.length <= 15 ? id : null;
+  const normalized = normalizePhone(raw);
+  if (!normalized) return null;
+  if (normalized.startsWith("90") && !/^905\d{9}$/.test(normalized)) return null;
+  return normalized;
 }
 
 /** Ekranda gösterim: "905320000000" → "+90 532 000 00 00". */

@@ -1,6 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  PHONE_FORMAT_MESSAGE,
+  WHATSAPP_MOBILE_MESSAGE,
+  isTurkishMobile,
+  normalizePhone,
+} from "./phone";
 import { runServerFn } from "./public-error";
 import {
   isMissingColumnError,
@@ -180,7 +186,7 @@ const businessSchema = z.object({
     .string()
     .trim()
     .max(30)
-    .regex(/^[0-9+()\s-]{10,30}$/, "Geçerli bir telefon numarası girin"),
+    .refine((value) => normalizePhone(value) !== null, PHONE_FORMAT_MESSAGE),
   // İşletme adından ayrı: yetkilinin kişisel ad soyadı. profiles.full_name'e yazılır.
   contact_person: z.string().trim().min(2, "Yetkili ad soyad girin").max(120),
   is_active: z.boolean().default(true),
@@ -525,6 +531,10 @@ export const saveBusiness = createServerFn({ method: "POST" })
         access.isOwner && whatsappAlerts !== undefined
           ? { whatsapp_order_alerts: whatsappAlerts }
           : {};
+      // WhatsApp sabit hatta mesaj iletmez: bildirim açıksa numara cep olmalı.
+      if (whatsappAlerts === true && access.isOwner && !isTurkishMobile(values.contact_phone)) {
+        throw new Error(WHATSAPP_MOBILE_MESSAGE);
+      }
       // İş yeri olmayan işletmede eski bir nokta kalmasın: müşteriyi yanlış
       // yere götürürdü. İlçe/şehir (hizmet bölgesi) korunur.
       if (values.mobile_service) {
