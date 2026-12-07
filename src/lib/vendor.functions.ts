@@ -351,3 +351,75 @@ export const markVendorOrderAlertRead = createServerFn({ method: "POST" })
       return { ok: true };
     }),
   );
+
+/** İşletmenin WhatsApp sipariş bildirimi ayarı ve mesajın gideceği numara. */
+export const getVendorWhatsAppSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      const { assertVendor } = await import("./vendor.server");
+      const restaurantId = await assertVendor(context.supabase, context.userId);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await supabaseAdmin
+        .from("restaurants")
+        .select("whatsapp_order_alerts, contact_phone")
+        .eq("id", restaurantId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      const { toWhatsAppId, formatWhatsAppId } = await import("./whatsapp");
+      const waId = toWhatsAppId(data?.contact_phone);
+      return {
+        enabled: Boolean(data?.whatsapp_order_alerts),
+        phoneLabel: waId ? formatWhatsAppId(waId) : null,
+      };
+    }),
+  );
+
+/**
+ * İşletme yeni siparişte WhatsApp mesajı almayı kendisi açar/kapatır
+ * (Meta, mesaj atılan kişinin iznini şart koşuyor). Numara yoksa açılamaz.
+ */
+export const setVendorWhatsAppAlerts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) =>
+    runServerFn(async () => {
+      const { assertVendor } = await import("./vendor.server");
+      const { audited } = await import("./audit.server");
+      const restaurantId = await assertVendor(context.supabase, context.userId);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+      if (data.enabled) {
+        const { data: row } = await supabaseAdmin
+          .from("restaurants")
+          .select("contact_phone")
+          .eq("id", restaurantId)
+          .maybeSingle();
+        const { toWhatsAppId } = await import("./whatsapp");
+        if (!toWhatsAppId(row?.contact_phone)) {
+          throw new Error(
+            "İşletmenin kayıtlı telefon numarası yok. Numara eklenmesi için bizimle iletişime geçin.",
+          );
+        }
+      }
+
+      return audited(
+        {
+          actorId: context.userId,
+          actorEmail: (context.claims as { email?: string } | null)?.email ?? null,
+          action: "vendor.whatsapp_alerts",
+          entity: "restaurants",
+          entityId: restaurantId,
+          detail: { whatsapp_order_alerts: data.enabled },
+        },
+        async () => {
+          const { error } = await supabaseAdmin
+            .from("restaurants")
+            .update({ whatsapp_order_alerts: data.enabled })
+            .eq("id", restaurantId);
+          if (error) throw new Error(error.message);
+          return { ok: true };
+        },
+      );
+    }),
+  );

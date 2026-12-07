@@ -74,7 +74,9 @@ export const FOUNDER_SECTIONS: FounderSection[] = [
     id: "siparisler",
     label: "Siparişler",
     ownerOnly: false,
-    tabs: [tab("siparisler", "Siparişler", false)],
+    // WhatsApp gelen kutusu yalnız kurucunun: 0850 numarasına gelen
+    // mesajlar platformun tamamına ait.
+    tabs: [tab("siparisler", "Siparişler", false), tab("whatsapp", "WhatsApp")],
   },
   {
     id: "kullanicilar",

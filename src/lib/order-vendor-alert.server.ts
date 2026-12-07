@@ -104,7 +104,7 @@ async function notifyVendorOfNewOrderUnsafe(orderId: string): Promise<void> {
 
   const { data: restaurant, error: restaurantError } = await supabaseAdmin
     .from("restaurants")
-    .select("id, name, contact_email")
+    .select("id, name, contact_email, contact_phone, delivery_type, whatsapp_order_alerts")
     .eq("id", order.restaurant_id)
     .maybeSingle();
   if (restaurantError) throw restaurantError;
@@ -147,6 +147,28 @@ async function notifyVendorOfNewOrderUnsafe(orderId: string): Promise<void> {
       orderId: order.id,
       code: error && typeof error === "object" && "code" in error ? error.code : undefined,
     });
+  }
+
+  if (restaurant.whatsapp_order_alerts) {
+    try {
+      await deliverWhatsAppAlert({
+        orderId: order.id,
+        restaurantId: restaurant.id,
+        phone: restaurant.contact_phone,
+        recipientName: order.recipient_name,
+        items: (order.order_items ?? []).map((line) => ({
+          name: line.name,
+          quantity: Number(line.quantity),
+        })),
+        totalLabel,
+        deliveryType: restaurant.delivery_type,
+      });
+    } catch (error) {
+      console.error("[order-vendor-alert] WhatsApp bildirimi başarısız", {
+        orderId: order.id,
+        code: error && typeof error === "object" && "code" in error ? error.code : undefined,
+      });
+    }
   }
 
   const to = (restaurant.contact_email ?? "").trim().toLowerCase();
@@ -236,6 +258,38 @@ async function deliverPushAlert(input: {
     .eq("order_id", input.orderId)
     .eq("channel", "push")
     .is("sent_at", null);
+}
+
+/**
+ * İşletme "WhatsApp'tan sipariş bildirimi" seçeneğini açtıysa iletişim
+ * numarasına onaylı şablon gider. Erişim anahtarı tanımlı değilse atlanır.
+ */
+async function deliverWhatsAppAlert(input: {
+  orderId: string;
+  restaurantId: string;
+  phone: string | null;
+  recipientName: string;
+  items: Array<{ name: string; quantity: number }>;
+  totalLabel: string;
+  deliveryType: string | null;
+}): Promise<void> {
+  const { WHATSAPP_TEMPLATES, deliveryLabel, orderItemsSummary, templateParam, toWhatsAppId } =
+    await import("./whatsapp");
+  const to = toWhatsAppId(input.phone);
+  if (!to) return;
+  const { sendOrderTemplate } = await import("./whatsapp.server");
+  await sendOrderTemplate({
+    orderId: input.orderId,
+    restaurantId: input.restaurantId,
+    to,
+    template: WHATSAPP_TEMPLATES.vendorNewOrder,
+    params: [
+      templateParam(input.recipientName, 60),
+      templateParam(orderItemsSummary(input.items)),
+      templateParam(input.totalLabel, 40),
+      templateParam(deliveryLabel(input.deliveryType), 60),
+    ],
+  });
 }
 
 async function deliverOrderEmail(input: {

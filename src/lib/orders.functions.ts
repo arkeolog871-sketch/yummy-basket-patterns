@@ -32,6 +32,7 @@ export const createOrder = createServerFn({ method: "POST" })
       const placed = await withOrderIdempotencyLock(context.userId, data.idempotency_key, () =>
         placeOrder(data, context),
       );
+      if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);
       try {
         const { finishPlacedOrder } = await import("./order-vendor-alert.server");
         return await finishPlacedOrder(placed);
@@ -49,6 +50,26 @@ export const createOrder = createServerFn({ method: "POST" })
       return { ok: false as const, error: toPublicErrorMessage(error) };
     }
   });
+
+/**
+ * WhatsApp izni sipariş kaydından sonra yazılır: sipariş oluşturma
+ * fonksiyonu (place_customer_order) bu alanı bilmiyor. Yazılamazsa sipariş
+ * yine geçerli, yalnız WhatsApp mesajı gitmez.
+ */
+async function recordWhatsAppConsent(orderId: string, userId: string): Promise<void> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("orders")
+      .update({ whatsapp_updates: true })
+      .eq("id", orderId)
+      .eq("user_id", userId);
+    if (error)
+      console.error("[order-create] WhatsApp izni yazılamadı", { orderId, code: error.code });
+  } catch {
+    console.error("[order-create] WhatsApp izni yazılamadı", { orderId });
+  }
+}
 
 async function placeOrder(
   data: CreateOrderInput,

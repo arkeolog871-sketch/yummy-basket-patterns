@@ -259,6 +259,9 @@ const businessSchema = z.object({
   // Ana sayfa "Öne çıkanlar" şeridi. Yalnız kurucu değiştirir (aşağıda);
   // gönderilmezse mevcut değer korunur.
   is_featured: z.boolean().optional(),
+  // Yeni siparişte işletmenin numarasına WhatsApp mesajı. İşletmenin onayı
+  // alınarak kurucu açar; gönderilmezse mevcut değer korunur.
+  whatsapp_order_alerts: z.boolean().optional(),
 });
 
 const timeField = z
@@ -579,11 +582,21 @@ export const saveBusiness = createServerFn({ method: "POST" })
         context.userId,
         context.claims as never,
       );
-      const { id, coverImage, is_featured: isFeatured, ...values } = data;
+      const {
+        id,
+        coverImage,
+        is_featured: isFeatured,
+        whatsapp_order_alerts: whatsappAlerts,
+        ...values
+      } = data;
       // Öne çıkarma yalnız kurucunun kararı: bölge yöneticisi gönderse de yok
       // sayılır; gönderilmezse mevcut değer korunur.
       const featuredPatch =
         access.isOwner && isFeatured !== undefined ? { is_featured: isFeatured } : {};
+      const whatsappPatch =
+        access.isOwner && whatsappAlerts !== undefined
+          ? { whatsapp_order_alerts: whatsappAlerts }
+          : {};
       // İş yeri olmayan işletmede eski bir nokta kalmasın: müşteriyi yanlış
       // yere götürürdü. İlçe/şehir (hizmet bölgesi) korunur.
       if (values.mobile_service) {
@@ -635,11 +648,11 @@ export const saveBusiness = createServerFn({ method: "POST" })
           const { error } = id
             ? await supabaseAdmin
                 .from("restaurants")
-                .update({ ...values, ...featuredPatch })
+                .update({ ...values, ...featuredPatch, ...whatsappPatch })
                 .eq("id", id)
             : await supabaseAdmin
                 .from("restaurants")
-                .insert({ ...values, ...featuredPatch, id: businessId });
+                .insert({ ...values, ...featuredPatch, ...whatsappPatch, id: businessId });
           if (error) throw new Error(error.message);
           try {
             const vendor = await ensureBusinessVendorAccount({
