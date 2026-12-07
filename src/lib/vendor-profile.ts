@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PHONE_FORMAT_MESSAGE, normalizePhone } from "./phone";
 import type { DeliveryType } from "./delivery";
 import { parseDecimalInput } from "./decimal-input";
 
@@ -38,7 +39,7 @@ export const vendorProfileSchema = z
       .string()
       .trim()
       .max(30)
-      .regex(/^[0-9+()\s-]{10,30}$/, "Geçerli bir telefon numarası girin"),
+      .refine((value) => normalizePhone(value) !== null, PHONE_FORMAT_MESSAGE),
     mobile_service: z.boolean(),
     address: optionalText(240),
     district: z.string().trim().min(2, "İlçe girin").max(80),

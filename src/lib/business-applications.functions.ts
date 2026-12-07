@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { PHONE_FORMAT_MESSAGE, normalizePhone } from "./phone";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkFullName } from "@/lib/name-validation";
@@ -89,7 +90,7 @@ export const applicationSchema = z
       .string()
       .trim()
       .max(30, "Telefon numarası en fazla 30 karakter olabilir")
-      .regex(/^[0-9+()\s-]{10,30}$/, "Geçerli bir telefon numarası girin"),
+      .refine((value) => normalizePhone(value) !== null, PHONE_FORMAT_MESSAGE),
     contact_person: z
       .string()
       .trim()

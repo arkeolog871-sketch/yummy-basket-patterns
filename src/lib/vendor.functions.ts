@@ -360,7 +360,7 @@ export const setVendorWhatsAppAlerts = createServerFn({ method: "POST" })
         const { toWhatsAppId } = await import("./whatsapp");
         if (!toWhatsAppId(row?.contact_phone)) {
           throw new Error(
-            "İşletmenin kayıtlı telefon numarası yok. Numara eklenmesi için bizimle iletişime geçin.",
+            "WhatsApp sipariş bildirimi için cep telefonu gerekli (05xx). İşletmem sekmesinden telefon numaranızı cep numarası olarak güncelleyin.",
           );
         }
       }

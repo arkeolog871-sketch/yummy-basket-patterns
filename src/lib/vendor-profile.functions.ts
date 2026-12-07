@@ -70,9 +70,15 @@ export const saveVendorProfile = createServerFn({ method: "POST" })
           detail: { fields: Object.keys(values) },
         },
         async () => {
+          // WhatsApp sabit hatta mesaj iletmez: numara cep değilse sipariş
+          // bildirimi kapanır (işletme Hesap sekmesinden yeniden açabilir).
+          const { isTurkishMobile } = await import("./phone");
+          const whatsappPatch = isTurkishMobile(values.contact_phone)
+            ? {}
+            : { whatsapp_order_alerts: false };
           const { error } = await supabaseAdmin
             .from("restaurants")
-            .update(values)
+            .update({ ...values, ...whatsappPatch })
             .eq("id", restaurantId);
           if (error) throw new Error(error.message);
           return { ok: true };
