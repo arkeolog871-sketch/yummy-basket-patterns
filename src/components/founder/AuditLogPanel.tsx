@@ -36,6 +36,9 @@ const ACTION_LABELS: Record<string, string> = {
   "account_deletion.approve": "Hesap silme talebini onaylama",
   "account_deletion.reject": "Hesap silme talebini reddetme",
   "vendor.min_order": "İşletme minimum sipariş tutarı güncelleme",
+  "vendor.whatsapp_alerts": "İşletme WhatsApp sipariş bildirimi ayarı",
+  "whatsapp.template_status": "WhatsApp şablon durumu (Meta)",
+  "whatsapp.template_category": "WhatsApp şablon kategorisi (Meta)",
 };
 
 const STATUS_FILTERS = ["all", "success", "error", "denied"] as const;

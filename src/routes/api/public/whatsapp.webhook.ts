@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "crypto";
-import { parseWhatsAppWebhook, shouldAdvanceStatus, describeWhatsAppError } from "@/lib/whatsapp";
+import {
+  describeTemplateEvent,
+  describeWhatsAppError,
+  parseWhatsAppWebhook,
+  shouldAdvanceStatus,
+  type WhatsAppTemplateEvent,
+} from "@/lib/whatsapp";
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -59,7 +65,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         } catch {
           return json(400, { error: "invalid_json" });
         }
-        const { messages, statuses } = parseWhatsAppWebhook(payload);
+        const { messages, statuses, templates } = parseWhatsAppWebhook(payload);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         let newMessages = 0;
@@ -100,21 +106,26 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         }
 
         if (newMessages > 0) await notifyFounders(newMessages);
+        for (const event of templates) await reportTemplateEvent(event);
         return json(200, { ok: true });
       },
     },
   },
 });
 
+async function founderIds(): Promise<string[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: founders } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "founder");
+  return (founders ?? []).map((row) => row.user_id);
+}
+
 /** Yeni WhatsApp mesajı geldiğinde kurucunun telefonuna bildirim. Hata yutulur. */
 async function notifyFounders(count: number): Promise<void> {
   try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: founders } = await supabaseAdmin
-      .from("user_roles")
-      .select("user_id")
-      .eq("role", "founder");
-    const ids = (founders ?? []).map((row) => row.user_id);
+    const ids = await founderIds();
     if (ids.length === 0) return;
     const { sendPushToUserIds } = await import("@/lib/push.server");
     await sendPushToUserIds(ids, {
@@ -124,5 +135,40 @@ async function notifyFounders(count: number): Promise<void> {
     });
   } catch {
     console.error("[whatsapp-webhook] kurucu bildirimi gönderilemedi");
+  }
+}
+
+/**
+ * Şablon onaylandı / reddedildi / kategorisi değişti: denetim kaydına yazılır
+ * ve kurucunun telefonuna bildirim gider. Hata yutulur.
+ */
+async function reportTemplateEvent(event: WhatsAppTemplateEvent): Promise<void> {
+  const { title, body } = describeTemplateEvent(event);
+  try {
+    const { logAudit } = await import("@/lib/audit.server");
+    await logAudit({
+      actorId: null,
+      action: event.kind === "category" ? "whatsapp.template_category" : "whatsapp.template_status",
+      entity: "whatsapp_templates",
+      entityId: null,
+      status: event.value === "REJECTED" || event.value === "DISABLED" ? "error" : "success",
+      detail: {
+        template: event.name,
+        language: event.language,
+        value: event.value,
+        reason: event.reason,
+        previous_category: event.previousCategory,
+      },
+    });
+  } catch {
+    console.error("[whatsapp-webhook] şablon olayı kaydedilemedi");
+  }
+  try {
+    const ids = await founderIds();
+    if (ids.length === 0) return;
+    const { sendPushToUserIds } = await import("@/lib/push.server");
+    await sendPushToUserIds(ids, { title, body, url: "/kurucu?bolum=siparisler&sekme=whatsapp" });
+  } catch {
+    console.error("[whatsapp-webhook] şablon bildirimi gönderilemedi");
   }
 }

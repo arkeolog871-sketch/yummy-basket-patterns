@@ -294,20 +294,59 @@ function inboundBody(message: Record<string, unknown>): string {
   return caption ? `${label} ${caption}` : label;
 }
 
-/** Meta'nın web kancası gövdesinden gelen mesajları ve durum güncellemelerini ayıklar. */
+/**
+ * Şablon olayı: Meta şablonu onayladı / reddetti / durdurdu ya da kategorisini
+ * değiştirdi (Bilgilendirme → Pazarlama olursa mesaj başı ücret artar).
+ */
+export type WhatsAppTemplateEvent = {
+  name: string;
+  language: string | null;
+  kind: "status" | "category";
+  /** APPROVED, REJECTED, PAUSED, DISABLED… ya da yeni kategori (MARKETING…). */
+  value: string;
+  reason: string | null;
+  previousCategory: string | null;
+};
+
+/** Meta'nın web kancası gövdesinden mesajları, durumları ve şablon olaylarını ayıklar. */
 export function parseWhatsAppWebhook(payload: unknown): {
   messages: WhatsAppInboundMessage[];
   statuses: WhatsAppStatusUpdate[];
+  templates: WhatsAppTemplateEvent[];
 } {
   const messages: WhatsAppInboundMessage[] = [];
   const statuses: WhatsAppStatusUpdate[] = [];
+  const templates: WhatsAppTemplateEvent[] = [];
   const root = asRecord(payload);
-  if (!root || root["object"] !== "whatsapp_business_account") return { messages, statuses };
+  if (!root || root["object"] !== "whatsapp_business_account") {
+    return { messages, statuses, templates };
+  }
 
   for (const entry of asArray(root["entry"])) {
     for (const change of asArray(asRecord(entry)?.["changes"])) {
+      const field = asString(asRecord(change)?.["field"]);
       const value = asRecord(asRecord(change)?.["value"]);
       if (!value) continue;
+
+      if (field === "message_template_status_update" || field === "template_category_update") {
+        const name = asString(value["message_template_name"]);
+        const kindValue =
+          field === "message_template_status_update"
+            ? asString(value["event"])
+            : (asString(value["new_category"]) ?? asString(value["correct_category"]));
+        if (name && kindValue) {
+          const reason = asString(value["reason"]);
+          templates.push({
+            name,
+            language: asString(value["message_template_language"]),
+            kind: field === "message_template_status_update" ? "status" : "category",
+            value: kindValue.toUpperCase(),
+            reason: reason && reason.toUpperCase() !== "NONE" ? reason : null,
+            previousCategory: asString(value["previous_category"]),
+          });
+        }
+        continue;
+      }
 
       const names = new Map<string, string>();
       for (const contact of asArray(value["contacts"])) {
@@ -353,7 +392,46 @@ export function parseWhatsAppWebhook(payload: unknown): {
       }
     }
   }
-  return { messages, statuses };
+  return { messages, statuses, templates };
+}
+
+const TEMPLATE_STATUS_LABELS: Record<string, string> = {
+  APPROVED: "onaylandı",
+  REJECTED: "reddedildi",
+  PAUSED: "Meta tarafından durduruldu",
+  DISABLED: "kapatıldı",
+  PENDING_DELETION: "silinmek üzere",
+  FLAGGED: "işaretlendi (kalite düşük)",
+  IN_APPEAL: "itirazda",
+  REINSTATED: "yeniden açıldı",
+};
+
+const TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
+  UTILITY: "Bilgilendirme",
+  MARKETING: "Pazarlama",
+  AUTHENTICATION: "Kimlik doğrulama",
+};
+
+/** Kurucuya gidecek bildirim metni: "Şablon onaylandı: musteri_siparis_yolda". */
+export function describeTemplateEvent(event: WhatsAppTemplateEvent): {
+  title: string;
+  body: string;
+} {
+  if (event.kind === "category") {
+    const label = TEMPLATE_CATEGORY_LABELS[event.value] ?? event.value;
+    return {
+      title: `WhatsApp şablonu ${label} kategorisine alındı`,
+      body:
+        event.value === "MARKETING"
+          ? `${event.name}: Meta kategoriyi Pazarlama yaptı, mesaj başı ücret artar.`
+          : `${event.name}: yeni kategori ${label}.`,
+    };
+  }
+  const label = TEMPLATE_STATUS_LABELS[event.value] ?? event.value.toLowerCase();
+  return {
+    title: `WhatsApp şablonu ${label}`,
+    body: event.reason ? `${event.name} — sebep: ${event.reason}` : event.name,
+  };
 }
 
 /** Durum sırası: geri gitmesin (Meta "delivered"ı "read"den sonra da yollayabilir). */
