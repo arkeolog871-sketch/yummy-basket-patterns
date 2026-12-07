@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isNativeApp } from "@/lib/native-notify";
 
 const ROOT = join(import.meta.dirname, "../..");
 
@@ -109,104 +108,6 @@ describe("bağlantı kurulamadığında", () => {
     expect(html).toContain("Tekrar dene");
     const remote = html.match(/(src|href)="https?:\/\/[^"]+"/g) ?? [];
     expect(remote).toEqual([]);
-  });
-});
-
-/**
- * Bildirimler sayfası başlıktaki zil simgesinden bir dokunuş uzakta; inceleyen
- * kişi oraya kesinlikle bakar. Native kabuk kontrolü yalnızca Android
- * köprüsüne baktığı için iOS uygulamasında sayfa "bu TARAYICI anlık
- * bildirimleri desteklemiyor" diyordu. Hem yanlış (uygulama APNs ile bildirim
- * alıyor) hem de native bir uygulamanın içinde kullanıcıya tarayıcıda olduğunu
- * söylüyor -- bir webview sarmalayıcısının vermemesi gereken izlenimin tam
- * kendisi.
- */
-describe("bildirim desteği uyarısı", () => {
-  const pushButton = readFileSync(
-    join(ROOT, "src/components/notifications/PushNotificationButton.tsx"),
-    "utf8",
-  );
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  function stubShell(shell: Record<string, unknown>) {
-    vi.stubGlobal("window", shell);
-  }
-
-  it("iOS kabuğunu native sayıyor", () => {
-    stubShell({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" } });
-    expect(isNativeApp()).toBe(true);
-  });
-
-  it("Android sarmalayıcısını native sayıyor", () => {
-    stubShell({ SilvanNative: {} });
-    expect(isNativeApp()).toBe(true);
-  });
-
-  it("düz tarayıcıda native saymıyor", () => {
-    stubShell({});
-    expect(isNativeApp()).toBe(false);
-  });
-
-  /** Tarayıcıda açılan web sitesi Capacitor nesnesini hiç görmez. */
-  it("Capacitor olmayan sayfada native saymıyor", () => {
-    stubShell({ Capacitor: { isNativePlatform: () => false, getPlatform: () => "web" } });
-    expect(isNativeApp()).toBe(false);
-  });
-
-  it("uyarı native uygulamada gösterilmiyor", () => {
-    const at = pushButton.indexOf("Bu tarayıcı anlık bildirimleri desteklemiyor");
-    expect(at).toBeGreaterThan(-1);
-    expect(pushButton.slice(0, at)).toContain("if (isNativeApp()) return null;");
-  });
-});
-
-/**
- * Bildirim token'ı ilk kurulumda geç geliyor: uygulama açılır açılmaz izin
- * soruluyor, ama web sayfası kullanıcı daha "İzin Ver"e basmadan yükleniyor
- * ve token'ı istiyor. O an APNs kaydı olmadığı için Firebase token veremiyor.
- * Token izin verildikten sonra geliyor — isteyen kimse kalmamışsa kayboluyor.
- * Sonuç: ilk kurulumda cihaz hiç bildirim almıyor ve hiçbir yerde hata
- * görünmüyor. İki taraflı çözüldü: native taraf geç geleni saklıyor, web
- * tarafı aralıkları açarak tekrar soruyor.
- */
-describe("iOS bildirim token'ı yarışı", () => {
-  const plugin = readFileSync(join(ROOT, "ios/App/App/SilvanPushPlugin.swift"), "utf8");
-  const appDelegate = readFileSync(join(ROOT, "ios/App/App/AppDelegate.swift"), "utf8");
-  const bridge = readFileSync(join(ROOT, "src/hooks/useFcmTokenBridge.tsx"), "utf8");
-
-  it("geç gelen token çöpe atılmıyor", () => {
-    // Yorum satırları sebebi anlatırken o ifadeyi anıyor; kodun kendisine bak.
-    const code = appDelegate
-      .split("\n")
-      .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line))
-      .join("\n");
-    expect(code).not.toMatch(/^\s*_ = fcmToken\s*$/m);
-    expect(code).toContain("SilvanPushPlugin.cacheToken(fcmToken)");
-  });
-
-  it("native taraf token'ı saklıyor", () => {
-    expect(plugin).toContain("private static var cachedToken: String?");
-    expect(plugin).toContain("static func cacheToken");
-  });
-
-  it("saklanan token tekrar sorulduğunda veriliyor", () => {
-    const at = plugin.indexOf("Messaging.messaging().token");
-    expect(at).toBeGreaterThan(-1);
-    expect(plugin.slice(0, at)).toContain("if let cached = Self.cachedToken {");
-  });
-
-  it("web tarafı tek denemeyle yetinmiyor", () => {
-    expect(bridge).toContain("retryDelaysMs");
-    const delays = /retryDelaysMs = \[([^\]]+)\]/.exec(bridge)?.[1] ?? "";
-    expect(delays.split(",").length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("denemeler bileşen kaldırılınca duruyor", () => {
-    expect(bridge).toContain("cancelled = true");
-    expect(bridge).toContain("clearTimeout(timer)");
   });
 });
 

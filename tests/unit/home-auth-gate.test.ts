@@ -20,7 +20,6 @@ describe("HomeAuthGate: anasayfa kayıt duvarı", () => {
     expect(isGatedPath("/adreslerim")).toBe(true);
     expect(isGatedPath("/siparislerim")).toBe(true);
     expect(isGatedPath("/hesabim")).toBe(true);
-    expect(isGatedPath("/bildirimler")).toBe(true);
   });
 
   it("dinamik işletme ve sipariş sayfaları da kilitli", () => {

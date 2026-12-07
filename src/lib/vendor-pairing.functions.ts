@@ -117,25 +117,10 @@ export const getPairingStatus = createServerFn({ method: "GET" })
       if (assignments.error) throw new Error(assignments.error.message);
 
       const userIds = (assignments.data ?? []).map((row) => row.user_id);
-      // Bildirim iki kanaldan gidiyor: native cihaz jetonu (fcm_tokens) ve
-      // tarayıcı aboneliği (push_subscriptions). Durumu yalnızca birine
-      // bakarak söylemek, ulaşılabilen bir işletmeyi "ulaşılamıyor" gösterirdi.
-      const [tokens, webPush, profiles] = await Promise.all([
-        userIds.length
-          ? supabaseAdmin.from("fcm_tokens").select("user_id").in("user_id", userIds)
-          : Promise.resolve({ data: [], error: null }),
-        userIds.length
-          ? supabaseAdmin.from("push_subscriptions").select("user_id").in("user_id", userIds)
-          : Promise.resolve({ data: [], error: null }),
-        userIds.length
-          ? supabaseAdmin.from("profiles").select("id, full_name").in("id", userIds)
-          : Promise.resolve({ data: [], error: null }),
-      ]);
+      const profiles = userIds.length
+        ? await supabaseAdmin.from("profiles").select("id, full_name").in("id", userIds)
+        : { data: [] as Array<{ id: string; full_name: string | null }>, error: null };
 
-      const withDevice = new Set([
-        ...(tokens.data ?? []).map((row) => row.user_id),
-        ...(webPush.data ?? []).map((row) => row.user_id),
-      ]);
       const nameById = new Map((profiles.data ?? []).map((row) => [row.id, row.full_name]));
 
       const now = Date.now();
@@ -150,9 +135,7 @@ export const getPairingStatus = createServerFn({ method: "GET" })
         accounts: userIds.map((userId) => ({
           userId,
           fullName: nameById.get(userId) ?? null,
-          reachable: withDevice.has(userId),
         })),
-        reachable: userIds.some((userId) => withDevice.has(userId)),
       };
     }),
   );

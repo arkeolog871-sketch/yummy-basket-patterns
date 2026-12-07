@@ -21,7 +21,6 @@ const GATED_EXACT_PATHS = new Set([
   "/adreslerim",
   "/siparislerim",
   "/hesabim",
-  "/bildirimler",
 ]);
 const GATED_PATH_PREFIXES = ["/restoran/", "/siparis/"];
 

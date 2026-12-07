@@ -42,7 +42,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { AccessDenied } from "@/components/auth/AccessDenied";
-import { PushNotificationButton } from "@/components/notifications/PushNotificationButton";
 import { readTwoFactorState, clearTwoFactorFlag } from "@/lib/two-factor";
 import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
 import { groupByCategory } from "@/lib/menu-groups";
@@ -57,7 +56,6 @@ import { BrandingPanel } from "@/components/founder/BrandingPanel";
 import { MediaCleanupPanel } from "@/components/founder/MediaCleanupPanel";
 import { FooterContentPanel } from "@/components/founder/FooterContentPanel";
 import { ContactPanel } from "@/components/founder/ContactPanel";
-import { NotificationsPanel } from "@/components/founder/NotificationsPanel";
 import { AdsPanel } from "@/components/founder/AdsPanel";
 import { MapsPanel } from "@/components/founder/MapsPanel";
 import { CategoryPanel } from "@/components/founder/CategoryPanel";
@@ -281,7 +279,6 @@ function FounderShell({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <PushNotificationButton />
             <Button asChild variant="ghost" size="sm" className="rounded-full">
               <Link to="/">
                 <ExternalLink className="size-4" /> Siteyi gör
@@ -507,12 +504,6 @@ function FounderDashboard({
         ) : null}
 
         {isOwner ? (
-          <TabsContent value="bildirimler" className="mt-6">
-            <NotificationsPanel businesses={data.data?.businesses ?? []} />
-          </TabsContent>
-        ) : null}
-
-        {isOwner ? (
           <TabsContent value="reklamlar" className="mt-6">
             <AdsPanel />
           </TabsContent>
@@ -565,7 +556,7 @@ function FounderDashboard({
                 ) : tab === "toplu" ? (
                   <BulkProductPanel restaurantId={openBusinessId} />
                 ) : (
-                  <NotificationLinkPanel restaurantId={openBusinessId} />
+                  <VendorAccountLinkPanel restaurantId={openBusinessId} />
                 )
               }
             </BusinessDetail>
@@ -1866,18 +1857,18 @@ function BusinessDetail({
 }
 
 /**
- * Bildirim bağlantısı: hangi işletme sipariş bildirimi alabiliyor, alamıyorsa
- * sahibin hesabını bağlayacak kod. "Bildirim alamayan işletme" uyarısının
- * çözümü burada.
+ * Panel hesabı: işletme paneline hangi hesapların bağlı olduğu ve sahibin
+ * hesabını bağlayacak kod. Sipariş bildirimi buradan değil, Bilgiler
+ * sekmesindeki "WhatsApp'tan sipariş bildirimi" ayarından yönetilir.
  */
-function NotificationLinkPanel({ restaurantId }: { restaurantId: string }) {
+function VendorAccountLinkPanel({ restaurantId }: { restaurantId: string }) {
   return (
     <div className="space-y-4 rounded-3xl border border-border bg-card p-5">
       <div>
-        <p className="font-semibold">Bildirim bağlantısı</p>
+        <p className="font-semibold">Panel hesabı</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          İşletmenin sipariş bildirimi alıp almadığını görün; almıyorsa sahibin uygulamada
-          kullandığı hesabı bir kodla işletmeye bağlayın.
+          İşletme paneline erişen hesapları görün; sahibin uygulamada kullandığı hesabı bir kodla
+          işletmeye bağlayın.
         </p>
       </div>
       <VendorPairingPanel restaurantId={restaurantId} />

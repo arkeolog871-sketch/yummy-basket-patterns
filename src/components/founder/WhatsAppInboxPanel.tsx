@@ -17,6 +17,7 @@ import { formatDateTime } from "@/lib/format";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import {
   formatWhatsAppId,
+  templateStateLabel,
   type WhatsAppConversation,
   type WhatsAppMessageRow,
 } from "@/lib/whatsapp";
@@ -24,8 +25,10 @@ import {
   getWhatsAppSetup,
   getWhatsAppThread,
   listWhatsAppConversations,
+  listWhatsAppTemplateStatus,
   sendWhatsAppReply,
 } from "@/lib/whatsapp.functions";
+import { QuickReplyChips } from "@/components/founder/WhatsAppQuickReplies";
 
 const TEMPLATE_LABELS: Record<string, string> = {
   isletme_yeni_siparis: "İşletmeye yeni sipariş",
@@ -88,6 +91,64 @@ function SetupNotice() {
         <Copy className="size-3.5 shrink-0" />
       </button>
     </div>
+  );
+}
+
+/**
+ * Otomatik sipariş mesajlarının şablonları ve Meta'daki son durumları.
+ * Meta onay/ret haberini web kancasıyla gönderiyor; burada görünür.
+ */
+function TemplateStatusCard() {
+  const fetchStatus = useServerFn(listWhatsAppTemplateStatus);
+  const status = useQuery({
+    queryKey: ["whatsapp-template-status"],
+    queryFn: () => fetchStatus(),
+    refetchInterval: 60_000,
+  });
+  if (!status.data) return null;
+  const pending = status.data.filter((item) => templateStateLabel(item).tone !== "ok").length;
+  return (
+    <details
+      className="rounded-2xl border border-border bg-card"
+      open={pending > 0}
+      data-testid="whatsapp-template-status"
+    >
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
+        Otomatik mesaj şablonları{" "}
+        <span className="font-normal text-muted-foreground">
+          {pending === 0 ? "· hepsi onaylı" : `· ${pending} şablon onaylı değil`}
+        </span>
+      </summary>
+      <ul className="divide-y divide-border/60 border-t border-border">
+        {status.data.map((item) => {
+          const { label, tone } = templateStateLabel(item);
+          return (
+            <li key={item.name} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="block truncate text-sm">
+                  {TEMPLATE_LABELS[item.name] ?? item.name}
+                </span>
+                <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                  {item.name}
+                  {item.reason ? ` · sebep: ${item.reason}` : ""}
+                </span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                  tone === "ok"
+                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200"
+                    : tone === "warn"
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 
@@ -242,6 +303,10 @@ function Thread({ waId, onBack }: { waId: string; onBack: () => void }) {
             yazınca cevap verebilirsiniz.
           </p>
         ) : null}
+        <QuickReplyChips
+          disabled={!thread.data?.canReply || send.isPending}
+          onPick={(body) => setDraft((current) => (current.trim() ? `${current}\n${body}` : body))}
+        />
         <div className="flex items-end gap-2">
           <Textarea
             value={draft}
@@ -287,10 +352,12 @@ export function WhatsAppInboxPanel() {
         <h2 className="text-xl">WhatsApp</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           0850 885 43 98 numarasına gelen mesajlar ve sistemin gönderdiği sipariş bildirimleri.
-          Müşteri yazdıktan sonraki 24 saat içinde buradan cevap verebilirsiniz.
+          Müşteri yazdıktan sonraki 24 saat içinde buradan cevap verebilirsiniz; yeni mesajlar
+          burada okunmamış olarak görünür.
         </p>
       </div>
       <SetupNotice />
+      <TemplateStatusCard />
       {conversations.isError ? (
         <p className="text-sm text-destructive">Mesajlar yüklenemedi.</p>
       ) : null}

@@ -20,7 +20,6 @@ const ALLOWED_PATHS = [
   "/adreslerim",
   "/siparislerim",
   "/hesabim",
-  "/bildirimler",
 ] as const;
 
 // Anasayfa kayıt duvarı (HomeAuthGate) /restoran/<slug> ve /siparis/<id> gibi

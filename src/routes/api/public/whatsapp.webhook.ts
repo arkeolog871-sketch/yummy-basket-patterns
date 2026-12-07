@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "crypto";
 import {
-  describeTemplateEvent,
   describeWhatsAppError,
   parseWhatsAppWebhook,
   shouldAdvanceStatus,
@@ -25,7 +24,8 @@ function sameText(a: string, b: string): boolean {
  *
  * - GET: Meta'nın kurulum doğrulaması (hub.verify_token = WHATSAPP_VERIFY_TOKEN).
  * - POST: müşterilerin 0850 numarasına yazdığı mesajlar ve gönderilen
- *   mesajların durumları (iletildi / okundu / başarısız). İmza
+ *   mesajların durumları (iletildi / okundu / başarısız), şablon onay
+ *   olayları. İmza
  *   (X-Hub-Signature-256, WHATSAPP_APP_SECRET) doğrulanmadan hiçbir kayıt
  *   yazılmaz. Meta aynı olayı tekrar gönderebilir; mesaj kimliği tekil.
  */
@@ -68,7 +68,6 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const { messages, statuses, templates } = parseWhatsAppWebhook(payload);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        let newMessages = 0;
         for (const message of messages) {
           const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
             direction: "in",
@@ -80,8 +79,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
             created_at: message.timestamp,
             updated_at: new Date().toISOString(),
           });
-          if (!error) newMessages += 1;
-          else if (error.code !== "23505") {
+          if (error && error.code !== "23505") {
             console.error("[whatsapp-webhook] gelen mesaj kaydedilemedi", { code: error.code });
           }
         }
@@ -105,45 +103,19 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
             .eq("id", row.id);
         }
 
-        if (newMessages > 0) await notifyFounders(newMessages);
-        for (const event of templates) await reportTemplateEvent(event);
+        for (const event of templates) await recordTemplateEvent(event);
         return json(200, { ok: true });
       },
     },
   },
 });
 
-async function founderIds(): Promise<string[]> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: founders } = await supabaseAdmin
-    .from("user_roles")
-    .select("user_id")
-    .eq("role", "founder");
-  return (founders ?? []).map((row) => row.user_id);
-}
-
-/** Yeni WhatsApp mesajı geldiğinde kurucunun telefonuna bildirim. Hata yutulur. */
-async function notifyFounders(count: number): Promise<void> {
-  try {
-    const ids = await founderIds();
-    if (ids.length === 0) return;
-    const { sendPushToUserIds } = await import("@/lib/push.server");
-    await sendPushToUserIds(ids, {
-      title: "WhatsApp: yeni mesaj",
-      body: count > 1 ? `${count} yeni mesaj var.` : "Bir müşteri 0850 numarasına yazdı.",
-      url: "/kurucu?bolum=siparisler&sekme=whatsapp",
-    });
-  } catch {
-    console.error("[whatsapp-webhook] kurucu bildirimi gönderilemedi");
-  }
-}
-
 /**
- * Şablon onaylandı / reddedildi / kategorisi değişti: denetim kaydına yazılır
- * ve kurucunun telefonuna bildirim gider. Hata yutulur.
+ * Şablon onaylandı / reddedildi / kategorisi değişti: denetim kaydına yazılır.
+ * Kurucu panelindeki WhatsApp sekmesi şablonların son durumunu buradan okur.
+ * Hata yutulur.
  */
-async function reportTemplateEvent(event: WhatsAppTemplateEvent): Promise<void> {
-  const { title, body } = describeTemplateEvent(event);
+async function recordTemplateEvent(event: WhatsAppTemplateEvent): Promise<void> {
   try {
     const { logAudit } = await import("@/lib/audit.server");
     await logAudit({
@@ -162,13 +134,5 @@ async function reportTemplateEvent(event: WhatsAppTemplateEvent): Promise<void> 
     });
   } catch {
     console.error("[whatsapp-webhook] şablon olayı kaydedilemedi");
-  }
-  try {
-    const ids = await founderIds();
-    if (ids.length === 0) return;
-    const { sendPushToUserIds } = await import("@/lib/push.server");
-    await sendPushToUserIds(ids, { title, body, url: "/kurucu?bolum=siparisler&sekme=whatsapp" });
-  } catch {
-    console.error("[whatsapp-webhook] şablon bildirimi gönderilemedi");
   }
 }

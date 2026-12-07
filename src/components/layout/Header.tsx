@@ -1,7 +1,5 @@
 import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { getUnreadNotificationCount } from "@/lib/notifications.functions";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   ShoppingBag,
@@ -14,7 +12,6 @@ import {
   ChevronLeft,
   Crown,
   Store,
-  Bell,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -58,14 +55,6 @@ export function Header() {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const queryClient = useQueryClient();
-  const fetchUnread = useServerFn(getUnreadNotificationCount);
-  const { data: unread } = useQuery({
-    queryKey: ["notifications-unread"],
-    queryFn: () => fetchUnread(),
-    enabled: Boolean(user),
-    refetchInterval: 30000,
-  });
-  const unreadCount = user ? (unread?.count ?? 0) : 0;
   const [city, setCity] = useState<string>("");
   const [hydrated, setHydrated] = useState(false);
   const [term, setTerm] = useState("");
@@ -277,33 +266,6 @@ export function Header() {
               ) : null}
             </Link>
           </Button>
-          {/*
-            Bildirimler düğmesi bilerek sıcak tonda: marka rengi kurucu
-            panelinden geliyor (`--warm`) ve metin kontrastı warm-contrast
-            ile otomatik seçiliyor, o yüzden koyu bir warm seçilse de yazı
-            okunur kalıyor. Sepet ikincil tonda kalıyor ki ikisi ayrışsın.
-          */}
-          <Button
-            asChild
-            variant="secondary"
-            className="relative w-9 rounded-full bg-warm px-0 text-warm-foreground hover:bg-warm/85 sm:w-auto sm:px-4"
-          >
-            <Link to="/bildirimler" aria-label="Bildirimler">
-              <Bell className="size-4" />
-              <span className="hidden sm:inline">Bildirimler</span>
-              {unreadCount > 0 ? (
-                // Rozet, düğmenin sıcak tonunun TERSİ: açık zemin + sıcak renkte
-                // sayı. warm ve warm-foreground warm-contrast ile zıt seçildiği
-                // için hangi marka rengi seçilirse seçilsin sayı okunur kalıyor;
-                // düğmenin kendisi tek renk olduğundan ters rozet üstünde belirgin
-                // duruyor. İnce sıcak halka, açık rozeti krem sayfa üstünde de ayırıyor.
-                <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-warm-foreground px-1 text-[11px] font-bold text-warm ring-2 ring-warm">
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              ) : null}
-            </Link>
-          </Button>
-
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

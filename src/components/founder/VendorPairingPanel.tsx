@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BellRing, BellOff, Copy, KeyRound } from "lucide-react";
+import { Copy, KeyRound, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import {
@@ -12,13 +12,10 @@ import {
 } from "@/lib/vendor-pairing.functions";
 
 /**
- * İşletmenin bildirim alıp alamadığını gösterir ve alamıyorsa çözümü verir.
- *
- * "Bildirim alamayan işletme" uyarısının tek gerçek sebebi, işletme sahibinin
- * uygulamada kullandığı hesabın işletmeye bağlı olmaması. Apple ile girişte
- * bu neredeyse kaçınılmaz: Apple gerçek e-postayı vermediği için sahip
- * `xxxx@privaterelay.appleid.com` diye ayrı bir hesap olarak açılıyor.
- * Eşleştirme kodu, e-posta eşleşmesine gerek bırakmadan bağlamayı sağlıyor.
+ * İşletme paneline erişecek hesabı işletmeye bağlar. Apple ile girişte sahip
+ * `xxxx@privaterelay.appleid.com` diye ayrı bir hesap olarak açılıyor; e-posta
+ * eşleşmediği için hesap işletmeye kendiliğinden bağlanmıyor. Eşleştirme kodu
+ * e-posta eşleşmesine gerek bırakmadan bağlamayı sağlıyor.
  */
 export function VendorPairingPanel({ restaurantId }: { restaurantId: string | null }) {
   const fetchStatus = useServerFn(getPairingStatus);
@@ -51,6 +48,7 @@ export function VendorPairingPanel({ restaurantId }: { restaurantId: string | nu
 
   const data = status.data;
   const code = data?.code ?? null;
+  const linked = (data?.accounts.length ?? 0) > 0;
 
   async function copyCode() {
     if (!code) return;
@@ -67,25 +65,23 @@ export function VendorPairingPanel({ restaurantId }: { restaurantId: string | nu
       <div className="flex items-start gap-3">
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${
-            data?.reachable
-              ? "bg-success text-success-foreground"
-              : "bg-destructive/10 text-destructive"
+            linked ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"
           }`}
         >
-          {data?.reachable ? <BellRing className="size-5" /> : <BellOff className="size-5" />}
+          <UserCheck className="size-5" />
         </span>
         <div className="min-w-0">
           <p className="font-semibold">
             {status.isLoading
               ? "Kontrol ediliyor…"
-              : data?.reachable
-                ? "Bu işletme bildirim alabiliyor"
-                : "Bu işletme bildirim ALAMIYOR"}
+              : linked
+                ? `${data?.accounts.length ?? 0} hesap işletme paneline bağlı`
+                : "İşletme paneline bağlı hesap yok"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {data?.reachable
-              ? "Bağlı hesaplardan en az birinin kayıtlı cihazı var; siparişler telefona düşüyor."
-              : "Buraya düşen sipariş kimseye ulaşmaz. Sahibin uygulamada kullandığı hesabı aşağıdaki kodla işletmeye bağlayın."}
+            {linked
+              ? "Bağlı hesaplar işletme panelinden siparişleri ve ürünleri yönetebilir."
+              : "Sahibin uygulamada kullandığı hesabı aşağıdaki kodla işletmeye bağlayın."}
           </p>
         </div>
       </div>
@@ -95,17 +91,8 @@ export function VendorPairingPanel({ restaurantId }: { restaurantId: string | nu
           <p className="text-xs font-medium text-muted-foreground">Bu işletmeye bağlı hesaplar</p>
           <ul className="mt-2 space-y-1 text-sm">
             {data.accounts.map((account) => (
-              <li key={account.userId} className="flex items-center justify-between gap-3">
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {account.fullName ?? "Adı girilmemiş hesap"}
-                </span>
-                <span
-                  className={`shrink-0 text-xs ${
-                    account.reachable ? "text-success" : "text-muted-foreground"
-                  }`}
-                >
-                  {account.reachable ? "cihaz kayıtlı" : "cihaz yok"}
-                </span>
+              <li key={account.userId} className="min-w-0 [overflow-wrap:anywhere]">
+                {account.fullName ?? "Adı girilmemiş hesap"}
               </li>
             ))}
           </ul>

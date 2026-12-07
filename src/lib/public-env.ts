@@ -4,7 +4,6 @@ export type PublicEnv = {
   VITE_APK_VERSION: string;
   VITE_APK_REV: string;
   VITE_GOOGLE_OAUTH_CLIENT_ID: string;
-  VITE_VAPID_PUBLIC_KEY: string;
 };
 
 declare global {
@@ -40,8 +39,6 @@ function fromWindow(): PublicEnv | undefined {
       bag.VITE_GOOGLE_OAUTH_CLIENT_ID ||
       readEnv("VITE_GOOGLE_OAUTH_CLIENT_ID") ||
       readEnv("GOOGLE_OAUTH_CLIENT_ID"),
-    VITE_VAPID_PUBLIC_KEY:
-      bag.VITE_VAPID_PUBLIC_KEY || readEnv("VITE_VAPID_PUBLIC_KEY") || readEnv("VAPID_PUBLIC_KEY"),
   };
 }
 
@@ -63,24 +60,7 @@ export function getPublicSupabaseEnv(): PublicEnv {
     VITE_APK_REV: readEnv("VITE_APK_REV") || apkVersion,
     VITE_GOOGLE_OAUTH_CLIENT_ID:
       readEnv("VITE_GOOGLE_OAUTH_CLIENT_ID") || readEnv("GOOGLE_OAUTH_CLIENT_ID"),
-    VITE_VAPID_PUBLIC_KEY: readEnv("VITE_VAPID_PUBLIC_KEY") || readEnv("VAPID_PUBLIC_KEY"),
   };
-}
-
-/**
- * Native kabuğun gönderdiği bildirim token'ını React bağlanmadan önce yakalar.
- *
- * Android tarafı token'ı sayfa yüklenir yüklenmez şu biçimde gönderiyor:
- *
- *   window.__onFcmToken && window.__onFcmToken('<token>')
- *
- * Fonksiyon o an tanımlı değilse `&&` kısa devre yapıyor ve token sessizce
- * kayboluyor -- tek deneme, tekrar yok. React'in bağlanmasını beklemek bu
- * yarışı şansa bırakıyordu. Bu betik belgenin başında çalışıp token'ı bir
- * değişkende tutuyor; FcmTokenBridge bağlandığında oradan alıyor.
- */
-export function fcmTokenCatcherInlineScript(): string {
-  return "window.__fcmTokenPending=null;window.__onFcmToken=function(t){if(t)window.__fcmTokenPending=t;};";
 }
 
 export function publicEnvInlineScript(): string {

@@ -304,7 +304,7 @@ describe("gelen kutusu", () => {
     );
     expect(manager).not.toContain("whatsapp");
     const fns = read("src/lib/whatsapp.functions.ts");
-    expect(fns.match(/await assertOwner\(context\);/g)?.length).toBe(4);
+    expect(fns.match(/await assertOwner\(context\);/g)?.length).toBe(8);
   });
 });
 
@@ -323,7 +323,7 @@ describe("izin ve sipariş akışı", () => {
     const customer = read("src/lib/order-customer-alert.server.ts");
     expect(customer).toContain("if (error || !order || !order.whatsapp_updates) return;");
     const vendor = read("src/lib/order-vendor-alert.server.ts");
-    expect(vendor).toContain("if (restaurant.whatsapp_order_alerts) {");
+    expect(vendor).toContain("if (!restaurant || !restaurant.whatsapp_order_alerts) return;");
   });
 
   it("anahtar yoksa hiçbir şey gönderilmiyor; aynı sipariş için şablon bir kez", () => {
@@ -397,9 +397,10 @@ describe("şablon onayı bildirimi", () => {
     expect(describeTemplateEvent(recategorized).body).toContain("mesaj başı ücret artar");
   });
 
-  it("web kancası şablon olayını denetim kaydına yazıp kurucuya bildiriyor", () => {
+  it("web kancası şablon olayını denetim kaydına yazıyor; panel son durumu gösteriyor", () => {
     const route = read("src/routes/api/public/whatsapp.webhook.ts");
-    expect(route).toContain("for (const event of templates) await reportTemplateEvent(event);");
+    expect(route).toContain("for (const event of templates) await recordTemplateEvent(event);");
+    expect(route).not.toContain("push.server");
     expect(route).toContain('"whatsapp.template_status"');
     const audit = read("src/components/founder/AuditLogPanel.tsx");
     expect(audit).toContain('"whatsapp.template_status"');
@@ -418,5 +419,79 @@ describe("gizlilik metinleri", () => {
     expect(LEGAL_VERSIONS.kvkk).toBe(4);
     // Şartlar değişmedi: kullanıcıdan yeniden onay istenmez.
     expect(LEGAL_VERSIONS.terms).toBe(3);
+  });
+});
+
+describe("hazır cevaplar ve şablon durumu", () => {
+  it("beş şablon her zaman listeleniyor; son olay geçerli", async () => {
+    const { latestTemplateStates, templateStateLabel } = await import("@/lib/whatsapp");
+    const states = latestTemplateStates([
+      {
+        action: "whatsapp.template_status",
+        detail: { template: "musteri_siparis_yolda", value: "APPROVED" },
+        created_at: "2026-12-07T21:00:00.000Z",
+      },
+      {
+        action: "whatsapp.template_status",
+        detail: { template: "musteri_siparis_yolda", value: "REJECTED", reason: "X" },
+        created_at: "2026-12-07T20:00:00.000Z",
+      },
+      {
+        action: "whatsapp.template_category",
+        detail: { template: "isletme_yeni_siparis", value: "MARKETING" },
+        created_at: "2026-12-07T20:30:00.000Z",
+      },
+      {
+        action: "whatsapp.template_status",
+        detail: { template: "isletme_yeni_siparis", value: "APPROVED" },
+        created_at: "2026-12-07T20:10:00.000Z",
+      },
+    ]);
+    expect(states).toHaveLength(5);
+    const byName = new Map(states.map((state) => [state.name, state]));
+    expect(templateStateLabel(byName.get("musteri_siparis_yolda")!)).toEqual({
+      label: "Onaylı",
+      tone: "ok",
+    });
+    expect(templateStateLabel(byName.get("isletme_yeni_siparis")!)).toEqual({
+      label: "Onaylı · Pazarlama",
+      tone: "warn",
+    });
+    expect(templateStateLabel(byName.get("musteri_siparis_iptal")!)).toEqual({
+      label: "Onay bekleniyor",
+      tone: "wait",
+    });
+  });
+
+  it("hazır cevap dokununca kutuya ekleniyor, gönderilmiyor; tablo yalnız sunucuda", () => {
+    const inbox = read("src/components/founder/WhatsAppInboxPanel.tsx");
+    expect(inbox).toContain("<QuickReplyChips");
+    expect(inbox).toMatch(/onPick=\{\(body\) =>\s*setDraft/);
+    const sql = read("supabase/migrations/20261207200000_whatsapp_quick_replies.sql");
+    expect(sql).toContain(
+      "REVOKE ALL ON TABLE public.whatsapp_quick_replies FROM PUBLIC, anon, authenticated;",
+    );
+    expect(sql).toContain("WHERE NOT EXISTS (SELECT 1 FROM public.whatsapp_quick_replies)");
+  });
+});
+
+describe("yalnız WhatsApp kaldı", () => {
+  it("push, FCM, e-posta bildirimi ve Bildirimler sayfası yok", async () => {
+    const { existsSync } = await import("node:fs");
+    for (const path of [
+      "src/lib/push.server.ts",
+      "src/lib/fcm.server.ts",
+      "src/lib/push.functions.ts",
+      "src/lib/notifications.server.ts",
+      "src/routes/bildirimler.tsx",
+      "src/components/notifications/PushPermissionPrompt.tsx",
+      "src/lib/email-templates/new-order.tsx",
+    ]) {
+      expect(existsSync(resolve(__dirname, "../..", path)), path).toBe(false);
+    }
+    expect(read("src/routes/__root.tsx")).not.toMatch(/FcmTokenBridge|PushPermissionPrompt/);
+    expect(read("src/components/layout/Header.tsx")).not.toContain('to="/bildirimler"');
+    // Eski service worker kendini kaldırıyor.
+    expect(read("public/sw.js")).toContain("self.registration.unregister()");
   });
 });
