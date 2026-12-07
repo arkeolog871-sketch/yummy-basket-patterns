@@ -22,8 +22,8 @@ export type LegalDocId =
 /** Hukuki Metin Paketi v3.0 — belge sürümü değiştiğinde yeniden onay/okuma akışı tetiklenir. */
 export const LEGAL_VERSIONS: Record<LegalDocId, number> = {
   terms: 3,
-  privacy: 3,
-  kvkk: 3,
+  privacy: 4,
+  kvkk: 4,
   provider: 3,
   cancellation: 3,
   kvkk_vendor: 3,
@@ -86,6 +86,8 @@ const OPTIONAL_TOKENS: LegalToken[] = [
 
 const BRAND = "SİLVAN CEBİMDE";
 const U = "Son güncelleme: 24 Eylül 2026";
+/** WhatsApp bildirimleri eklendi (gizlilik politikası ve müşteri aydınlatması). */
+const U_WHATSAPP = "Son güncelleme: 7 Aralık 2026";
 
 export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
   terms: {
@@ -125,7 +127,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     title: "Gizlilik Politikası",
     path: "/gizlilik-politikasi",
     description: `${BRAND} genel gizlilik yaklaşımı.`,
-    updatedLabel: U,
+    updatedLabel: U_WHATSAPP,
     requiresLegalReview: true,
     paragraphs: [
       `${BRAND}, kişisel verilerin işlenmesini KVKK Aydınlatma Metni'nde açıklanan amaç, veri kategorisi ve hukuki sebeplerle yürütür. Bu politika genel gizlilik yaklaşımını açıklar; hukuken zorunlu aydınlatma KVKK metninde ayrıca yapılır.`,
@@ -135,6 +137,11 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "Veriler; üyelik ve hesabın işletilmesi, siparişin işletmeye iletilmesi, teslimat/iletişim, güvenlik ve dolandırıcılık önleme, müşteri destek, hukuki yükümlülükler, kayıt/ispat ve hizmetin işletilmesi amacıyla kullanılır.",
       "## İşletmeye aktarım",
       "Müşteri sipariş verdiğinde siparişin ifası için gerekli müşteri bilgileri ilgili işletmeye aktarılabilir. İşletme bu bilgileri yalnızca siparişi yerine getirmek, teslim etmek, yasal yükümlülüklerini yerine getirmek ve ilgili uyuşmazlığı çözmek için kullanabilir; bağımsız pazarlama amacıyla platformdan aldığı müşteri verisini kullanamaz.",
+      "## WhatsApp bildirimleri ve yazışmalar",
+      `Sipariş verirken "Sipariş durumunu WhatsApp'tan bildir" seçeneğini işaretleyen müşteriye, siparişi hazırlanmaya başladığında, yola çıktığında (gel-al siparişlerde hazır olduğunda) veya iptal edildiğinde ${BRAND} WhatsApp hesabından (0850 885 43 98) bilgilendirme mesajı gönderilir. Seçenek isteğe bağlıdır ve varsayılan olarak işaretli değildir; işaretlenmezse WhatsApp mesajı gönderilmez. İşletmelere yeni sipariş mesajı yalnızca işletme bu bildirimi açtığında gönderilir.`,
+      "Bu amaçla mesajın gideceği telefon numarası, alıcı adı, işletme adı, sipariş tutarı, sipariş içeriği ve sipariş durumu işlenir. 0850 885 43 98 numarasına yazan kişilerin telefon numarası, WhatsApp profil adı ve mesaj içerikleri, sorularının cevaplanması ve müşteri desteği için işlenir; pazarlama amacıyla kullanılmaz.",
+      "Mesajlar Meta'nın WhatsApp Business Platformu (Cloud API) üzerinden iletilir. Meta bu hizmette mesajları iletmek için veri işler ve veriler yurt dışındaki sunucularda işlenebilir. Bu aktarımın KVKK m.9 kapsamındaki hukuki dayanağı veri envanterinde belgelenir.",
+      "Yazışma kayıtları müşteri desteği ve sipariş uyuşmazlıklarının çözümü için saklama ve imha politikasına göre tutulur. Sonraki siparişlerde seçeneği işaretlemeyerek WhatsApp bildirimi almayabilirsiniz; verilmiş bir siparişin bildirimlerini durdurmak için bizimle iletişime geçebilirsiniz.",
       "## Dış hizmetler",
       "Platformun kullandığı dış hizmetler için veri işleme rolleri ve yurt dışı aktarım hukuki dayanakları ayrı veri envanterinde tutulur. KVKK m.9 kapsamında uygun mekanizma bulunmayan yurt dışı aktarım aktif hale getirilmez.",
       "## Güvenlik",
@@ -149,7 +156,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     title: "KVKK Aydınlatma Metni (Müşteri)",
     path: "/kvkk",
     description: "6698 sayılı KVKK m.10 kapsamında müşteri aydınlatması.",
-    updatedLabel: U,
+    updatedLabel: U_WHATSAPP,
     requiresLegalReview: true,
     paragraphs: [
       "Bu metin KVKK m.10 uyarınca bilgilendirme amacıyla hazırlanmıştır; bir onay veya açık rıza metni değildir.",
@@ -163,6 +170,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "Somut işleme faaliyetine göre KVKK m.5/2'deki sözleşmenin kurulması/ifası, kanuni yükümlülük, hakkın tesisi/kullanılması/korunması ve veri sorumlusunun meşru menfaati gibi hukuki sebepler kullanılır. Açık rıza gerektirmeyen işlemler açık rıza şartına bağlanmaz. Açık rıza gereken işlemler için ayrı metin ve ayrı irade alınır.",
       "## 5. Aktarımlar",
       "Sipariş için ilgili işletme; teknik altyapı sağlayıcıları; ödeme sağlayıcısı varsa ilgili lisanslı kuruluş; güvenlik ve iletişim hizmet sağlayıcıları; hukuken yetkili kamu kurumları. Aktarım yalnızca amaçla sınırlı ve gerekli ölçüdedir.",
+      "Sipariş durumunun WhatsApp'tan bildirilmesi seçildiğinde veya 0850 885 43 98 numarasına yazıldığında, mesajın iletilmesi için gerekli iletişim ve sipariş bilgileri Meta'nın WhatsApp Business Platformu'na aktarılır.",
       "## 6. Yurt dışı aktarım",
       "Yurt dışına aktarım ancak KVKK m.9'da öngörülen hukuki mekanizmalardan biri mevcutsa gerçekleştirilir. Yeterlilik kararı, uygun güvence/standart sözleşme veya kanundaki istisnai aktarım şartları somut veri akışına göre belgelenir. Belirsiz ifadeler tek başına aktarım hukuki dayanağı olarak kullanılmaz.",
       "## 7. İlgili kişi hakları",

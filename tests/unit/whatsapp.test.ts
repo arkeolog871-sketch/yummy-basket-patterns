@@ -8,6 +8,7 @@ import {
   buildTextPayload,
   canReplyFreely,
   customerTemplateForStatus,
+  describeTemplateEvent,
   deliveryLabel,
   formatWhatsAppId,
   groupWhatsAppConversations,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/whatsapp";
 import { verifyMetaSignature } from "@/lib/whatsapp.server";
 import { FOUNDER_SECTIONS, visibleFounderSections } from "@/lib/founder-nav";
+import { LEGAL_DOCUMENTS, LEGAL_VERSIONS } from "@/lib/legal";
 
 const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
 
@@ -206,8 +208,12 @@ describe("web kancası", () => {
         errorMessage: "Undeliverable",
       },
     ]);
-    expect(parseWhatsAppWebhook({ object: "page" })).toEqual({ messages: [], statuses: [] });
-    expect(parseWhatsAppWebhook("çöp")).toEqual({ messages: [], statuses: [] });
+    expect(parseWhatsAppWebhook({ object: "page" })).toEqual({
+      messages: [],
+      statuses: [],
+      templates: [],
+    });
+    expect(parseWhatsAppWebhook("çöp")).toEqual({ messages: [], statuses: [], templates: [] });
   });
 
   it("durum geri gitmiyor (okundu sonrası gelen 'iletildi' yok sayılır)", () => {
@@ -335,5 +341,82 @@ describe("izin ve sipariş akışı", () => {
     expect(sql).toContain(
       "ADD COLUMN IF NOT EXISTS whatsapp_order_alerts boolean NOT NULL DEFAULT false",
     );
+  });
+});
+
+describe("şablon onayı bildirimi", () => {
+  const event = (field: string, value: Record<string, unknown>) => ({
+    object: "whatsapp_business_account",
+    entry: [{ changes: [{ field, value }] }],
+  });
+
+  it("onay / ret / kategori değişikliği ayıklanıyor", () => {
+    const approved = parseWhatsAppWebhook(
+      event("message_template_status_update", {
+        event: "APPROVED",
+        message_template_name: "musteri_siparis_yolda",
+        message_template_language: "tr",
+        reason: "NONE",
+      }),
+    ).templates;
+    expect(approved).toEqual([
+      {
+        name: "musteri_siparis_yolda",
+        language: "tr",
+        kind: "status",
+        value: "APPROVED",
+        reason: null,
+        previousCategory: null,
+      },
+    ]);
+    expect(describeTemplateEvent(approved[0]!)).toEqual({
+      title: "WhatsApp şablonu onaylandı",
+      body: "musteri_siparis_yolda",
+    });
+
+    const rejected = parseWhatsAppWebhook(
+      event("message_template_status_update", {
+        event: "REJECTED",
+        message_template_name: "musteri_siparis_iptal",
+        reason: "INVALID_FORMAT",
+      }),
+    ).templates[0]!;
+    expect(describeTemplateEvent(rejected)).toEqual({
+      title: "WhatsApp şablonu reddedildi",
+      body: "musteri_siparis_iptal — sebep: INVALID_FORMAT",
+    });
+
+    const recategorized = parseWhatsAppWebhook(
+      event("template_category_update", {
+        message_template_name: "isletme_yeni_siparis",
+        previous_category: "UTILITY",
+        new_category: "MARKETING",
+      }),
+    ).templates[0]!;
+    expect(recategorized).toMatchObject({ kind: "category", value: "MARKETING" });
+    expect(describeTemplateEvent(recategorized).body).toContain("mesaj başı ücret artar");
+  });
+
+  it("web kancası şablon olayını denetim kaydına yazıp kurucuya bildiriyor", () => {
+    const route = read("src/routes/api/public/whatsapp.webhook.ts");
+    expect(route).toContain("for (const event of templates) await reportTemplateEvent(event);");
+    expect(route).toContain('"whatsapp.template_status"');
+    const audit = read("src/components/founder/AuditLogPanel.tsx");
+    expect(audit).toContain('"whatsapp.template_status"');
+  });
+});
+
+describe("gizlilik metinleri", () => {
+  it("gizlilik politikası ve müşteri aydınlatması WhatsApp'ı anlatıyor; sürüm arttı", () => {
+    const privacy = LEGAL_DOCUMENTS.privacy.paragraphs.join("\n");
+    expect(privacy).toContain("## WhatsApp bildirimleri ve yazışmalar");
+    expect(privacy).toContain("varsayılan olarak işaretli değildir");
+    expect(privacy).toContain("KVKK m.9");
+    const kvkk = LEGAL_DOCUMENTS.kvkk.paragraphs.join("\n");
+    expect(kvkk).toContain("WhatsApp Business Platformu");
+    expect(LEGAL_VERSIONS.privacy).toBe(4);
+    expect(LEGAL_VERSIONS.kvkk).toBe(4);
+    // Şartlar değişmedi: kullanıcıdan yeniden onay istenmez.
+    expect(LEGAL_VERSIONS.terms).toBe(3);
   });
 });
