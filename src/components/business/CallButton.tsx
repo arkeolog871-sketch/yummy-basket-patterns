@@ -5,18 +5,22 @@ import { formatPhoneDisplay, openTelHref, toTelNumber } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { whatsappChatLink } from "@/lib/order-contact";
 import { openWhatsAppLink } from "@/lib/open-contact";
+import { trackContact } from "@/lib/contact-track";
 
 export function CallButton({
   phone,
   businessName,
   className,
   whatsapp = false,
+  restaurantId,
 }: {
   phone: string | null | undefined;
   businessName: string;
   className?: string;
   /** WhatsApp doğrudan sipariş pilotundaki işletmede WhatsApp kısayolu. */
   whatsapp?: boolean;
+  /** Verilirse "Ara" / "WhatsApp" dokunuşları kurucu raporuna kaydedilir. */
+  restaurantId?: string;
 }) {
   const telefonNumarasi = toTelNumber(phone);
   if (!telefonNumarasi || !phone) return null;
@@ -28,6 +32,7 @@ export function CallButton({
 
   function handleCall(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
+    trackContact({ restaurantId, kind: "call", source: "business_page" });
     openTelHref(telHref);
   }
 
@@ -78,7 +83,10 @@ export function CallButton({
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(event) => openWhatsAppLink(event, waHref)}
+              onClick={(event) => {
+                trackContact({ restaurantId, kind: "whatsapp_chat", source: "business_page" });
+                openWhatsAppLink(event, waHref);
+              }}
               className="touch-manipulation"
               aria-label={`${businessName} işletmesine WhatsApp'tan yaz`}
               data-testid="business-whatsapp"

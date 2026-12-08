@@ -294,6 +294,7 @@ function RestaurantDetail() {
           businessName={restaurant.name}
           className="mt-4"
           whatsapp={isWhatsAppDirect(restaurant.id)}
+          restaurantId={restaurant.id}
         />
 
         {isOnsiteOnly ? (
