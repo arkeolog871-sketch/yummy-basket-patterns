@@ -353,9 +353,11 @@ export function WhatsAppInboxPanel() {
       <div>
         <h2 className="text-xl">WhatsApp</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          0850 885 43 98 numarasına gelen mesajlar ve sistemin gönderdiği sipariş bildirimleri.
-          Müşteri yazdıktan sonraki 24 saat içinde buradan cevap verebilirsiniz; yeni mesajlar
-          burada okunmamış olarak görünür.
+          0850 885 43 98 platformun bildirim hattıdır; müşteri ile işletme doğrudan, kendi
+          telefonlarından konuşur. Bir müşteri bu numaraya yazarsa sistem ona son siparişinin
+          işletmesinin telefonunu ve WhatsApp bağlantısını otomatik gönderir, mesaj okunmuş görünür.
+          İşletmelerden ve tanınmayan numaralardan gelen mesajlar size kalır; yazdıktan sonraki 24
+          saat içinde buradan cevap verebilirsiniz.
         </p>
       </div>
       <SetupNotice />

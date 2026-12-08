@@ -453,6 +453,16 @@ export const getMyOrder = createServerFn({ method: "GET" })
         .eq("user_id", context.userId)
         .maybeSingle();
       if (error) throw new Error(error.message);
-      return order;
+      if (!order) return order;
+      // Müşteri işletmeyle doğrudan iletişim kurar: siparişin sahibi olduğu
+      // doğrulandıktan sonra işletmenin telefonu eklenir (iletişim sütunları
+      // istemci rolüne kapalı).
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: business } = await supabaseAdmin
+        .from("restaurants")
+        .select("contact_phone")
+        .eq("id", order.restaurant_id)
+        .maybeSingle();
+      return { ...order, business_phone: business?.contact_phone ?? null };
     }),
   );

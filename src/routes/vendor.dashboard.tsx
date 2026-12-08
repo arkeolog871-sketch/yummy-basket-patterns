@@ -30,6 +30,8 @@ import { SyncTokenPanel } from "@/components/products/SyncTokenPanel";
 import { MediaPanel } from "@/components/vendor/MediaPanel";
 import { VendorProfileForm } from "@/components/vendor/VendorProfileForm";
 import { SellerIdentityCard } from "@/components/business/SellerIdentityCard";
+import { CustomerContactButtons } from "@/components/vendor/CustomerContactButtons";
+import { orderCode } from "@/lib/order-contact";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { useAccess } from "@/hooks/useAccess";
 import { useAuth } from "@/hooks/useAuth";
@@ -364,7 +366,14 @@ function VendorDashboard() {
                         <a href={`tel:${order.phone}`} className="underline">
                           {order.phone}
                         </a>
+                        {" · "}Kod {orderCode(order.id)}
                       </p>
+                      <CustomerContactButtons
+                        phone={order.phone}
+                        recipientName={order.recipient_name}
+                        businessName={restaurant.name}
+                        orderId={order.id}
+                      />
                       <p className="mt-1 text-xs text-muted-foreground">
                         {order.street}, {order.district} / {order.city}
                       </p>

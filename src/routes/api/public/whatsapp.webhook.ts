@@ -68,6 +68,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const { messages, statuses, templates } = parseWhatsAppWebhook(payload);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+        const newSenders = new Set<string>();
         for (const message of messages) {
           const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
             direction: "in",
@@ -82,6 +83,16 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           if (error && error.code !== "23505") {
             console.error("[whatsapp-webhook] gelen mesaj kaydedilemedi", { code: error.code });
           }
+          // Meta aynı mesajı tekrar gönderebilir: yalnız yeni kaydedilen mesaj
+          // yönlendirilir.
+          if (!error) newSenders.add(message.waId);
+        }
+
+        // Bildirim hattı aracı değildir: müşteri işletmeye, işletme panele
+        // yönlendirilir (bkz. whatsapp-routing.server.ts).
+        if (newSenders.size > 0) {
+          const { routeInboundMessage } = await import("@/lib/whatsapp-routing.server");
+          for (const waId of newSenders) await routeInboundMessage(waId);
         }
 
         for (const update of statuses) {
