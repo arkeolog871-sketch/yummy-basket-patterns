@@ -57,6 +57,13 @@
       "when": 1796709463538,
       "tag": "0007_scope_public_catalog_and_verified_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796710066534,
+      "tag": "0008_add_whatsapp_phone_verification",
+      "breakpoints": true
     }
   ]
 }

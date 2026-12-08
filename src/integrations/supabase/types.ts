@@ -1610,6 +1610,46 @@ export type Database = {
           },
         ]
       }
+      phone_verification_codes: {
+        Row: {
+          code_hash: string | null
+          expires_at: string | null
+          failed_attempts: number
+          last_sent_at: string | null
+          locked_until: string | null
+          phone: string
+          sends_in_window: number
+          updated_at: string
+          user_id: string | null
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash?: string | null
+          expires_at?: string | null
+          failed_attempts?: number
+          last_sent_at?: string | null
+          locked_until?: string | null
+          phone: string
+          sends_in_window?: number
+          updated_at?: string
+          user_id?: string | null
+          window_started_at?: string
+        }
+        Update: {
+          code_hash?: string | null
+          expires_at?: string | null
+          failed_attempts?: number
+          last_sent_at?: string | null
+          locked_until?: string | null
+          phone?: string
+          sends_in_window?: number
+          updated_at?: string
+          user_id?: string | null
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       platform_identity: {
         Row: {
           address: string | null
@@ -1998,6 +2038,8 @@ export type Database = {
           opens_at: string | null
           pairing_code: string | null
           pairing_code_expires_at: string | null
+          phone_verified_at: string | null
+          phone_verified_number: string | null
           rating: number
           review_count: number
           sector: string
@@ -2048,6 +2090,8 @@ export type Database = {
           opens_at?: string | null
           pairing_code?: string | null
           pairing_code_expires_at?: string | null
+          phone_verified_at?: string | null
+          phone_verified_number?: string | null
           rating?: number
           review_count?: number
           sector?: string
@@ -2097,6 +2141,8 @@ export type Database = {
           opens_at?: string | null
           pairing_code?: string | null
           pairing_code_expires_at?: string | null
+          phone_verified_at?: string | null
+          phone_verified_number?: string | null
           rating?: number
           review_count?: number
           sector?: string
@@ -2281,6 +2327,7 @@ export type Database = {
           id: string
           layout_variant: string
           logo_url: string | null
+          phone_verification_required: boolean
           primary_color: string
           secondary_color: string
           theme_mode: string
@@ -2307,6 +2354,7 @@ export type Database = {
           id?: string
           layout_variant?: string
           logo_url?: string | null
+          phone_verification_required?: boolean
           primary_color?: string
           secondary_color?: string
           theme_mode?: string
@@ -2332,6 +2380,7 @@ export type Database = {
           id?: string
           layout_variant?: string
           logo_url?: string | null
+          phone_verification_required?: boolean
           primary_color?: string
           secondary_color?: string
           theme_mode?: string
@@ -2398,6 +2447,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      verified_phones: {
+        Row: {
+          created_at: string
+          id: string
+          method: string
+          phone: string
+          user_id: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          method: string
+          phone: string
+          user_id?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          method?: string
+          phone?: string
+          user_id?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
       }
       whatsapp_messages: {
         Row: {
