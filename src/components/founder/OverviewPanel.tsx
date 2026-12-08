@@ -53,7 +53,7 @@ function overviewCells({
     { metric: "users", label: "kullanıcı", value: users.total, hint: `7 günde +${users.recent}` },
     {
       metric: "whatsapp",
-      label: "WhatsApp bildirimli işletme",
+      label: "WhatsApp'tan sipariş alan işletme",
       value: businesses.whatsapp,
     },
     { metric: "businesses", label: "aktif işletme", value: businesses.active },

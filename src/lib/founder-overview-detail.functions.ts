@@ -135,10 +135,10 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
         for (const row of openOrders.data ?? []) {
           openCount.set(row.restaurant_id, (openCount.get(row.restaurant_id) ?? 0) + 1);
         }
-        const whatsappOn = (restaurant: {
-          contact_phone: string | null;
-          whatsapp_order_alerts: boolean;
-        }) => restaurant.whatsapp_order_alerts && Boolean(toWhatsAppId(restaurant.contact_phone));
+        // WhatsApp'tan doğrudan sipariş: cep numarası yeterli (0850 bildirim
+        // ayarı siparişin işletmeye gitmesini etkilemez).
+        const whatsappOn = (restaurant: { contact_phone: string | null }) =>
+          Boolean(toWhatsAppId(restaurant.contact_phone));
 
         // Kartın kendisi yalnızca ilgili alt kümeyi gösterir ki açılır pencere
         // uzun bir "aktif işletmeler" listesi değil, aranan soruyu yanıtlasın.
@@ -162,9 +162,9 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
             primary: restaurant.name,
             secondary: `${restaurant.category} · ${products} ürün${open > 0 ? ` · ${open} açık sipariş` : ""}`,
             meta: canNotify
-              ? "WhatsApp açık"
-              : toWhatsAppId(restaurant.contact_phone)
-                ? "WhatsApp kapalı"
+              ? "WhatsApp'tan sipariş alır"
+              : restaurant.contact_phone?.trim()
+                ? "cep numarası yok"
                 : "telefon yok",
             tone: canNotify && products > 0 ? ("ok" as const) : ("warn" as const),
           };
@@ -181,17 +181,17 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
         }
         if (data.metric === "withoutWhatsApp") {
           return {
-            title: "WhatsApp bildirimi almayan işletmeler",
+            title: "Cep numarası olmayan işletmeler",
             note: rows.length
-              ? 'Yeni sipariş bu işletmelere haber verilmez. İşletmenin onayını alıp işletme formundan "WhatsApp\'tan sipariş bildirimi"ni açın; telefonu yoksa önce ekleyin.'
-              : "Tüm işletmeler yeni siparişi WhatsApp'tan öğreniyor.",
+              ? "Bu işletmelere WhatsApp'tan sipariş gidemez; müşteri siparişi uygulamadan verir ve işletme panelde görür. WhatsApp kullanan bir cep numarası eklenirse siparişler WhatsApp'a gider."
+              : "Tüm işletmeler siparişi WhatsApp'tan alıyor.",
             rows,
           } satisfies OverviewDetail;
         }
         if (data.metric === "whatsapp") {
           return {
-            title: "WhatsApp bildirimli işletmeler",
-            note: rows.length ? null : "Henüz WhatsApp bildirimi açık işletme yok.",
+            title: "WhatsApp'tan sipariş alan işletmeler",
+            note: rows.length ? null : "Henüz cep numarası olan işletme yok.",
             rows,
           } satisfies OverviewDetail;
         }

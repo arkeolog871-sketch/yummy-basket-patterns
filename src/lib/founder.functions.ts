@@ -1643,11 +1643,11 @@ export const getFounderOverview = createServerFn({ method: "GET" })
 
     const active = restaurantRows.data ?? [];
     const emptyCatalog = active.filter((row) => !stockedRestaurants.has(row.id));
-    // Sipariş bildirimi tek kanal: WhatsApp. Ayarı kapalı ya da numarası
-    // geçersiz işletmeye yeni sipariş haber verilmez.
-    const withoutWhatsApp = active.filter(
-      (row) => !row.whatsapp_order_alerts || !toWhatsAppId(row.contact_phone),
-    );
+    // WhatsApp'tan doğrudan sipariş (8 Aralık 2026): cep numarası olan
+    // işletmeye sipariş müşterinin kendi WhatsApp'ından gider; 0850 bildirim
+    // ayarı bunu etkilemez. Cep numarası olmayan işletmeye WhatsApp'tan
+    // sipariş gidemez, siparişi uygulamadan alınır.
+    const withoutWhatsApp = active.filter((row) => !toWhatsAppId(row.contact_phone));
 
     return {
       users: { total: userTotal, recent: userRecent },

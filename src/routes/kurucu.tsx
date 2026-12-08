@@ -1516,11 +1516,11 @@ function BusinessPanel({
           {isOwner ? (
             <div className="flex items-center justify-between rounded-2xl border border-border p-3">
               <span className="text-sm">
-                <span className="font-medium">WhatsApp'tan sipariş bildirimi</span>
+                <span className="font-medium">0850'den sipariş bildirimi</span>
                 <span className="block text-xs text-muted-foreground">
-                  Yeni siparişte iletişim telefonuna Silvan Cebimde hesabından WhatsApp mesajı
-                  gider. İşletmenin onayını alarak açın; işletme panelinden kendisi de açıp
-                  kapatabilir.
+                  Siparişler artık müşterinin WhatsApp'ından doğrudan işletmenin cep numarasına
+                  gidiyor; bunun için bu ayar gerekmez. Ayar yalnız uygulamada oluşan siparişlerde
+                  (eski uygulama sürümü) Silvan Cebimde hesabından bildirim gönderir.
                 </span>
               </span>
               <Switch
