@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { listAddresses } from "@/lib/addresses.functions";
 import { createOrder, getDirectOrderContact } from "@/lib/orders.functions";
-import { isNativeShell } from "@/lib/native-shell";
 import { attachPreInformation } from "@/lib/compliance.functions";
 import { SellerDisclosure } from "@/components/legal/SellerDisclosure";
 import { usePlatformIdentity } from "@/components/legal/LegalDocument";
@@ -19,7 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerification";
 import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
 import { isWhatsAppDirect, orderToBusinessMessage, whatsappChatLink } from "@/lib/order-contact";
-import { openExternalUrl } from "@/lib/maps";
+import { openWhatsAppHref } from "@/lib/open-contact";
+import { MessageCircle } from "lucide-react";
 
 class PhoneVerificationNeeded extends Error {
   constructor(readonly phone: string) {
@@ -163,6 +163,7 @@ function CheckoutPage() {
   // WhatsApp doğrudan sipariş pilotu: uygulamada sipariş oluşturulmaz; düğmeye
   // basınca sepet, adres ve not mesaja çevrilir ve WhatsApp işletmenin
   // numarasına beklemeden açılır. Numara sayfa açılırken alınır.
+  const [sentHref, setSentHref] = useState<{ href: string; businessName: string } | null>(null);
   const direct = isWhatsAppDirect(cart.restaurant?.id);
   const fetchDirectContact = useServerFn(getDirectOrderContact);
   const directContact = useQuery({
@@ -203,17 +204,42 @@ function CheckoutPage() {
       toast.error("İşletmenin WhatsApp numarasına ulaşılamadı. Lütfen işletmeyi arayın.");
       return;
     }
+    // WhatsApp tıklamanın içinde, beklemeden açılır (tarayıcı engellemez).
+    // Sayfa ana sayfaya atmaz: sepet boşalır ve "WhatsApp'ı tekrar aç"
+    // düğmeli onay ekranı kalır; WhatsApp açılmazsa müşteri oradan açar.
+    openWhatsAppHref(href);
+    setSentHref({ href, businessName: cart.restaurant.name });
     cart.clear();
-    if (isNativeShell()) {
-      // Uygulamada WhatsApp yerel köprüyle açılır; uygulama ana sayfaya döner.
-      openExternalUrl(href);
-      navigate({ to: "/" });
-      return;
-    }
-    // Tarayıcıda aynı sekmede açılır: yeni pencere engellenmez. Sepetin
-    // temizlenmesi kaydedilsin diye bir an beklenir.
-    window.setTimeout(() => window.location.assign(href), 80);
   };
+  if (sentHref) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-20 text-center">
+        <MessageCircle className="mx-auto size-12 text-primary" aria-hidden />
+        <h1 className="mt-4 text-2xl">Siparişiniz WhatsApp'ta hazır</h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          Sipariş detayları {sentHref.businessName} için WhatsApp mesajına yazıldı. Siparişin
+          işletmeye ulaşması için WhatsApp'ta <strong>Gönder</strong>'e basın. Sipariş bundan sonra
+          WhatsApp'ta işletmeyle birlikte yürür.
+        </p>
+        <Button asChild size="lg" className="mt-6 w-full rounded-full">
+          <a
+            href={sentHref.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => {
+              event.preventDefault();
+              openWhatsAppHref(sentHref.href);
+            }}
+          >
+            WhatsApp'ı aç
+          </a>
+        </Button>
+        <Button asChild variant="ghost" className="mt-3 rounded-full">
+          <Link to="/">Ana sayfaya dön</Link>
+        </Button>
+      </div>
+    );
+  }
   if (cart.lines.length === 0 || !cart.restaurant) {
     return (
       <div className="mx-auto max-w-lg px-4 py-24 text-center">
