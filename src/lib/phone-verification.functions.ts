@@ -188,8 +188,10 @@ export const getPhoneVerificationSettings = createServerFn({ method: "GET" })
           .eq("is_active", true),
       ]);
       const latest = templateEvents.data?.[0]?.detail as { value?: string } | undefined;
-      const { fetchTemplateStatus } = await import("./whatsapp.server");
-      const liveStatus = await fetchTemplateStatus("telefon_dogrulama");
+      const { fetchAllTemplateStatuses } = await import("./whatsapp.server");
+      const live = await fetchAllTemplateStatuses();
+      // Meta listesi okunduysa ve şablon yoksa: henüz oluşturulmamış.
+      const liveStatus = live ? (live.get("telefon_dogrulama")?.status ?? "NOT_FOUND") : null;
       const activeBusinesses = businesses.data ?? [];
       const verifiedBusinesses = activeBusinesses.filter(
         (row) =>
