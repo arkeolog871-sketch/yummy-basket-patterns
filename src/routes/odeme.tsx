@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerification";
 import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
-import { isWhatsAppDirect, orderToBusinessMessage, whatsappChatLink } from "@/lib/order-contact";
+import { canOrderViaWhatsApp, orderToBusinessMessage, whatsappChatLink } from "@/lib/order-contact";
 import { openWhatsAppHref } from "@/lib/open-contact";
 import { trackContact } from "@/lib/contact-track";
 import { MessageCircle } from "lucide-react";
@@ -112,7 +112,8 @@ function CheckoutPage() {
           directions: address.directions,
           note: note || null,
           idempotency_key: idempotencyKeyRef.current,
-          whatsapp_updates: whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id),
+          // Bu akış yalnız WhatsApp'ı olmayan (sabit hatlı) işletmede çalışır.
+          whatsapp_updates: whatsappUpdates,
         },
       });
       if (!result.ok) {
@@ -161,18 +162,21 @@ function CheckoutPage() {
     },
   });
 
-  // WhatsApp doğrudan sipariş pilotu: uygulamada sipariş oluşturulmaz; düğmeye
-  // basınca sepet, adres ve not mesaja çevrilir ve WhatsApp işletmenin
-  // numarasına beklemeden açılır. Numara sayfa açılırken alınır.
+  // WhatsApp doğrudan sipariş (bütün işletmeler): uygulamada sipariş
+  // oluşturulmaz; düğmeye basınca sepet, adres ve not mesaja çevrilir ve
+  // WhatsApp işletmenin numarasına beklemeden açılır. Numara sayfa açılırken
+  // alınır. İşletmenin cep telefonu yoksa (sabit hat) sipariş eskisi gibi
+  // uygulamada oluşur.
   const [sentHref, setSentHref] = useState<{ href: string; businessName: string } | null>(null);
-  const direct = isWhatsAppDirect(cart.restaurant?.id);
   const fetchDirectContact = useServerFn(getDirectOrderContact);
   const directContact = useQuery({
     queryKey: ["direct-order-contact", cart.restaurant?.id ?? null],
-    enabled: direct && Boolean(cart.restaurant?.id),
+    enabled: Boolean(cart.restaurant?.id),
     queryFn: () => fetchDirectContact({ data: { restaurantId: cart.restaurant!.id } }),
     staleTime: 10 * 60_000,
   });
+  const contactPending = Boolean(cart.restaurant?.id) && directContact.isPending;
+  const direct = directContact.isSuccess && canOrderViaWhatsApp(directContact.data.phone);
   const sendViaWhatsApp = () => {
     const address = addresses.find((item) => item.id === selectedId);
     if (!address || !cart.restaurant) {
@@ -321,7 +325,7 @@ function CheckoutPage() {
         />
       </div>
 
-      {isWhatsAppDirect(cart.restaurant.id) ? (
+      {contactPending ? null : direct ? (
         <p
           className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm"
           data-testid="checkout-whatsapp-direct"
@@ -450,11 +454,7 @@ function CheckoutPage() {
           className="mt-5 w-full rounded-full"
           size="lg"
           disabled={
-            !selectedId ||
-            place.isPending ||
-            !cart.meetsMinimum ||
-            !preInfoRead ||
-            (direct && !directContact.data?.phone)
+            !selectedId || place.isPending || !cart.meetsMinimum || !preInfoRead || contactPending
           }
           onClick={() => {
             if (direct) {
@@ -465,13 +465,13 @@ function CheckoutPage() {
             place.mutate();
           }}
         >
-          {direct
-            ? directContact.isLoading
-              ? "Hazırlanıyor…"
-              : "Siparişi WhatsApp'tan gönder"
-            : place.isPending
-              ? "Sipariş gönderiliyor…"
-              : "Siparişi onayla · Ödeme yükümlülüğü doğar"}
+          {contactPending
+            ? "Hazırlanıyor…"
+            : direct
+              ? "Siparişi WhatsApp'tan gönder"
+              : place.isPending
+                ? "Sipariş gönderiliyor…"
+                : "Siparişi onayla · Ödeme yükümlülüğü doğar"}
         </Button>
         {verifyPhone ? (
           <PhoneVerificationDialog

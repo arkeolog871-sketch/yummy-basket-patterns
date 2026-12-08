@@ -22,8 +22,8 @@ export type LegalDocId =
 /** Hukuki Metin Paketi v3.0 — belge sürümü değiştiğinde yeniden onay/okuma akışı tetiklenir. */
 export const LEGAL_VERSIONS: Record<LegalDocId, number> = {
   terms: 3,
-  privacy: 5,
-  kvkk: 5,
+  privacy: 6,
+  kvkk: 6,
   provider: 3,
   cancellation: 3,
   kvkk_vendor: 3,
@@ -92,7 +92,7 @@ export const NO_COMPANY_MARK = "[şirket-yok] ";
 
 const BRAND = "SİLVAN CEBİMDE";
 const U = "Son güncelleme: 24 Eylül 2026";
-/** WhatsApp bildirimleri ve WhatsApp ile telefon doğrulaması (gizlilik politikası ve müşteri aydınlatması). */
+/** WhatsApp bildirimleri, telefon doğrulaması, WhatsApp'tan doğrudan sipariş ve yönlendirme kaydı (gizlilik politikası ve müşteri aydınlatması). */
 const U_WHATSAPP = "Son güncelleme: 8 Aralık 2026";
 
 export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
@@ -143,6 +143,9 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "Veriler; üyelik ve hesabın işletilmesi, siparişin işletmeye iletilmesi, teslimat/iletişim, güvenlik ve dolandırıcılık önleme, müşteri destek, hukuki yükümlülükler, kayıt/ispat ve hizmetin işletilmesi amacıyla kullanılır.",
       "## İşletmeye aktarım",
       "Müşteri sipariş verdiğinde siparişin ifası için gerekli müşteri bilgileri ilgili işletmeye aktarılabilir. İşletme bu bilgileri yalnızca siparişi yerine getirmek, teslim etmek, yasal yükümlülüklerini yerine getirmek ve ilgili uyuşmazlığı çözmek için kullanabilir; bağımsız pazarlama amacıyla platformdan aldığı müşteri verisini kullanamaz.",
+      "## WhatsApp'tan doğrudan sipariş ve işletmeye yönlendirme kaydı",
+      "İşletmenin WhatsApp kullanan bir cep telefonu varsa sipariş, müşterinin kendi WhatsApp hesabından işletmenin numarasına gönderilir: platform sepetteki ürünleri, tutarı, teslimat adresini ve notu bir mesaj olarak hazırlar, mesajı müşteri kendisi gönderir. Bu mesaj ve sonraki yazışmalar müşteri ile işletme arasındadır; platformun sunucularından geçmez ve platform bunları göremez.",
+      'Platformun işletmelere sağladığı faydanın ölçülmesi, hizmetin sağlıklı çalışıp çalışmadığının izlenmesi ve kötüye kullanımın önlenmesi amacıyla, giriş yapmış müşterinin "Siparişi WhatsApp\'tan gönder", "Ara" ve "WhatsApp\'tan yaz" düğmelerine bastığı kaydedilir: müşterinin hesabı, ilgili işletme, işlem türü, bulunduğu sayfa, zaman ve WhatsApp siparişinde sepetteki ürünler, adetler ve tutar. Teslimat adresi, not ve mesaj içeriği bu kayda girmez. Kayıtlar yalnız platform yönetimi tarafından görülür, işletmelerle paylaşılmaz ve saklama ve imha politikasına göre tutulur.',
       "## WhatsApp bildirimleri, telefon doğrulaması ve yazışmalar",
       `Sipariş verirken "Sipariş durumunu WhatsApp'tan bildir" seçeneğini işaretleyen müşteriye, siparişi hazırlanmaya başladığında, yola çıktığında (gel-al siparişlerde hazır olduğunda) veya iptal edildiğinde ${BRAND} WhatsApp hesabından (0850 885 43 98) bilgilendirme mesajı gönderilir. Seçenek isteğe bağlıdır ve varsayılan olarak işaretli değildir; işaretlenmezse WhatsApp mesajı gönderilmez. İşletmelere yeni sipariş mesajı yalnızca işletme bu bildirimi açtığında gönderilir.`,
       "Telefon doğrulaması: müşteri ilk siparişinde, işletme başvurusunda ve işletme panelinde telefon numarasının kişiye ait olduğu, bu numaraya WhatsApp'tan gönderilen tek kullanımlık 6 haneli kodla doğrulanır. Kod 10 dakika geçerlidir ve düz metin olarak saklanmaz; doğrulanan numara ve doğrulama zamanı, sahte sipariş ve kötüye kullanımın önlenmesi amacıyla hesapla ilişkilendirilerek tutulur. WhatsApp kullanmayan kişiler için numara müşteri hizmetleriyle görüşülerek elle doğrulanabilir.",
@@ -172,7 +175,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "## 2. İşlenen veri kategorileri",
       "Kimlik; iletişim; müşteri işlem; işlem güvenliği; adres/teslimat; talep/şikâyet; yorum ve değerlendirme; cihaz/uygulama teknik kayıtları; hukuken gerekli olduğu ölçüde konum verisi.",
       "## 3. İşleme amaçları",
-      "Üyelik, hesap güvenliği, OTP doğrulaması, WhatsApp ile telefon doğrulaması, siparişin alınması ve ilgili işletmeye iletilmesi, teslimatın sağlanması, müşteri desteği, şikâyetlerin sonuçlandırılması, yorumların yönetimi, sahtecilik/kötüye kullanımın önlenmesi, yasal yükümlülükler, işlem kayıtlarının tutulması ve hakların tesisi/kullanılması/korunması.",
+      "Üyelik, hesap güvenliği, OTP doğrulaması, WhatsApp ile telefon doğrulaması, siparişin alınması ve ilgili işletmeye iletilmesi (işletmenin WhatsApp numarasına müşterinin kendi WhatsApp'ından gönderilen sipariş mesajının hazırlanması dahil), işletmeye yönlendirmelerin (WhatsApp siparişi, arama ve WhatsApp'tan yazma düğmeleri) hizmetin ölçülmesi ve kötüye kullanımın önlenmesi için kaydedilmesi, teslimatın sağlanması, müşteri desteği, şikâyetlerin sonuçlandırılması, yorumların yönetimi, sahtecilik/kötüye kullanımın önlenmesi, yasal yükümlülükler, işlem kayıtlarının tutulması ve hakların tesisi/kullanılması/korunması.",
       "## 4. Hukuki sebepler",
       "Somut işleme faaliyetine göre KVKK m.5/2'deki sözleşmenin kurulması/ifası, kanuni yükümlülük, hakkın tesisi/kullanılması/korunması ve veri sorumlusunun meşru menfaati gibi hukuki sebepler kullanılır. Açık rıza gerektirmeyen işlemler açık rıza şartına bağlanmaz. Açık rıza gereken işlemler için ayrı metin ve ayrı irade alınır.",
       "## 5. Aktarımlar",

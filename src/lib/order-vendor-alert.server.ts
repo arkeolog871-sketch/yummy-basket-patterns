@@ -78,10 +78,8 @@ async function notifyVendorOfNewOrderUnsafe(orderId: string): Promise<void> {
     .maybeSingle();
   if (restaurantError) throw restaurantError;
   if (!restaurant || !restaurant.whatsapp_order_alerts) return;
-  // WhatsApp doğrudan sipariş pilotu: sipariş işletmeye müşterinin kendi
-  // WhatsApp'ından gider, platform numarası kullanılmaz.
-  const { isWhatsAppDirect } = await import("./order-contact");
-  if (isWhatsAppDirect(restaurant.id)) return;
+  // WhatsApp'ı olan işletmede sipariş uygulamada oluşmaz (müşterinin kendi
+  // WhatsApp'ından gider); buraya gelen sipariş uygulamada verilmiştir.
 
   const { WHATSAPP_TEMPLATES, deliveryLabel, orderItemsSummary, templateParam, toWhatsAppId } =
     await import("./whatsapp");

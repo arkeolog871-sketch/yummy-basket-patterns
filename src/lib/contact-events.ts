@@ -6,8 +6,9 @@
  * platformun işletmelere ne kadar iş getirdiğini görmek istiyor. Kayıt yalnız
  * dokunuşu tutar: mesajın gerçekten gönderilip gönderilmediğini veya aramanın
  * açılıp açılmadığını platform bilemez (WhatsApp ve telefon uygulamada değil).
- * Kişisel veri saklanmaz: müşterinin kimliği, adresi, telefonu ve notu
- * kayda girmez; yalnız işletme, ürünler ve zaman.
+ * Giriş yapmış müşterinin hesabı kayda girer (kurucu kimin ne yaptığını görür;
+ * gizlilik politikası ve KVKK metni sürüm 6). Teslimat adresi, not ve mesaj
+ * içeriği kayda girmez. Kayıtlar işletmelerle paylaşılmaz.
  */
 
 export const CONTACT_EVENT_KINDS = ["whatsapp_order", "call", "whatsapp_chat"] as const;
@@ -53,6 +54,7 @@ export type ContactEventRow = {
   restaurant_id: string;
   kind: string;
   source: string;
+  user_id?: string | null;
   items: unknown;
   item_count: number | null;
   items_total: number | string | null;
@@ -68,13 +70,33 @@ export type ContactBusinessSummary = {
   whatsappChats: number;
   ordersTotal: number;
   total: number;
+  /** Farklı (giriş yapmış) müşteri sayısı. */
+  customers: number;
 };
 
-export type ContactOrderEntry = {
+export type ContactPerson = { name: string | null; phone: string | null; email: string | null };
+
+export type ContactCustomer = ContactPerson & { userId: string };
+
+export type ContactCustomerSummary = ContactCustomer & {
+  whatsappOrders: number;
+  calls: number;
+  whatsappChats: number;
+  ordersTotal: number;
+  total: number;
+  /** Kaç farklı işletmeyle temas etti. */
+  businesses: number;
+  lastAt: string;
+};
+
+export type ContactActivityEntry = {
   id: string;
+  kind: ContactEventKind;
+  source: string;
   restaurantId: string;
   businessName: string;
   createdAt: string;
+  customer: ContactCustomer | null;
   items: ContactEventItem[];
   itemCount: number;
   itemsTotal: number;
@@ -87,9 +109,15 @@ export type ContactReport = {
     calls: number;
     whatsappChats: number;
     ordersTotal: number;
+    /** Farklı (giriş yapmış) müşteri sayısı. */
+    customers: number;
+    /** Hesabı bilinmeyen dokunuşlar (girişsiz veya eski kayıt). */
+    anonymous: number;
   };
   businesses: ContactBusinessSummary[];
-  recentOrders: ContactOrderEntry[];
+  customers: ContactCustomerSummary[];
+  /** Son hareketler (tüm türler, en yeni üstte). */
+  activity: ContactActivityEntry[];
   /** Kayıt sayısı sınırına ulaşıldı; eski kayıtlar sayılmamış olabilir. */
   truncated: boolean;
 };
@@ -129,16 +157,29 @@ export function buildContactOrderItems(
   return { items, itemCount, itemsTotal };
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 export function summarizeContactEvents(
   rows: ContactEventRow[],
   days: number,
   truncated = false,
+  people: ReadonlyMap<string, ContactPerson> = new Map(),
 ): ContactReport {
-  const businesses = new Map<string, ContactBusinessSummary>();
-  const recentOrders: ContactOrderEntry[] = [];
-  const totals = { whatsappOrders: 0, calls: 0, whatsappChats: 0, ordersTotal: 0 };
+  const businesses = new Map<string, ContactBusinessSummary & { ids: Set<string> }>();
+  const customers = new Map<string, ContactCustomerSummary & { ids: Set<string> }>();
+  const activity: ContactActivityEntry[] = [];
+  const totals = {
+    whatsappOrders: 0,
+    calls: 0,
+    whatsappChats: 0,
+    ordersTotal: 0,
+    customers: 0,
+    anonymous: 0,
+  };
 
   for (const row of rows) {
+    if (!(CONTACT_EVENT_KINDS as readonly string[]).includes(row.kind)) continue;
+    const kind = row.kind as ContactEventKind;
     const name = row.restaurants?.name?.trim() || "Silinmiş işletme";
     let business = businesses.get(row.restaurant_id);
     if (!business) {
@@ -150,48 +191,109 @@ export function summarizeContactEvents(
         whatsappChats: 0,
         ordersTotal: 0,
         total: 0,
+        customers: 0,
+        ids: new Set(),
       };
       businesses.set(row.restaurant_id, business);
     }
-    if (row.kind === "whatsapp_order") {
-      const amount = toNumber(row.items_total);
+
+    const userId = row.user_id ?? null;
+    let customer: (ContactCustomerSummary & { ids: Set<string> }) | null = null;
+    if (userId) {
+      business.ids.add(userId);
+      customer = customers.get(userId) ?? null;
+      if (!customer) {
+        const person = people.get(userId);
+        customer = {
+          userId,
+          name: person?.name ?? null,
+          phone: person?.phone ?? null,
+          email: person?.email ?? null,
+          whatsappOrders: 0,
+          calls: 0,
+          whatsappChats: 0,
+          ordersTotal: 0,
+          total: 0,
+          businesses: 0,
+          lastAt: row.created_at,
+          ids: new Set(),
+        };
+        customers.set(userId, customer);
+      }
+      customer.ids.add(row.restaurant_id);
+      customer.total += 1;
+      if (row.created_at > customer.lastAt) customer.lastAt = row.created_at;
+    } else {
+      totals.anonymous += 1;
+    }
+
+    const amount = kind === "whatsapp_order" ? toNumber(row.items_total) : 0;
+    if (kind === "whatsapp_order") {
       business.whatsappOrders += 1;
       business.ordersTotal += amount;
       totals.whatsappOrders += 1;
       totals.ordersTotal += amount;
-      recentOrders.push({
-        id: row.id,
-        restaurantId: row.restaurant_id,
-        businessName: name,
-        createdAt: row.created_at,
-        items: parseContactItems(row.items),
-        itemCount: toNumber(row.item_count),
-        itemsTotal: amount,
-      });
-    } else if (row.kind === "call") {
+      if (customer) {
+        customer.whatsappOrders += 1;
+        customer.ordersTotal += amount;
+      }
+    } else if (kind === "call") {
       business.calls += 1;
       totals.calls += 1;
-    } else if (row.kind === "whatsapp_chat") {
+      if (customer) customer.calls += 1;
+    } else {
       business.whatsappChats += 1;
       totals.whatsappChats += 1;
-    } else {
-      continue;
+      if (customer) customer.whatsappChats += 1;
     }
     business.total += 1;
+
+    activity.push({
+      id: row.id,
+      kind,
+      source: row.source,
+      restaurantId: row.restaurant_id,
+      businessName: name,
+      createdAt: row.created_at,
+      customer: customer
+        ? {
+            userId: customer.userId,
+            name: customer.name,
+            phone: customer.phone,
+            email: customer.email,
+          }
+        : null,
+      items: kind === "whatsapp_order" ? parseContactItems(row.items) : [],
+      itemCount: kind === "whatsapp_order" ? toNumber(row.item_count) : 0,
+      itemsTotal: amount,
+    });
   }
 
-  totals.ordersTotal = Math.round(totals.ordersTotal * 100) / 100;
-  recentOrders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  totals.customers = customers.size;
+  totals.ordersTotal = round2(totals.ordersTotal);
+  activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return {
     days,
     totals,
     businesses: [...businesses.values()]
-      .map((b) => ({ ...b, ordersTotal: Math.round(b.ordersTotal * 100) / 100 }))
+      .map(({ ids, ...b }) => ({ ...b, customers: ids.size, ordersTotal: round2(b.ordersTotal) }))
       .sort((a, b) => b.whatsappOrders - a.whatsappOrders || b.total - a.total),
-    recentOrders: recentOrders.slice(0, 50),
+    customers: [...customers.values()]
+      .map(({ ids, ...c }) => ({ ...c, businesses: ids.size, ordersTotal: round2(c.ordersTotal) }))
+      .sort((a, b) => b.whatsappOrders - a.whatsappOrders || b.total - a.total)
+      .slice(0, 200),
+    activity: activity.slice(0, 200),
     truncated,
   };
+}
+
+/** Panelde müşteriyi tanıtan kısa ad: ad, yoksa e-posta, yoksa telefon. */
+export function contactCustomerLabel(customer: ContactPerson | null): string {
+  if (!customer) return "Girişsiz";
+  return (
+    customer.name?.trim() || customer.email?.trim() || customer.phone?.trim() || "Adsız müşteri"
+  );
 }
 
 /** Tablo henüz kurulmamışsa (göç uygulanmadı) kayıt sessizce atlanır. */

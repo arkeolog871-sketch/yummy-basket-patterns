@@ -47,14 +47,16 @@ describe("bağlantılar", () => {
   });
 });
 
-describe("WhatsApp doğrudan sipariş (pilot)", () => {
-  const SIMPIL = "557b3793-1b1c-4198-817a-a31f6db43eb4";
-
-  it("pilot yalnız Simpil Çiftliği", async () => {
-    const { isWhatsAppDirect } = await import("@/lib/order-contact");
-    expect(isWhatsAppDirect(SIMPIL)).toBe(true);
-    expect(isWhatsAppDirect("00000000-0000-4000-8000-000000000000")).toBe(false);
-    expect(isWhatsAppDirect(null)).toBe(false);
+describe("WhatsApp doğrudan sipariş (bütün işletmeler)", () => {
+  it("cep telefonu olan her işletmeye WhatsApp'tan sipariş gider, sabit hatta gitmez", async () => {
+    const { canOrderViaWhatsApp } = await import("@/lib/order-contact");
+    expect(canOrderViaWhatsApp("0546 696 31 33")).toBe(true);
+    expect(canOrderViaWhatsApp("0488 123 45 67")).toBe(false);
+    expect(canOrderViaWhatsApp(null)).toBe(false);
+    // İşletme listesiyle sınırlama yok; numara herkese açık sunucu fonksiyonundan gelir.
+    const orders = readFileSync("src/lib/orders.functions.ts", "utf8");
+    const fn = orders.slice(orders.indexOf("export const getDirectOrderContact"));
+    expect(fn.slice(0, 800)).not.toMatch(/PILOT|isWhatsAppDirect/);
   });
 
   it("sipariş özeti: kod, ürünler, tutar, adres, not, alıcı", async () => {
@@ -113,17 +115,18 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
     expect(labels).toEqual(["Hazırlanıyor", "Hazır", "Teslim edildi"]);
   });
 
-  it("pilot işletmeye 0850'den bildirim gitmez", () => {
-    expect(readFileSync("src/lib/order-vendor-alert.server.ts", "utf8")).toContain(
-      "if (isWhatsAppDirect(restaurant.id)) return;",
+  it("uygulamada oluşan siparişin (sabit hatlı işletme) 0850 bildirimleri çalışır", () => {
+    expect(readFileSync("src/lib/order-vendor-alert.server.ts", "utf8")).not.toContain(
+      "isWhatsAppDirect",
     );
-    expect(readFileSync("src/lib/order-customer-alert.server.ts", "utf8")).toContain(
-      "if (isWhatsAppDirect(order.restaurant_id)) return;",
+    expect(readFileSync("src/lib/order-customer-alert.server.ts", "utf8")).not.toContain(
+      "isWhatsAppDirect",
     );
     const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
-    expect(checkout).toContain("whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id)");
-    // Pilot: uygulamada sipariş oluşturulmaz; düğme WhatsApp'ı sipariş
-    // detaylarıyla hemen açar ve ana sayfaya atmadan onay ekranında kalır.
+    expect(checkout).toContain("canOrderViaWhatsApp(directContact.data.phone)");
+    expect(checkout).toContain("whatsapp_updates: whatsappUpdates,");
+    // Uygulamada sipariş oluşturulmaz; düğme WhatsApp'ı sipariş detaylarıyla
+    // hemen açar ve ana sayfaya atmadan onay ekranında kalır.
     expect(checkout).toContain("sendViaWhatsApp();");
     expect(checkout).toContain("openWhatsAppHref(href);");
     expect(checkout).toContain("WhatsApp'ı aç");
@@ -136,14 +139,13 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
     expect(handler).not.toContain("submitOrder");
   });
 
-  it("sipariş sayfası, işletme sayfası ve panel pilotu gösterir", () => {
-    expect(readFileSync("src/routes/siparis.$id.tsx", "utf8")).toContain("<WhatsAppOrderCard");
-    expect(readFileSync("src/routes/restoran.$slug.tsx", "utf8")).toContain(
-      "whatsapp={isWhatsAppDirect(restaurant.id)}",
-    );
-    expect(readFileSync("src/routes/vendor.dashboard.tsx", "utf8")).toContain(
-      "customerStatusMessages(",
-    );
+  it("işletme sayfası ve panel bütün işletmelerde WhatsApp'ı gösterir", () => {
+    const order = readFileSync("src/routes/siparis.$id.tsx", "utf8");
+    // Tekrar gönder kartı yalnız deneme döneminde uygulamada oluşmuş siparişlerde.
+    expect(order).toContain("LEGACY_WHATSAPP_PILOT_IDS.has(order.restaurant_id)");
+    expect(readFileSync("src/routes/restoran.$slug.tsx", "utf8")).not.toContain("isWhatsAppDirect");
+    const vendor = readFileSync("src/routes/vendor.dashboard.tsx", "utf8");
+    expect(vendor).toContain("statusMessages={customerStatusMessages({");
   });
 
   it("uygulamada kayıt yokken sipariş kodu mesajda yer almaz", async () => {

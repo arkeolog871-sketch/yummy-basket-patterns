@@ -18,7 +18,7 @@ import { MessageCircle, Phone } from "lucide-react";
 import {
   contactLinks,
   customerToBusinessText,
-  isWhatsAppDirect,
+  LEGACY_WHATSAPP_PILOT_IDS,
   orderCode,
   orderToBusinessMessage,
   whatsappChatLink,
@@ -114,7 +114,7 @@ function OrderDetailPage() {
         {" · "}Sipariş kodu {orderCode(order.id)}
       </p>
 
-      {isWhatsAppDirect(order.restaurant_id) && !cancelled ? (
+      {LEGACY_WHATSAPP_PILOT_IDS.has(order.restaurant_id) && !cancelled ? (
         <WhatsAppOrderCard
           phone={order.business_phone}
           message={orderToBusinessMessage({
