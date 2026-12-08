@@ -30,6 +30,8 @@ import { SyncTokenPanel } from "@/components/products/SyncTokenPanel";
 import { MediaPanel } from "@/components/vendor/MediaPanel";
 import { VendorProfileForm } from "@/components/vendor/VendorProfileForm";
 import { SellerIdentityCard } from "@/components/business/SellerIdentityCard";
+import { CustomerContactButtons } from "@/components/vendor/CustomerContactButtons";
+import { customerStatusMessages, isWhatsAppDirect, orderCode } from "@/lib/order-contact";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { useAccess } from "@/hooks/useAccess";
 import { useAuth } from "@/hooks/useAuth";
@@ -364,7 +366,24 @@ function VendorDashboard() {
                         <a href={`tel:${order.phone}`} className="underline">
                           {order.phone}
                         </a>
+                        {" · "}Kod {orderCode(order.id)}
                       </p>
+                      <CustomerContactButtons
+                        phone={order.phone}
+                        recipientName={order.recipient_name}
+                        businessName={restaurant.name}
+                        orderId={order.id}
+                        {...(isWhatsAppDirect(restaurant.id)
+                          ? {
+                              statusMessages: customerStatusMessages({
+                                businessName: restaurant.name,
+                                recipientName: order.recipient_name,
+                                orderId: order.id,
+                                deliveryType: restaurant.delivery_type ?? null,
+                              }),
+                            }
+                          : {})}
+                      />
                       <p className="mt-1 text-xs text-muted-foreground">
                         {order.street}, {order.district} / {order.city}
                       </p>

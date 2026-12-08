@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerification";
 import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
+import { isWhatsAppDirect } from "@/lib/order-contact";
 
 class PhoneVerificationNeeded extends Error {
   constructor(readonly phone: string) {
@@ -108,7 +109,7 @@ function CheckoutPage() {
           directions: address.directions,
           note: note || null,
           idempotency_key: idempotencyKeyRef.current,
-          whatsapp_updates: whatsappUpdates,
+          whatsapp_updates: whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id),
         },
       });
       if (!result.ok) {
@@ -141,8 +142,13 @@ function CheckoutPage() {
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
           : `${Date.now()}`;
+      const direct = isWhatsAppDirect(cart.restaurant?.id);
       cart.clear();
-      toast.success("Siparişiniz alındı!");
+      toast.success(
+        direct
+          ? "Siparişiniz alındı! Şimdi işletmeye WhatsApp'tan gönderin."
+          : "Siparişiniz alındı!",
+      );
       navigate({ to: "/siparis/$id", params: { id: result.id } });
     },
     onError: (error) => {
@@ -229,32 +235,45 @@ function CheckoutPage() {
         />
       </div>
 
-      <label
-        className="mt-4 flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 text-sm"
-        data-testid="checkout-whatsapp-updates"
-      >
-        <input
-          type="checkbox"
-          className="mt-0.5 size-4 accent-primary"
-          checked={whatsappUpdates}
-          onChange={(event) => {
-            const next = event.target.checked;
-            setWhatsappUpdates(next);
-            try {
-              window.localStorage.setItem(WHATSAPP_UPDATES_KEY, next ? "1" : "0");
-            } catch {
-              // Hatırlanmasa da bu siparişte seçim geçerli.
-            }
-          }}
-        />
-        <span>
-          <span className="block font-semibold">Sipariş durumunu WhatsApp'tan bildir</span>
+      {isWhatsAppDirect(cart.restaurant.id) ? (
+        <p
+          className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm"
+          data-testid="checkout-whatsapp-direct"
+        >
+          <span className="block font-semibold">Siparişiniz işletmeye WhatsApp'tan iletilecek</span>
           <span className="block text-xs text-muted-foreground">
-            Siparişiniz hazırlanmaya başlayınca, yola çıkınca ya da iptal olursa adresteki telefon
-            numarasına Silvan Cebimde (0850 885 43 98) WhatsApp hesabından mesaj gelir.
+            Siparişi onayladıktan sonra WhatsApp'ınız sipariş özetiyle açılır; Gönder'e basmanız
+            yeterli. İşletme size aynı sohbetten döner.
           </span>
-        </span>
-      </label>
+        </p>
+      ) : (
+        <label
+          className="mt-4 flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 text-sm"
+          data-testid="checkout-whatsapp-updates"
+        >
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-primary"
+            checked={whatsappUpdates}
+            onChange={(event) => {
+              const next = event.target.checked;
+              setWhatsappUpdates(next);
+              try {
+                window.localStorage.setItem(WHATSAPP_UPDATES_KEY, next ? "1" : "0");
+              } catch {
+                // Hatırlanmasa da bu siparişte seçim geçerli.
+              }
+            }}
+          />
+          <span>
+            <span className="block font-semibold">Sipariş durumunu WhatsApp'tan bildir</span>
+            <span className="block text-xs text-muted-foreground">
+              Siparişiniz hazırlanmaya başlayınca, yola çıkınca ya da iptal olursa adresteki telefon
+              numarasına Silvan Cebimde (0850 885 43 98) WhatsApp hesabından mesaj gelir.
+            </span>
+          </span>
+        </label>
+      )}
 
       <div className="mt-6 space-y-3">
         <p className="font-semibold">Ödeme yöntemi</p>
