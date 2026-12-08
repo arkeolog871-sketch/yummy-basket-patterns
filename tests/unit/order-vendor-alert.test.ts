@@ -19,9 +19,7 @@ describe("vendor new-order alerts", () => {
     expect(text).toMatch(/order-vendor-alert\.server/);
     const placedAt = text.indexOf("placeOrder(");
     const notifyAt = text.indexOf("finishPlacedOrder");
-    const isolatedReturn = text.indexOf(
-      "return { ok: true as const, ...placed, business_phone: businessPhone }",
-    );
+    const isolatedReturn = text.indexOf("return { ok: true as const, ...placed }");
     expect(placedAt).toBeGreaterThan(0);
     expect(notifyAt).toBeGreaterThan(placedAt);
     expect(isolatedReturn).toBeGreaterThan(notifyAt);
