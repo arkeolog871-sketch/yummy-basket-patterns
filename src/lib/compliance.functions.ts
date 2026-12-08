@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { runServerFn } from "./public-error";
-import { LEGAL_VERSIONS } from "./legal";
+import { LEGAL_VERSIONS, NO_COMPANY_MARK } from "./legal";
 import { identityMissingFields, type PlatformIdentity } from "./compliance";
 
 const channel = z.enum(["sms", "email", "push", "call"]);
@@ -546,7 +546,9 @@ export const publishLegalPackage = createServerFn({ method: "POST" })
           version: LEGAL_VERSIONS[id],
           title: doc.title,
           audience: doc.audience,
-          content: doc.paragraphs.join("\n\n"),
+          content: doc.paragraphs
+            .map((paragraph) => paragraph.replace(NO_COMPANY_MARK, ""))
+            .join("\n\n"),
           status: "published",
           effective_at: new Date().toISOString(),
           published_by: context.userId,

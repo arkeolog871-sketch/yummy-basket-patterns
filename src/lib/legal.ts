@@ -84,6 +84,12 @@ const OPTIONAL_TOKENS: LegalToken[] = [
   "PLATFORM_TAX_NO",
 ];
 
+/**
+ * Bu işaretle başlayan paragraf yalnız platformun şirket kaydı yokken
+ * (MERSİS ve vergi numarası boş) gösterilir.
+ */
+export const NO_COMPANY_MARK = "[şirket-yok] ";
+
 const BRAND = "SİLVAN CEBİMDE";
 const U = "Son güncelleme: 24 Eylül 2026";
 /** WhatsApp bildirimleri ve WhatsApp ile telefon doğrulaması (gizlilik politikası ve müşteri aydınlatması). */
@@ -274,7 +280,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
     title: "Hizmet Sağlayıcı / Platform Bilgileri",
     path: "/hizmet-saglayici-bilgileri",
     description: "6563 sayılı Kanun kapsamında platform kimlik ve iletişim bilgileri.",
-    updatedLabel: U,
+    updatedLabel: "Son güncelleme: 8 Aralık 2026",
     requiresLegalReview: true,
     paragraphs: [
       "Bu sayfa yalnızca gerçek ve doğrulanmış platform kimliği bilgilerini yayımlar.",
@@ -287,6 +293,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "MERSİS: {{PLATFORM_MERSIS}}",
       "Vergi dairesi: {{PLATFORM_TAX_OFFICE}}",
       "Vergi / TC kimlik no: {{PLATFORM_TAX_NO}}",
+      `${NO_COMPANY_MARK}Platform şu an bir gerçek kişi tarafından, ücretsiz deneme döneminde ve ticari kayıt (MERSİS, vergi kaydı, KEP) olmaksızın işletilmektedir. Platform kullanıcılardan veya işletmelerden ücret almamaktadır. Şirket kuruluşu tamamlandığında bu bilgiler bu sayfada yayımlanacaktır.`,
       "KVKK başvuru adresi: {{KVKK_APPLICATION_ADDRESS}}",
       "Faaliyet: çok işletmeli yerel elektronik ticaret/aracılık platformu.",
       "Platform, siparişin konusu ürün/hizmetin satıcısı değildir; ilgili işletmenin satıcı/sağlayıcı sıfatından doğan sorumlulukları saklıdır. Bununla birlikte platformun aracı hizmet sağlayıcı olarak kanundan doğan ön bilgilendirme, kayıt, bildirim, şikâyet sistemi, içerik/işlem ve diğer zorunlu yükümlülükleri saklıdır.",
@@ -454,6 +461,31 @@ export function missingTokensForDoc(docId: LegalDocId, identity: IdentityLike): 
       !OPTIONAL_TOKENS.includes(t) &&
       !String(id[LEGAL_TOKENS[t]] ?? "").trim(),
   );
+}
+
+/**
+ * Belgenin ekranda gösterilecek paragrafları:
+ * - "Etiket: {{İSTEĞE_BAĞLI}}" satırı, değer boşsa hiç gösterilmez
+ *   (şirket kaydı yokken "MERSİS:" gibi boş satırlar çıkmasın),
+ * - şirket kaydı yokken açıklama paragrafı gösterilir, kayıt girilince kalkar.
+ */
+export function visibleLegalParagraphs(docId: LegalDocId, identity: IdentityLike): string[] {
+  const id = resolveIdentity(identity);
+  const hasCompany = Boolean(String(id.mersis_no ?? "").trim() || String(id.tax_no ?? "").trim());
+  const out: string[] = [];
+  for (const paragraph of LEGAL_DOCUMENTS[docId].paragraphs) {
+    if (paragraph.startsWith(NO_COMPANY_MARK)) {
+      if (!hasCompany) out.push(paragraph.slice(NO_COMPANY_MARK.length));
+      continue;
+    }
+    const line = /^[^{}]+:\s*\{\{([A-Z_]+)\}\}$/.exec(paragraph);
+    const token = line?.[1] as LegalToken | undefined;
+    if (token && OPTIONAL_TOKENS.includes(token) && token !== "PLATFORM_BRAND") {
+      if (!String(id[LEGAL_TOKENS[token]] ?? "").trim()) continue;
+    }
+    out.push(paragraph);
+  }
+  return out;
 }
 
 /** Eksik zorunlu kimlik alanı için açık etiket (değer uydurulmaz). */

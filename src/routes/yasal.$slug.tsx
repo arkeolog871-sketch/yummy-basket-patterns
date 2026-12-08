@@ -1,11 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { LegalDocumentPage } from "@/components/legal/LegalDocument";
+import { LegalDocumentPage, preloadPlatformIdentity } from "@/components/legal/LegalDocument";
 import { legalDocBySlug } from "@/lib/legal";
 
 export const Route = createFileRoute("/yasal/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params, context }) => {
     const doc = legalDocBySlug(params.slug);
     if (!doc) throw notFound();
+    await preloadPlatformIdentity(context.queryClient);
     return { id: doc.id, title: doc.title, description: doc.description };
   },
   head: ({ loaderData }) => ({
