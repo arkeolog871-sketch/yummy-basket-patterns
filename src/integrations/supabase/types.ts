@@ -834,6 +834,7 @@ export type Database = {
           kind: string
           restaurant_id: string
           source: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -845,6 +846,7 @@ export type Database = {
           kind: string
           restaurant_id: string
           source: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -855,6 +857,7 @@ export type Database = {
           kind?: string
           restaurant_id?: string
           source?: string
+          user_id?: string | null
         }
         Relationships: [
           {

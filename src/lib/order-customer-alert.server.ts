@@ -38,9 +38,6 @@ async function notifyCustomerOnWhatsApp(orderId: string, status: string): Promis
       .eq("id", orderId)
       .maybeSingle();
     if (error || !order || !order.whatsapp_updates) return;
-    // Pilot işletmede durum mesajını işletme kendi WhatsApp'ından gönderir.
-    const { isWhatsAppDirect } = await import("./order-contact");
-    if (isWhatsAppDirect(order.restaurant_id)) return;
 
     const restaurant = order.restaurants as {
       name: string;

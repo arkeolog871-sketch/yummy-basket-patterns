@@ -81,3 +81,17 @@ onaylı değilse anahtar açılamaz.
   telefonu değişince doğrulama düşer (`phone_verified_number` eşleşmez).
 - Kod düz metin saklanmaz ve gelen kutusuna yazılmaz. SMS ile doğrulama ekleme;
   bildirim/iletişim kanalı yalnız WhatsApp (yukarıdaki karar).
+
+## WhatsApp'tan doğrudan sipariş: bütün işletmeler (8 Aralık 2026, sahibin kararı)
+
+Ödeme sayfasındaki "Siparişi WhatsApp'tan gönder" müşterinin kendi WhatsApp'ını
+işletmenin cep numarasına sipariş özetiyle açar; sipariş uygulamada oluşmaz.
+İşletmenin cep telefonu yoksa (sabit hat) sipariş eskisi gibi uygulamada oluşur
+ve o siparişte 0850 bildirimleri çalışır (`canOrderViaWhatsApp`,
+`src/lib/order-contact.ts`).
+
+- Düğmeye basılması, "Ara" ve "WhatsApp'tan yaz" dokunuşları `contact_events`
+  tablosuna müşterinin hesabıyla yazılır (`src/lib/contact-events*.ts`); kurucu
+  paneli → Siparişler → Yönlendirmeler. Adres, not ve mesaj içeriği yazılmaz,
+  kayıtlar işletmelerle paylaşılmaz (gizlilik/KVKK sürüm 6).
+- Müşterinin kimliği istemciden alınmaz, oturum anahtarından sunucuda okunur.

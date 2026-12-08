@@ -312,9 +312,7 @@ describe("izin ve sipariş akışı", () => {
   it("ödeme sayfasında izin kutusu varsayılan boş ve siparişe gidiyor", () => {
     const page = read("src/routes/odeme.tsx");
     expect(page).toContain("const [whatsappUpdates, setWhatsappUpdates] = useState(false);");
-    expect(page).toContain(
-      "whatsapp_updates: whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id),",
-    );
+    expect(page).toContain("whatsapp_updates: whatsappUpdates,");
     const orders = read("src/lib/orders.functions.ts");
     expect(orders).toContain(
       "if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);",
@@ -417,8 +415,8 @@ describe("gizlilik metinleri", () => {
     expect(privacy).toContain("KVKK m.9");
     const kvkk = LEGAL_DOCUMENTS.kvkk.paragraphs.join("\n");
     expect(kvkk).toContain("WhatsApp Business Platformu");
-    expect(LEGAL_VERSIONS.privacy).toBe(5);
-    expect(LEGAL_VERSIONS.kvkk).toBe(5);
+    expect(LEGAL_VERSIONS.privacy).toBe(6);
+    expect(LEGAL_VERSIONS.kvkk).toBe(6);
     // Şartlar değişmedi: kullanıcıdan yeniden onay istenmez.
     expect(LEGAL_VERSIONS.terms).toBe(3);
   });

@@ -26,7 +26,6 @@ import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
 import { getMyReview, submitReview, deleteMyReview } from "@/lib/reviews.functions";
 import { reportContent } from "@/lib/compliance.functions";
 import { LocationButton } from "@/components/business/LocationButton";
-import { isWhatsAppDirect } from "@/lib/order-contact";
 import { CallButton } from "@/components/business/CallButton";
 import { BusinessMap } from "@/components/business/BusinessMap";
 import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
@@ -293,7 +292,7 @@ function RestaurantDetail() {
           phone={restaurant.contact_phone}
           businessName={restaurant.name}
           className="mt-4"
-          whatsapp={isWhatsAppDirect(restaurant.id)}
+          whatsapp
           restaurantId={restaurant.id}
         />
 

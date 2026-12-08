@@ -54,21 +54,29 @@ export function businessToCustomerText(input: {
 }
 
 // ------------------------------------------------------------------
-// WhatsApp doğrudan sipariş (pilot)
+// WhatsApp doğrudan sipariş — bütün işletmeler (8 Aralık 2026, sahibin kararı)
 //
-// Platform numarası (0850) kullanılmaz: sipariş verilince müşterinin kendi
-// WhatsApp'ı işletmenin numarasına sipariş özetiyle açılır, müşteri
-// "Gönder"e basar; durum mesajlarını işletme kendi WhatsApp'ından gönderir.
-// Pilot listesindeki işletmelere 0850'den hiçbir bildirim gitmez.
+// Platform numarası (0850) kullanılmaz: ödeme sayfasındaki düğme müşterinin
+// kendi WhatsApp'ını işletmenin numarasına sipariş özetiyle açar, müşteri
+// "Gönder"e basar; sipariş uygulamada oluşmaz. Durum mesajlarını işletme kendi
+// WhatsApp'ından gönderir. Simpil Çiftliği'nde denendi, sonra herkese açıldı.
+//
+// İşletmenin WhatsApp kullanabilen bir cep telefonu yoksa (sabit hat) sipariş
+// eskisi gibi uygulamada oluşur; o siparişlerde 0850 bildirimleri çalışır.
 
-/** Pilot işletmeler (restaurants.id). İlk deneme: Simpil Çiftliği. */
-export const WHATSAPP_DIRECT_PILOT_IDS: ReadonlySet<string> = new Set([
+/** İşletmeye WhatsApp'tan sipariş gönderilebilir mi (cep telefonu var mı)? */
+export function canOrderViaWhatsApp(phone: string | null | undefined): boolean {
+  return whatsappChatLink(phone) !== null;
+}
+
+/**
+ * Deneme döneminde (Simpil Çiftliği) uygulamada oluşmuş siparişlerin sayfasında
+ * "WhatsApp'tan tekrar gönder" kartı kalır. Diğer işletmelerin uygulamadaki
+ * siparişleri normal sipariştir; kart gösterilmez.
+ */
+export const LEGACY_WHATSAPP_PILOT_IDS: ReadonlySet<string> = new Set([
   "557b3793-1b1c-4198-817a-a31f6db43eb4",
 ]);
-
-export function isWhatsAppDirect(restaurantId: string | null | undefined): boolean {
-  return Boolean(restaurantId && WHATSAPP_DIRECT_PILOT_IDS.has(restaurantId));
-}
 
 export type OrderSummaryInput = {
   businessName: string;

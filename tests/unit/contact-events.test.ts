@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildContactOrderItems,
+  contactCustomerLabel,
   isMissingContactEventsTable,
   summarizeContactEvents,
   type ContactEventRow,
@@ -51,46 +52,73 @@ describe("WhatsApp siparişi kaydı", () => {
     expect(built.itemsTotal).toBe(211);
   });
 
-  it("rapor işletme bazında sayar ve son siparişleri listeler", () => {
+  it("rapor işletme ve müşteri bazında sayar, son hareketleri kimin yaptığıyla listeler", () => {
+    const people = new Map([
+      ["u1", { name: "Ayşe Yılmaz", phone: "05321112233", email: "ayse@example.com" }],
+      ["u2", { name: null, phone: null, email: "mehmet@example.com" }],
+    ]);
     const report = summarizeContactEvents(
       [
         row({
           kind: "whatsapp_order",
           source: "checkout",
+          user_id: "u1",
           items: [{ name: "Süt", quantity: 2, price: 45.5 }],
           item_count: 2,
           items_total: "91.00",
           created_at: "2026-12-08T12:00:00.000Z",
         }),
+        row({ kind: "call", user_id: "u1" }),
+        row({ kind: "whatsapp_chat", user_id: "u2" }),
+        row({ restaurant_id: B, kind: "call", user_id: "u1", restaurants: { name: "Fırın" } }),
         row({ kind: "call" }),
-        row({ kind: "whatsapp_chat" }),
-        row({ restaurant_id: B, kind: "call", restaurants: { name: "Fırın" } }),
-        row({ kind: "unknown" }),
+        row({ kind: "unknown", user_id: "u3" }),
       ],
       7,
+      false,
+      people,
     );
     expect(report.totals).toEqual({
       whatsappOrders: 1,
-      calls: 2,
+      calls: 3,
       whatsappChats: 1,
       ordersTotal: 91,
+      customers: 2,
+      anonymous: 1,
     });
     expect(report.businesses[0]).toMatchObject({
       restaurantId: A,
       whatsappOrders: 1,
-      calls: 1,
+      calls: 2,
       whatsappChats: 1,
       ordersTotal: 91,
-      total: 3,
+      total: 4,
+      customers: 2,
     });
-    expect(report.businesses[1]).toMatchObject({ name: "Fırın", calls: 1, total: 1 });
-    expect(report.recentOrders).toHaveLength(1);
-    expect(report.recentOrders[0]).toMatchObject({
+    expect(report.businesses[1]).toMatchObject({ name: "Fırın", calls: 1, customers: 1 });
+    expect(report.customers[0]).toMatchObject({
+      userId: "u1",
+      name: "Ayşe Yılmaz",
+      phone: "05321112233",
+      email: "ayse@example.com",
+      whatsappOrders: 1,
+      calls: 2,
+      ordersTotal: 91,
+      businesses: 2,
+      lastAt: "2026-12-08T12:00:00.000Z",
+    });
+    expect(contactCustomerLabel(report.customers[1]!)).toBe("mehmet@example.com");
+    expect(contactCustomerLabel(null)).toBe("Girişsiz");
+    expect(report.activity).toHaveLength(5);
+    expect(report.activity[0]).toMatchObject({
+      kind: "whatsapp_order",
       businessName: "Simpil Çiftliği",
+      customer: { userId: "u1", name: "Ayşe Yılmaz" },
       itemCount: 2,
       itemsTotal: 91,
       items: [{ name: "Süt", quantity: 2, price: 45.5 }],
     });
+    expect(report.activity.filter((entry) => entry.customer === null)).toHaveLength(1);
   });
 
   it("tablo yoksa kayıt sessizce atlanır", () => {
@@ -134,7 +162,11 @@ describe("kayıt düğmelere bağlı", () => {
       "REVOKE ALL ON TABLE public.contact_events FROM PUBLIC, anon, authenticated;",
     );
     expect(sql).toContain("ENABLE ROW LEVEL SECURITY");
-    expect(sql).not.toMatch(/user_id|street|address|phone/i);
+    expect(sql).not.toMatch(/street|address|phone/i);
+    // Müşteri hesabı (0010) kaydedilir; kimlik istemciden değil oturum anahtarından.
+    expect(read("drizzle/migrations/0010_add_contact_event_user.sql")).toContain("user_id uuid");
+    expect(fn).toContain("user_id: await optionalUserId(request)");
+    expect(fn).toContain("supabaseAdmin.auth.getUser(token)");
   });
 
   it("panelde Siparişler → Yönlendirmeler yalnız kurucuya görünür", () => {

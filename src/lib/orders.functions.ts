@@ -477,8 +477,6 @@ export const getDirectOrderContact = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ restaurantId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) =>
     runServerFn(async () => {
-      const { isWhatsAppDirect } = await import("./order-contact");
-      if (!isWhatsAppDirect(data.restaurantId)) return { phone: null };
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: row } = await supabaseAdmin
         .from("restaurants")
