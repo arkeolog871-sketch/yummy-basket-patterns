@@ -17,7 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerification";
 import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
-import { isWhatsAppDirect } from "@/lib/order-contact";
+import { isWhatsAppDirect, orderToBusinessMessage, whatsappChatLink } from "@/lib/order-contact";
+import { openExternalUrl } from "@/lib/maps";
 
 class PhoneVerificationNeeded extends Error {
   constructor(readonly phone: string) {
@@ -135,21 +136,49 @@ function CheckoutPage() {
           },
         },
       }).catch(() => undefined);
-      return result;
+      // WhatsApp doğrudan sipariş pilotu: sipariş, sepet temizlenmeden önceki
+      // hâliyle (ürünler, fiyatlar, adres, not) işletmeye gidecek mesaja çevrilir.
+      const whatsappHref = isWhatsAppDirect(cart.restaurant.id)
+        ? whatsappChatLink(
+            result.business_phone,
+            orderToBusinessMessage({
+              businessName: cart.restaurant.name,
+              orderId: result.id,
+              items: cart.lines.map((line) => ({
+                name: line.name,
+                quantity: line.quantity,
+                unitPrice: line.price,
+              })),
+              subtotal: cart.subtotal,
+              deliveryFee: cart.deliveryFee,
+              total: cart.total,
+              deliveryType: cart.restaurant.deliveryType ?? null,
+              recipientName: address.recipient_name,
+              phone: address.phone,
+              street: address.street,
+              district: address.district,
+              city: address.city,
+              directions: address.directions,
+              note: note || null,
+            }),
+          )
+        : null;
+      return { ...result, whatsappHref };
     },
     onSuccess: (result) => {
       idempotencyKeyRef.current =
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
           : `${Date.now()}`;
-      const direct = isWhatsAppDirect(cart.restaurant?.id);
       cart.clear();
-      toast.success(
-        direct
-          ? "Siparişiniz alındı! Şimdi işletmeye WhatsApp'tan gönderin."
-          : "Siparişiniz alındı!",
-      );
       navigate({ to: "/siparis/$id", params: { id: result.id } });
+      if (result.whatsappHref) {
+        // Sipariş doğrudan işletmenin WhatsApp'ına: müşteri yalnız Gönder'e basar.
+        toast.success("Siparişiniz kaydedildi. WhatsApp'ta Gönder'e basın.");
+        openExternalUrl(result.whatsappHref);
+      } else {
+        toast.success("Siparişiniz alındı!");
+      }
     },
     onError: (error) => {
       if (error instanceof PhoneVerificationNeeded) {
@@ -240,10 +269,11 @@ function CheckoutPage() {
           className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm"
           data-testid="checkout-whatsapp-direct"
         >
-          <span className="block font-semibold">Siparişiniz işletmeye WhatsApp'tan iletilecek</span>
+          <span className="block font-semibold">Sipariş işletmeye WhatsApp'tan gider</span>
           <span className="block text-xs text-muted-foreground">
-            Siparişi onayladıktan sonra WhatsApp'ınız sipariş özetiyle açılır; Gönder'e basmanız
-            yeterli. İşletme size aynı sohbetten döner.
+            Aşağıdaki düğmeye basınca WhatsApp, siparişinizin tüm detaylarıyla (ürünler, fiyatlar,
+            adres, not) işletmeye açılır; Gönder'e basmanız yeterli. İşletme size aynı sohbetten
+            döner.
           </span>
         </p>
       ) : (
@@ -368,7 +398,11 @@ function CheckoutPage() {
             place.mutate();
           }}
         >
-          {place.isPending ? "Sipariş gönderiliyor…" : "Siparişi onayla · Ödeme yükümlülüğü doğar"}
+          {place.isPending
+            ? "Sipariş gönderiliyor…"
+            : isWhatsAppDirect(cart.restaurant.id)
+              ? "Siparişi WhatsApp'tan gönder · Ödeme yükümlülüğü doğar"
+              : "Siparişi onayla · Ödeme yükümlülüğü doğar"}
         </Button>
         {verifyPhone ? (
           <PhoneVerificationDialog

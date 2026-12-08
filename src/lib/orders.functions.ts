@@ -37,12 +37,15 @@ export const createOrder = createServerFn({ method: "POST" })
         placeOrder(data, context),
       );
       if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);
+      // WhatsApp doğrudan sipariş pilotu: istemci siparişi işletmenin kendi
+      // WhatsApp numarasına gönderir; numara burada verilir.
+      const businessPhone = await pilotBusinessPhone(data.restaurant_id);
       try {
         const { finishPlacedOrder } = await import("./order-vendor-alert.server");
-        return await finishPlacedOrder(placed);
+        return { ...(await finishPlacedOrder(placed)), business_phone: businessPhone };
       } catch {
         console.error("[order-vendor-alert] bildirim başlatılamadı", { orderId: placed.id });
-        return { ok: true as const, ...placed };
+        return { ok: true as const, ...placed, business_phone: businessPhone };
       }
     } catch (error) {
       logOrderFailure({
@@ -61,6 +64,22 @@ export const createOrder = createServerFn({ method: "POST" })
       };
     }
   });
+
+async function pilotBusinessPhone(restaurantId: string): Promise<string | null> {
+  const { isWhatsAppDirect } = await import("./order-contact");
+  if (!isWhatsAppDirect(restaurantId)) return null;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("restaurants")
+      .select("contact_phone")
+      .eq("id", restaurantId)
+      .maybeSingle();
+    return data?.contact_phone ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * WhatsApp izni sipariş kaydından sonra yazılır: sipariş oluşturma

@@ -122,8 +122,12 @@ function OrderDetailPage() {
             items: (order.order_items ?? []).map((line) => ({
               name: line.name,
               quantity: line.quantity,
+              unitPrice: Number(line.unit_price),
             })),
+            subtotal: order.subtotal == null ? null : Number(order.subtotal),
+            deliveryFee: order.delivery_fee == null ? null : Number(order.delivery_fee),
             total: Number(order.total),
+            directions: order.directions,
             deliveryType: order.restaurants?.delivery_type ?? null,
             recipientName: order.recipient_name,
             phone: order.phone,
@@ -298,10 +302,10 @@ function WhatsAppOrderCard({ phone, message }: { phone: string | null; message: 
       className="mt-4 rounded-3xl border-2 border-primary/40 bg-primary/5 p-5 shadow-card"
       data-testid="whatsapp-order-card"
     >
-      <p className="text-base font-semibold">Siparişinizi işletmeye WhatsApp'tan gönderin</p>
+      <p className="text-base font-semibold">Sipariş işletmeye WhatsApp'tan gider</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        Düğmeye basınca WhatsApp sipariş özetinizle açılır; <b>Gönder</b>'e basmanız yeterli.
-        İşletme size aynı sohbetten dönecek.
+        WhatsApp açılmadıysa ya da <b>Gönder</b>'e basmadıysanız siparişinizi buradan tekrar
+        gönderin. İşletme size aynı sohbetten dönecek.
       </p>
       <Button asChild size="lg" className="mt-4 w-full rounded-full">
         <a

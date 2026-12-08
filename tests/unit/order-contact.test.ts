@@ -63,9 +63,10 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
       businessName: "Simpil Çiftliği",
       orderId: ORDER,
       items: [
-        { name: "Hindi göğüs", quantity: 2 },
-        { name: "Yumurta (30'lu)", quantity: 1 },
+        { name: "Hindi göğüs", quantity: 2, unitPrice: 250 },
+        { name: "Yumurta (30'lu)", quantity: 1, unitPrice: 110 },
       ],
+      deliveryFee: 30,
       total: 640,
       deliveryType: "kurye",
       recipientName: "Ayşe",
@@ -76,8 +77,11 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
       note: "Zile basmayın",
     });
     expect(text).toContain("Sipariş kodu: 3F2A9C1E");
-    expect(text).toContain("2 × Hindi göğüs");
-    expect(text).toContain("(kapıda ödeme)");
+    expect(text).toMatch(/• 2 × Hindi göğüs \(₺250,00\) = ₺500,00/);
+    expect(text).toMatch(/Ara toplam: ₺610,00/);
+    expect(text).toMatch(/Teslimat ücreti: ₺30,00/);
+    expect(text).toMatch(/Toplam: ₺640,00/);
+    expect(text).toContain("Ödeme: Kapıda");
     expect(text).toContain("Adres: Atatürk Cd. No 5, Silvan / Diyarbakır");
     expect(text).toContain("Not: Zile basmayın");
     expect(text).toContain("Alıcı: Ayşe · 0532 123 45 67");
@@ -118,6 +122,9 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
     );
     const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
     expect(checkout).toContain("whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id)");
+    // Onay düğmesi siparişi kaydedip WhatsApp'ı doğrudan işletmeye açar.
+    expect(checkout).toContain("openExternalUrl(result.whatsappHref)");
+    expect(checkout).toContain("unitPrice: line.price");
   });
 
   it("sipariş sayfası, işletme sayfası ve panel pilotu gösterir", () => {
