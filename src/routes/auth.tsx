@@ -433,14 +433,8 @@ function AuthPage() {
         const result = await register({ data: input });
         if (!result.ok) throw new Error(result.error);
         setPendingVerification({ email: email.trim(), startAtCode: true });
-        // Var olan hesapta yazılan şifre kaydedilmez; bunu söylememek
-        // kullanıcıyı "şifremi belirledim" sanıp giriş deneyen bir döngüye
-        // sokuyordu.
-        toast.success(
-          result.existing
-            ? "Bu e-posta zaten kayıtlı. Giriş için e-postanıza 6 haneli kod gönderdik. Yazdığınız şifre kaydedilmedi."
-            : "Kayıt alındı. E-postanıza gönderilen 6 haneli kodu girin.",
-        );
+        // Yanıt hesap varlığını açıklamaz ve yeni bir şifre kaydedildiğini iddia etmez.
+        toast.success("Doğrulama kodu e-postanıza gönderildi. Mevcut hesapların şifresi değişmez.");
       } else {
         // Kayıt ve kodla giriş e-postayı kırpıp küçük harfe çeviriyor;
         // şifreyle giriş de aynı adresi aramalı.

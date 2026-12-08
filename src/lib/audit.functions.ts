@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { clientLoginReport } from "./client-audit-report";
 
 const loginAttemptSchema = z.object({
   email: z.string().trim().email().max(200),
@@ -22,9 +23,8 @@ function maskEmail(email: string): string {
 }
 
 /**
- * Kurucu giriş denemelerini kaydeder (giriş başarısız olabileceği için kimlik doğrulaması
- * gerekmez). Yazılan alanlar sabittir, e-posta maskelenir ve aynı istemci için hız sınırı
- * uygulanır; böylece denetim kaydı istemci verisiyle şişirilemez.
+ * İstemcinin doğrulanmamış giriş bildirimini ayrı adla kaydeder.
+ * Bu bildirim hiçbir zaman başarılı, doğrulanmış kurucu girişi sayılmaz.
  */
 export const logFounderLoginAttempt = createServerFn({ method: "POST" })
   .validator((input: unknown) => loginAttemptSchema.parse(input))
@@ -34,14 +34,11 @@ export const logFounderLoginAttempt = createServerFn({ method: "POST" })
     const { logAudit, tooManyRecentLoginLogs } = await import("./audit.server");
     if (await tooManyRecentLoginLogs()) return { ok: false };
 
-    await logAudit({
-      actorId: null,
-      actorEmail: maskEmail(data.email),
-      action: "founder.login",
-      entity: "auth",
+    await logAudit(clientLoginReport({
+      email: maskEmail(data.email),
       status: data.status,
-      detail: { source: "client", ...(data.reason ? { reason: data.reason } : {}) },
-    });
+      ...(data.reason ? { reason: data.reason } : {}),
+    }));
     return { ok: true };
   });
 

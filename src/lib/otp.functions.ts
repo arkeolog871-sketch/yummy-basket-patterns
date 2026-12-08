@@ -130,11 +130,8 @@ export const registerWithEmailCode = createServerFn({ method: "POST" })
         retryAfterSeconds: sent.retryAfterSeconds,
       };
     }
-    // `existing` çağırana taşınıyor: hesap zaten varsa şifre alanına yazılan
-    // değer hiçbir yere işlenmiyor (createUnverifiedAccount erken dönüyor).
-    // Bunu söylemeyen bir "Kayıt alındı" mesajı, kullanıcıya var olmayan bir
-    // şifreyi kurmuş gibi hissettiriyordu.
-    return { ok: true as const, existing, cooldownSeconds: sent.cooldownSeconds };
+    // Hesap varlığı yalnız sunucu içinde kullanılır; iki akışın yanıtı aynıdır.
+    return { ok: true as const, cooldownSeconds: sent.cooldownSeconds };
   });
 
 export { OTP_INVALID_MESSAGE };

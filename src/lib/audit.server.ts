@@ -86,7 +86,7 @@ export async function audited<T>(entry: AuditEntry, run: () => Promise<T>): Prom
  * aynı IP son 10 dakikada 10'dan fazla kayıt yazamaz.
  */
 export async function tooManyRecentLoginLogs(limit = 10): Promise<boolean> {
-  return tooManyRecentAuditActions(["founder.login"], limit);
+  return tooManyRecentAuditActions(["founder.login", "client.founder_login_report"], limit);
 }
 
 /** İşletme girişinde aynı IP için kaba kuvvet taramasını keser; normal kullanımın çok üzerindedir. */

@@ -1,5 +1,16 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Seçilen güvenlik bulguları (8 Aralık 2026)
+
+- [x] Seçilen 27 bulguyu mevcut kod ve veritabanı ile doğrula.
+- [x] 15 düzeltmeyi doğrula: bölgesel menü/sipariş erişimi, marka dosyaları, paylaşım adresleri, kaldırılmış push/ses/asistan işlemleri, hata gizliliği, giriş denetimi, hesap varlığı yanıtı, ürün/galeri RLS ve yeni yorum doğrulaması.
+- [x] 113 birim testi ve 8 izole PostgreSQL erişim/yorum kontrolünü çalıştır; kapalı marka dosyası için önizlemede 404 doğrula.
+- [x] 15 bulguyu düzeltildi, amaçlanan 9 işlemi gerekçeleriyle göz ardı edildi olarak güncelle; başka bulguya dokunma.
+- [ ] Harita anahtarının Google tarafındaki alan adı/API kısıtlarını doğrula (engel: harici Google Cloud ayarlarına erişim yok; uygulamadaki referrer alanı boş).
+- [ ] Reklam sayaçlarına ziyaret bazlı tekrar engeli ekle (engel: sayım tanımı değişeceği için kullanıcı onayı).
+- [ ] İşletme telefon değişimini kurucu onayıyla uygula (engel: yeni onay akışı için kullanıcı kararı; bekleyen başvuru numarası sorgulama hâlâ mevcut).
+- [ ] Giriş/kayıt akışını tarayıcıda uçtan uca doğrula (engel: önceden mevcut product-import.functions → otp.server → legal-audit.server istemci içe aktarma hatası; seçili güvenlik kapsamı dışında).
+
 - [x] page_manager_roles tablosu + RLS + yardımcı fonksiyonlar (migration)
 - [x] founderExists kaynaklı menü görünürlüğü hatası
 - [x] getMyAccessContext/useAccess: isPageManager + regions
