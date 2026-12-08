@@ -90,6 +90,9 @@ let requiredCache: { value: boolean; at: number } | null = null;
 
 /** Kurucu panelindeki "Telefon doğrulaması zorunlu" anahtarı (30 sn önbellek). */
 export async function isPhoneVerificationRequired(): Promise<boolean> {
+  // Kod 0850'den gidiyordu; hat pasifken doğrulama istenmez.
+  const { PLATFORM_WHATSAPP_ACTIVE } = await import("./whatsapp");
+  if (!PLATFORM_WHATSAPP_ACTIVE) return false;
   if (requiredCache && Date.now() - requiredCache.at < 30_000) return requiredCache.value;
   const db = await admin();
   const { data, error } = await db

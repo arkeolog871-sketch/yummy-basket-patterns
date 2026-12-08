@@ -9,6 +9,7 @@ import {
   resolveFounderView,
   visibleFounderSections,
 } from "@/lib/founder-nav";
+import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 
 const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
 
@@ -32,7 +33,9 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
   it("her panel içeriği tam olarak bir bölümde ve hiçbiri kaybolmadı", () => {
     const menuTabs = FOUNDER_SECTIONS.flatMap((section) => section.tabs.map((item) => item.id));
     expect(new Set(menuTabs).size).toBe(menuTabs.length);
-    expect([...panelTabValues()].sort()).toEqual([...menuTabs].sort());
+    // 0850 hattı pasifken WhatsApp gelen kutusu panelde duruyor ama menüde yok.
+    const hidden = PLATFORM_WHATSAPP_ACTIVE ? [] : ["whatsapp"];
+    expect([...panelTabValues()].sort()).toEqual([...menuTabs, ...hidden].sort());
   });
 
   it("Ayarlar dört grup: görünüm, katalog, reklam, güvenlik (duyuru sekmesi kaldırıldı)", () => {

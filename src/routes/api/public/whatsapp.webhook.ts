@@ -49,6 +49,10 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
       },
 
       POST: async ({ request }) => {
+        // 0850 hattı pasif: Meta numara kaldırılana kadar olay gönderebilir;
+        // hiçbiri kaydedilmez, Meta tekrar denemesin diye 200 dönülür.
+        const { PLATFORM_WHATSAPP_ACTIVE } = await import("@/lib/whatsapp");
+        if (!PLATFORM_WHATSAPP_ACTIVE) return json(200, { ok: true, ignored: true });
         const appSecret = process.env["WHATSAPP_APP_SECRET"]?.trim();
         if (!appSecret) return json(503, { error: "whatsapp_not_configured" });
         const raw = await request.text();

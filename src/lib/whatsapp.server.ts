@@ -6,6 +6,7 @@ import {
   buildTemplatePayload,
   buildTextPayload,
   describeWhatsAppError,
+  PLATFORM_WHATSAPP_ACTIVE,
   isTemplateParamMismatch,
   renderTemplate,
   type WhatsAppTemplateName,
@@ -32,8 +33,9 @@ export function whatsappAccessToken(): string | null {
   return token ? token : null;
 }
 
+/** Gönderim yapılabilir mi: hat aktif (bkz. PLATFORM_WHATSAPP_ACTIVE) ve anahtar tanımlı. */
 export function whatsappConfigured(): boolean {
-  return whatsappAccessToken() !== null;
+  return PLATFORM_WHATSAPP_ACTIVE && whatsappAccessToken() !== null;
 }
 
 function phoneNumberId(): string {
@@ -41,6 +43,9 @@ function phoneNumberId(): string {
 }
 
 async function callGraph(payload: unknown): Promise<GraphResult> {
+  // Hat pasifken hiçbir mesaj Meta'ya gitmez (her gönderim buradan geçer).
+  if (!PLATFORM_WHATSAPP_ACTIVE)
+    return { ok: false, code: null, message: "0850 WhatsApp hattı pasif." };
   const token = whatsappAccessToken();
   if (!token) return { ok: false, code: null, message: "WHATSAPP_ACCESS_TOKEN tanımlı değil." };
   try {

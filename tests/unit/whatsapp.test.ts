@@ -298,7 +298,8 @@ describe("gelen kutusu", () => {
 
   it("gelen kutusu yalnız kurucuda (bölge yöneticisi görmüyor)", () => {
     const tabs = FOUNDER_SECTIONS.find((section) => section.id === "siparisler")?.tabs ?? [];
-    expect(tabs.map((item) => item.id)).toEqual(["siparisler", "yonlendirmeler", "whatsapp"]);
+    // 0850 hattı pasif: gelen kutusu sekmesi gösterilmez.
+    expect(tabs.map((item) => item.id)).toEqual(["siparisler", "yonlendirmeler"]);
     const manager = visibleFounderSections(false).flatMap((section) =>
       section.tabs.map((item) => item.id),
     );
@@ -312,7 +313,9 @@ describe("izin ve sipariş akışı", () => {
   it("ödeme sayfasında izin kutusu varsayılan boş ve siparişe gidiyor", () => {
     const page = read("src/routes/odeme.tsx");
     expect(page).toContain("const [whatsappUpdates, setWhatsappUpdates] = useState(false);");
-    expect(page).toContain("whatsapp_updates: whatsappUpdates,");
+    // 0850 hattı pasifken kutu gösterilmez ve izin siparişe yazılmaz.
+    expect(page).toContain("whatsapp_updates: PLATFORM_WHATSAPP_ACTIVE && whatsappUpdates,");
+    expect(page).toContain(") : PLATFORM_WHATSAPP_ACTIVE ? (");
     const orders = read("src/lib/orders.functions.ts");
     expect(orders).toContain(
       "if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);",
@@ -408,15 +411,18 @@ describe("şablon onayı bildirimi", () => {
 });
 
 describe("gizlilik metinleri", () => {
-  it("gizlilik politikası ve müşteri aydınlatması WhatsApp'ı anlatıyor; sürüm arttı", () => {
+  it("gizlilik politikası ve müşteri aydınlatması 0850'nin pasif olduğunu ve WhatsApp duyurularını anlatıyor", () => {
     const privacy = LEGAL_DOCUMENTS.privacy.paragraphs.join("\n");
-    expect(privacy).toContain("## WhatsApp bildirimleri, telefon doğrulaması ve yazışmalar");
-    expect(privacy).toContain("varsayılan olarak işaretli değildir");
+    expect(privacy).toContain("## WhatsApp duyuruları");
+    expect(privacy).toContain("otomatik sipariş bildirimi göndermez");
+    expect(privacy).toContain("ayrıca izin verdiyseniz");
     expect(privacy).toContain("KVKK m.9");
+    expect(privacy).not.toContain("0850");
     const kvkk = LEGAL_DOCUMENTS.kvkk.paragraphs.join("\n");
-    expect(kvkk).toContain("WhatsApp Business Platformu");
-    expect(LEGAL_VERSIONS.privacy).toBe(6);
-    expect(LEGAL_VERSIONS.kvkk).toBe(6);
+    expect(kvkk).toContain("WhatsApp Business üzerinden");
+    expect(kvkk).not.toContain("telefon doğrulama");
+    expect(LEGAL_VERSIONS.privacy).toBe(7);
+    expect(LEGAL_VERSIONS.kvkk).toBe(7);
     // Şartlar değişmedi: kullanıcıdan yeniden onay istenmez.
     expect(LEGAL_VERSIONS.terms).toBe(3);
   });
