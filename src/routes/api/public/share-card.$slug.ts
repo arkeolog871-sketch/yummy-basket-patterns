@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { businessShareImage } from "@/lib/share";
+import { safeShareFallbackImage } from "@/lib/share";
 import { withWorkerLocation } from "@/lib/share-card/worker-location";
 
 const SLUG = /^[a-z0-9-]{1,80}$/;
@@ -71,8 +71,7 @@ export const Route = createFileRoute("/api/public/share-card/$slug")({
           return response;
         } catch (error) {
           console.error("[share-card] çizim başarısız", slug, error);
-          const fallback =
-            fallbackImage ?? businessShareImage({ cover_image_url: null, logo_url: null });
+          const fallback = safeShareFallbackImage(fallbackImage);
           return new Response(null, {
             status: 302,
             headers: { Location: fallback, "Cache-Control": "no-store" },

@@ -4,7 +4,7 @@ import { deliverySummary } from "@/lib/delivery";
 import { formatPrice, hasListedPrice, PRICE_ON_REQUEST_LABEL } from "@/lib/format";
 import { hoursLabel } from "@/lib/hours";
 import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
-import { businessShareImage } from "@/lib/share";
+import { businessShareImage, isAllowedShareImageUrl } from "@/lib/share";
 import type { ShareCardData } from "@/lib/share-card/card";
 import { toDataUri, type WebpDecoder } from "@/lib/share-card/images";
 import { formatPhoneForCard } from "@/lib/share-card/format";
@@ -15,7 +15,8 @@ const IMAGE_TIMEOUT_MS = 4000;
 /**
  * Görsel baytlarını getirir. Kendi depomuzdaki görseller (/api/public/media/…)
  * doğrudan depodan indirilir — çalışan kendi adresine istek atıp kendini
- * beklemesin. Dış adresler yalnızca https, boyut ve süre sınırıyla.
+ * beklemesin. Dış adresler yalnız izinli görsel sunucularından (bkz.
+ * isAllowedShareImageUrl), boyut ve süre sınırıyla.
  */
 async function fetchImageBytes(url: string | null | undefined): Promise<Uint8Array | null> {
   const value = url?.trim();
@@ -33,8 +34,12 @@ async function fetchImageBytes(url: string | null | undefined): Promise<Uint8Arr
       if (error || !data || data.size > MAX_IMAGE_BYTES) return null;
       return new Uint8Array(await data.arrayBuffer());
     }
-    if (!/^https:\/\//i.test(value)) return null;
-    const response = await fetch(value, { signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS) });
+    if (!isAllowedShareImageUrl(value)) return null;
+    // Yönlendirme izlenmez: izinli bir sunucu başka bir adrese yollayamasın.
+    const response = await fetch(value, {
+      redirect: "error",
+      signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+    });
     if (!response.ok) return null;
     const length = Number(response.headers.get("content-length") ?? 0);
     if (length > MAX_IMAGE_BYTES) return null;

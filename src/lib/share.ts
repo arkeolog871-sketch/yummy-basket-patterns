@@ -91,6 +91,36 @@ export function businessShareImage(
 }
 
 /**
+ * Paylaşım kartının dışarıdan indirebileceği ve yönlendirebileceği görsel
+ * sunucuları. Kendi alan adımız dışında yalnız bilinen görsel depoları:
+ * sunucunun rastgele adreslere istek atmasını (SSRF) ve kart adresinin
+ * herhangi bir siteye yönlendirmesini önler.
+ */
+const SHARE_IMAGE_HOSTS = new Set([
+  "uygulamamcebimde.online",
+  "cdn.myikas.com",
+  "images.unsplash.com",
+]);
+
+export function isAllowedShareImageUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
+  const host = url.hostname.toLowerCase();
+  return SHARE_IMAGE_HOSTS.has(host) || host.endsWith(".supabase.co");
+}
+
+/** Kart çizilemezse yönlendirilecek görsel: izinli değilse uygulama simgesi. */
+export function safeShareFallbackImage(candidate: string | null | undefined): string {
+  if (candidate && isAllowedShareImageUrl(candidate)) return candidate;
+  return `${PRODUCTION_OAUTH_ORIGIN}/app-icon-512.png`;
+}
+
+/**
  * Bağlantı önizlemesinin görseli: işletme sayfasının görünümü (kapak, ad,
  * puan/saat, telefon, menüden ürünler) — 1080×1350 dikey JPEG, sunucuda
  * çiziliyor (src/routes/api/public/share-card.$slug.ts).

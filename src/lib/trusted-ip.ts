@@ -24,3 +24,20 @@ export function trustedClientAddress(
   if (cf) return cf;
   return "unknown";
 }
+
+/**
+ * Kayıtlarda tam IP tutulmaz (KVKK: veri en aza indirme). IPv4'ün son
+ * kısmı, IPv6'nın ilk üç bloktan sonrası sıfırlanır: kabaca ağ/bölge
+ * okunur ama kişiye ait adres saklanmaz.
+ */
+export function maskIpAddress(value: string | null | undefined): string | null {
+  const ip = value?.split(",")[0]?.trim();
+  if (!ip) return null;
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/);
+  if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0`;
+  if (ip.includes(":")) {
+    const groups = ip.split(":").filter(Boolean).slice(0, 3);
+    return groups.length ? `${groups.join(":")}::` : null;
+  }
+  return null;
+}
