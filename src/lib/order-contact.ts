@@ -72,7 +72,8 @@ export function isWhatsAppDirect(restaurantId: string | null | undefined): boole
 
 export type OrderSummaryInput = {
   businessName: string;
-  orderId: string;
+  /** Uygulamada kayıtlı sipariş varsa kodu mesaja eklenir. */
+  orderId?: string | null;
   items: ReadonlyArray<{ name: string; quantity: number; unitPrice?: number | null }>;
   /** Ürünlerin toplamı; verilmezse birim fiyatlardan hesaplanır. */
   subtotal?: number | null;
@@ -96,7 +97,7 @@ export type OrderSummaryInput = {
 export function orderToBusinessMessage(input: OrderSummaryInput): string {
   const lines = [
     `Merhaba ${input.businessName}, Silvan Cebimde'den sipariş veriyorum.`,
-    `Sipariş kodu: ${orderCode(input.orderId)}`,
+    ...(input.orderId ? [`Sipariş kodu: ${orderCode(input.orderId)}`] : []),
     "",
     "Ürünler:",
     ...input.items.map((item) =>

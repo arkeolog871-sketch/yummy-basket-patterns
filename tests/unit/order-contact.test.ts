@@ -122,9 +122,16 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
     );
     const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
     expect(checkout).toContain("whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id)");
-    // Onay düğmesi siparişi kaydedip WhatsApp'ı doğrudan işletmeye açar.
-    expect(checkout).toContain("openExternalUrl(result.whatsappHref)");
+    // Pilot: uygulamada sipariş oluşturulmaz; düğme WhatsApp'ı sipariş
+    // detaylarıyla aynı sekmede (uygulamada yerel köprüyle) hemen açar.
+    expect(checkout).toContain("sendViaWhatsApp();");
+    expect(checkout).toContain("window.location.assign(href)");
     expect(checkout).toContain("unitPrice: line.price");
+    const handler = checkout.slice(
+      checkout.indexOf("const sendViaWhatsApp"),
+      checkout.indexOf("if (cart.lines.length === 0 || !cart.restaurant)"),
+    );
+    expect(handler).not.toContain("submitOrder");
   });
 
   it("sipariş sayfası, işletme sayfası ve panel pilotu gösterir", () => {
@@ -135,5 +142,23 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
     expect(readFileSync("src/routes/vendor.dashboard.tsx", "utf8")).toContain(
       "customerStatusMessages(",
     );
+  });
+
+  it("uygulamada kayıt yokken sipariş kodu mesajda yer almaz", async () => {
+    const { orderToBusinessMessage } = await import("@/lib/order-contact");
+    const text = orderToBusinessMessage({
+      businessName: "X",
+      items: [{ name: "A", quantity: 1, unitPrice: 10 }],
+      total: 10,
+      deliveryType: "kurye",
+      recipientName: null,
+      phone: null,
+      street: null,
+      district: null,
+      city: null,
+      note: null,
+    });
+    expect(text).not.toContain("Sipariş kodu");
+    expect(text).toContain("• 1 × A");
   });
 });

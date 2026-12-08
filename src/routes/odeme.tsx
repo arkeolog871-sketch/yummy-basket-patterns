@@ -4,7 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { listAddresses } from "@/lib/addresses.functions";
-import { createOrder } from "@/lib/orders.functions";
+import { createOrder, getDirectOrderContact } from "@/lib/orders.functions";
+import { isNativeShell } from "@/lib/native-shell";
 import { attachPreInformation } from "@/lib/compliance.functions";
 import { SellerDisclosure } from "@/components/legal/SellerDisclosure";
 import { usePlatformIdentity } from "@/components/legal/LegalDocument";
@@ -136,34 +137,7 @@ function CheckoutPage() {
           },
         },
       }).catch(() => undefined);
-      // WhatsApp doğrudan sipariş pilotu: sipariş, sepet temizlenmeden önceki
-      // hâliyle (ürünler, fiyatlar, adres, not) işletmeye gidecek mesaja çevrilir.
-      const whatsappHref = isWhatsAppDirect(cart.restaurant.id)
-        ? whatsappChatLink(
-            result.business_phone,
-            orderToBusinessMessage({
-              businessName: cart.restaurant.name,
-              orderId: result.id,
-              items: cart.lines.map((line) => ({
-                name: line.name,
-                quantity: line.quantity,
-                unitPrice: line.price,
-              })),
-              subtotal: cart.subtotal,
-              deliveryFee: cart.deliveryFee,
-              total: cart.total,
-              deliveryType: cart.restaurant.deliveryType ?? null,
-              recipientName: address.recipient_name,
-              phone: address.phone,
-              street: address.street,
-              district: address.district,
-              city: address.city,
-              directions: address.directions,
-              note: note || null,
-            }),
-          )
-        : null;
-      return { ...result, whatsappHref };
+      return result;
     },
     onSuccess: (result) => {
       idempotencyKeyRef.current =
@@ -171,14 +145,8 @@ function CheckoutPage() {
           ? crypto.randomUUID()
           : `${Date.now()}`;
       cart.clear();
+      toast.success("Siparişiniz alındı!");
       navigate({ to: "/siparis/$id", params: { id: result.id } });
-      if (result.whatsappHref) {
-        // Sipariş doğrudan işletmenin WhatsApp'ına: müşteri yalnız Gönder'e basar.
-        toast.success("Siparişiniz kaydedildi. WhatsApp'ta Gönder'e basın.");
-        openExternalUrl(result.whatsappHref);
-      } else {
-        toast.success("Siparişiniz alındı!");
-      }
     },
     onError: (error) => {
       if (error instanceof PhoneVerificationNeeded) {
@@ -192,6 +160,60 @@ function CheckoutPage() {
     },
   });
 
+  // WhatsApp doğrudan sipariş pilotu: uygulamada sipariş oluşturulmaz; düğmeye
+  // basınca sepet, adres ve not mesaja çevrilir ve WhatsApp işletmenin
+  // numarasına beklemeden açılır. Numara sayfa açılırken alınır.
+  const direct = isWhatsAppDirect(cart.restaurant?.id);
+  const fetchDirectContact = useServerFn(getDirectOrderContact);
+  const directContact = useQuery({
+    queryKey: ["direct-order-contact", cart.restaurant?.id ?? null],
+    enabled: direct && Boolean(cart.restaurant?.id),
+    queryFn: () => fetchDirectContact({ data: { restaurantId: cart.restaurant!.id } }),
+    staleTime: 10 * 60_000,
+  });
+  const sendViaWhatsApp = () => {
+    const address = addresses.find((item) => item.id === selectedId);
+    if (!address || !cart.restaurant) {
+      toast.error("Adres veya sepet eksik.");
+      return;
+    }
+    const href = whatsappChatLink(
+      directContact.data?.phone ?? null,
+      orderToBusinessMessage({
+        businessName: cart.restaurant.name,
+        items: cart.lines.map((line) => ({
+          name: line.name,
+          quantity: line.quantity,
+          unitPrice: line.price,
+        })),
+        subtotal: cart.subtotal,
+        deliveryFee: cart.deliveryFee,
+        total: cart.total,
+        deliveryType: cart.restaurant.deliveryType ?? null,
+        recipientName: address.recipient_name,
+        phone: address.phone,
+        street: address.street,
+        district: address.district,
+        city: address.city,
+        directions: address.directions,
+        note: note || null,
+      }),
+    );
+    if (!href) {
+      toast.error("İşletmenin WhatsApp numarasına ulaşılamadı. Lütfen işletmeyi arayın.");
+      return;
+    }
+    cart.clear();
+    if (isNativeShell()) {
+      // Uygulamada WhatsApp yerel köprüyle açılır; uygulama ana sayfaya döner.
+      openExternalUrl(href);
+      navigate({ to: "/" });
+      return;
+    }
+    // Tarayıcıda aynı sekmede açılır: yeni pencere engellenmez. Sepetin
+    // temizlenmesi kaydedilsin diye bir an beklenir.
+    window.setTimeout(() => window.location.assign(href), 80);
+  };
   if (cart.lines.length === 0 || !cart.restaurant) {
     return (
       <div className="mx-auto max-w-lg px-4 py-24 text-center">
@@ -272,8 +294,8 @@ function CheckoutPage() {
           <span className="block font-semibold">Sipariş işletmeye WhatsApp'tan gider</span>
           <span className="block text-xs text-muted-foreground">
             Aşağıdaki düğmeye basınca WhatsApp, siparişinizin tüm detaylarıyla (ürünler, fiyatlar,
-            adres, not) işletmeye açılır; Gönder'e basmanız yeterli. İşletme size aynı sohbetten
-            döner.
+            adres, not) işletmeye açılır; Gönder'e basmanız yeterli. Siparişiniz uygulamada değil,
+            WhatsApp'ta işletmeyle birlikte yürür.
           </span>
         </p>
       ) : (
@@ -392,16 +414,28 @@ function CheckoutPage() {
         <Button
           className="mt-5 w-full rounded-full"
           size="lg"
-          disabled={!selectedId || place.isPending || !cart.meetsMinimum || !preInfoRead}
+          disabled={
+            !selectedId ||
+            place.isPending ||
+            !cart.meetsMinimum ||
+            !preInfoRead ||
+            (direct && !directContact.data?.phone)
+          }
           onClick={() => {
+            if (direct) {
+              sendViaWhatsApp();
+              return;
+            }
             if (place.isPending || submittingRef.current) return;
             place.mutate();
           }}
         >
-          {place.isPending
-            ? "Sipariş gönderiliyor…"
-            : isWhatsAppDirect(cart.restaurant.id)
-              ? "Siparişi WhatsApp'tan gönder · Ödeme yükümlülüğü doğar"
+          {direct
+            ? directContact.isLoading
+              ? "Hazırlanıyor…"
+              : "Siparişi WhatsApp'tan gönder"
+            : place.isPending
+              ? "Sipariş gönderiliyor…"
               : "Siparişi onayla · Ödeme yükümlülüğü doğar"}
         </Button>
         {verifyPhone ? (

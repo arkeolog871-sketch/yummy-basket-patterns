@@ -37,15 +37,12 @@ export const createOrder = createServerFn({ method: "POST" })
         placeOrder(data, context),
       );
       if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);
-      // WhatsApp doğrudan sipariş pilotu: istemci siparişi işletmenin kendi
-      // WhatsApp numarasına gönderir; numara burada verilir.
-      const businessPhone = await pilotBusinessPhone(data.restaurant_id);
       try {
         const { finishPlacedOrder } = await import("./order-vendor-alert.server");
-        return { ...(await finishPlacedOrder(placed)), business_phone: businessPhone };
+        return await finishPlacedOrder(placed);
       } catch {
         console.error("[order-vendor-alert] bildirim başlatılamadı", { orderId: placed.id });
-        return { ok: true as const, ...placed, business_phone: businessPhone };
+        return { ok: true as const, ...placed };
       }
     } catch (error) {
       logOrderFailure({
@@ -64,22 +61,6 @@ export const createOrder = createServerFn({ method: "POST" })
       };
     }
   });
-
-async function pilotBusinessPhone(restaurantId: string): Promise<string | null> {
-  const { isWhatsAppDirect } = await import("./order-contact");
-  if (!isWhatsAppDirect(restaurantId)) return null;
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
-      .from("restaurants")
-      .select("contact_phone")
-      .eq("id", restaurantId)
-      .maybeSingle();
-    return data?.contact_phone ?? null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * WhatsApp izni sipariş kaydından sonra yazılır: sipariş oluşturma
@@ -483,5 +464,27 @@ export const getMyOrder = createServerFn({ method: "GET" })
         .eq("id", order.restaurant_id)
         .maybeSingle();
       return { ...order, business_phone: business?.contact_phone ?? null };
+    }),
+  );
+
+/**
+ * WhatsApp doğrudan sipariş pilotu: ödeme sayfası açılırken işletmenin
+ * WhatsApp numarası alınır; düğmeye basınca beklemeden WhatsApp açılır.
+ * İşletme telefonu zaten işletme sayfasında herkese açık. Pilot dışındaki
+ * işletmede null döner.
+ */
+export const getDirectOrderContact = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ restaurantId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) =>
+    runServerFn(async () => {
+      const { isWhatsAppDirect } = await import("./order-contact");
+      if (!isWhatsAppDirect(data.restaurantId)) return { phone: null };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: row } = await supabaseAdmin
+        .from("restaurants")
+        .select("contact_phone, is_active")
+        .eq("id", data.restaurantId)
+        .maybeSingle();
+      return { phone: row?.is_active ? (row.contact_phone ?? null) : null };
     }),
   );
