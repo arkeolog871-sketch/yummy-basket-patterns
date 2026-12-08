@@ -95,6 +95,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
+import { SellerIdentityCard } from "@/components/business/SellerIdentityCard";
 import {
   PHONE_FORMAT_MESSAGE,
   WHATSAPP_MOBILE_MESSAGE,
@@ -1539,6 +1540,9 @@ function BusinessPanel({
                 void businessQueryClient.invalidateQueries({ queryKey: ["admin-data"] })
               }
             />
+          ) : null}
+          {editTarget ? (
+            <SellerIdentityCard variant="founder" restaurantId={editTarget.id} />
           ) : null}
           <div className="space-y-3 rounded-2xl border border-border p-3">
             <p className="text-xs font-medium text-muted-foreground">

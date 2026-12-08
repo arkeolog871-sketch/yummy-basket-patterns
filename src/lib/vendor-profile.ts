@@ -9,8 +9,9 @@ import { parseDecimalInput } from "./decimal-input";
  * İsim ve kategori BİLEREK yok: ikisi de kurucu/sayfa yöneticisi onayından
  * geçiyor (isim paylaşım bağlantısını ve aramayı, kategori ana sayfa
  * filtrelerini belirliyor). E-posta da yok: giriş hesabının kimliği, panelden
- * değişirse hesap ile işletme bağı kopar. Yayın durumu, puan, sıra ve yasal
- * bilgiler de kurucu tarafında kalıyor.
+ * değişirse hesap ile işletme bağı kopar. Yayın durumu, puan ve sıra da
+ * kurucu tarafında kalıyor. Resmî satıcı bilgileri (unvan, vergi) ayrı bir
+ * kartla kaydedilir (seller-identity.ts).
  *
  * Şema `.strict()`: istemci bu listede olmayan bir alan gönderirse (ör. `name`)
  * istek reddedilir, sessizce yok sayılmaz.
