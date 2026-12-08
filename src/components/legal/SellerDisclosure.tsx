@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getSellerDisclosure } from "@/lib/compliance.functions";
+import { SELLER_TYPES, isSellerType } from "@/lib/seller-identity";
 
 /** Satıcı (işletme) ile platform rolünü ayrıştıran bilgi kutusu. */
 export function SellerDisclosure({ restaurantId }: { restaurantId: string }) {
@@ -18,7 +19,11 @@ export function SellerDisclosure({ restaurantId }: { restaurantId: string }) {
       {address ? <p>Adres: {address}</p> : null}
       {data.contact_phone ? <p>Telefon: {data.contact_phone}</p> : null}
       {data.contact_email ? <p>E-posta: {data.contact_email}</p> : null}
+      {isSellerType(data.legal_entity_type) ? (
+        <p>Vergi durumu: {SELLER_TYPES[data.legal_entity_type]}</p>
+      ) : null}
       {data.tax_office ? <p>Vergi dairesi: {data.tax_office}</p> : null}
+      {data.tax_no ? <p>Vergi no: {data.tax_no}</p> : null}
       {data.mersis_no ? <p>MERSİS: {data.mersis_no}</p> : null}
       {data.opens_at && data.closes_at ? (
         <p>

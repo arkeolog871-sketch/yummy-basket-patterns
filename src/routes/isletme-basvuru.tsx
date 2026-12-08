@@ -645,6 +645,10 @@ function BusinessApplicationPage() {
             onChange={(event) => setForm({ ...form, contact_phone: event.target.value })}
             required
           />
+          <p className="text-xs leading-5 text-muted-foreground">
+            Resmî unvan ve vergi bilgilerinizi (isteğe bağlı) başvurunuz onaylandıktan sonra işletme
+            panelindeki "İşletmem" sekmesinden ekleyebilirsiniz.
+          </p>
           <Input
             placeholder="Yetkili ad soyad (kişisel isim)"
             autoComplete="name"

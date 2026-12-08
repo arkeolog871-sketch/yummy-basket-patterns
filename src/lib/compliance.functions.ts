@@ -505,13 +505,17 @@ export const getSellerDisclosure = createServerFn({ method: "GET" })
       const { data: r } = await supabaseAdmin
         .from("restaurants")
         .select(
-          "name, legal_name, legal_entity_type, tax_office, mersis_no, address, district, city, contact_phone, contact_email, delivery_type, delivery_fee, min_order, opens_at, closes_at, sector",
+          "name, legal_name, legal_entity_type, tax_office, tax_no, mersis_no, address, district, city, contact_phone, contact_email, delivery_type, delivery_fee, min_order, opens_at, closes_at, sector",
         )
         .eq("id", data.restaurantId)
         .eq("is_active", true)
         .maybeSingle();
       if (!r) return null;
-      return r;
+      // Şahıs işletmesinde vergi numarası TC kimlik numarasıdır: yalnız
+      // şirketlerin vergi numarası müşteriye gösterilir.
+      const { publicTaxNo } = await import("./seller-identity");
+      const { tax_no, ...rest } = r;
+      return { ...rest, tax_no: publicTaxNo(r.legal_entity_type, tax_no) };
     }),
   );
 

@@ -29,6 +29,7 @@ import { ProductImportPanel } from "@/components/products/ProductImportPanel";
 import { SyncTokenPanel } from "@/components/products/SyncTokenPanel";
 import { MediaPanel } from "@/components/vendor/MediaPanel";
 import { VendorProfileForm } from "@/components/vendor/VendorProfileForm";
+import { SellerIdentityCard } from "@/components/business/SellerIdentityCard";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { useAccess } from "@/hooks/useAccess";
 import { useAuth } from "@/hooks/useAuth";
@@ -513,6 +514,7 @@ function VendorDashboard() {
               </div>
             </section>
             <VendorProfileForm onSaved={invalidate} />
+            <SellerIdentityCard variant="vendor" />
           </TabsContent>
 
           <TabsContent value="hesap" className="mt-5 space-y-4">
