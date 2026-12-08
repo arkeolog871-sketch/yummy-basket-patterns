@@ -73,7 +73,10 @@ export function isWhatsAppDirect(restaurantId: string | null | undefined): boole
 export type OrderSummaryInput = {
   businessName: string;
   orderId: string;
-  items: ReadonlyArray<{ name: string; quantity: number }>;
+  items: ReadonlyArray<{ name: string; quantity: number; unitPrice?: number | null }>;
+  /** Ürünlerin toplamı; verilmezse birim fiyatlardan hesaplanır. */
+  subtotal?: number | null;
+  deliveryFee?: number | null;
   total: number;
   deliveryType: string | null;
   recipientName: string | null;
@@ -81,19 +84,39 @@ export type OrderSummaryInput = {
   street: string | null;
   district: string | null;
   city: string | null;
+  directions?: string | null;
   note: string | null;
 };
 
-/** Müşterinin işletmeye WhatsApp'tan göndereceği sipariş özeti. */
+/**
+ * Müşterinin işletmeye WhatsApp'tan gönderdiği sipariş: ürünler (adet,
+ * birim fiyat, tutar), ara toplam, teslimat ücreti, toplam, ödeme,
+ * teslimat/adres, not ve alıcı. İşletme siparişi bu mesajdan hazırlar.
+ */
 export function orderToBusinessMessage(input: OrderSummaryInput): string {
   const lines = [
-    `Merhaba ${input.businessName}, Silvan Cebimde'den sipariş verdim.`,
+    `Merhaba ${input.businessName}, Silvan Cebimde'den sipariş veriyorum.`,
     `Sipariş kodu: ${orderCode(input.orderId)}`,
     "",
-    ...input.items.map((item) => `${item.quantity} × ${item.name}`),
+    "Ürünler:",
+    ...input.items.map((item) =>
+      item.unitPrice != null
+        ? `• ${item.quantity} × ${item.name} (${formatPrice(item.unitPrice)}) = ${formatPrice(item.unitPrice * item.quantity)}`
+        : `• ${item.quantity} × ${item.name}`,
+    ),
     "",
-    `Tutar: ${formatPrice(input.total)} (kapıda ödeme)`,
   ];
+  const computed = input.items.every((item) => item.unitPrice != null)
+    ? input.items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
+    : null;
+  const subtotal = input.subtotal ?? computed;
+  if (subtotal != null) lines.push(`Ara toplam: ${formatPrice(subtotal)}`);
+  if (input.deliveryType !== "gel_al" && input.deliveryFee != null) {
+    lines.push(
+      `Teslimat ücreti: ${input.deliveryFee > 0 ? formatPrice(input.deliveryFee) : "Ücretsiz"}`,
+    );
+  }
+  lines.push(`Toplam: ${formatPrice(input.total)}`, "Ödeme: Kapıda (nakit veya kart)", "");
   if (input.deliveryType === "gel_al") {
     lines.push("Teslimat: Gelip alacağım");
   } else {
@@ -101,6 +124,7 @@ export function orderToBusinessMessage(input: OrderSummaryInput): string {
       .filter((part) => part && part.trim())
       .join(", ");
     if (address) lines.push(`Adres: ${address}`);
+    if (input.directions?.trim()) lines.push(`Adres tarifi: ${input.directions.trim()}`);
   }
   if (input.note?.trim()) lines.push(`Not: ${input.note.trim()}`);
   const who = [input.recipientName?.trim(), input.phone?.trim()].filter(Boolean).join(" · ");
