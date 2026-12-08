@@ -312,7 +312,9 @@ describe("izin ve sipariş akışı", () => {
   it("ödeme sayfasında izin kutusu varsayılan boş ve siparişe gidiyor", () => {
     const page = read("src/routes/odeme.tsx");
     expect(page).toContain("const [whatsappUpdates, setWhatsappUpdates] = useState(false);");
-    expect(page).toContain("whatsapp_updates: whatsappUpdates,");
+    expect(page).toContain(
+      "whatsapp_updates: whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id),",
+    );
     const orders = read("src/lib/orders.functions.ts");
     expect(orders).toContain(
       "if (data.whatsapp_updates) await recordWhatsAppConsent(placed.id, context.userId);",

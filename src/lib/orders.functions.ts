@@ -447,7 +447,7 @@ export const getMyOrder = createServerFn({ method: "GET" })
       const { data: order, error } = await context.supabase
         .from("orders")
         .select(
-          "*, restaurants(name, slug, delivery_minutes), order_items(id, name, quantity, unit_price)",
+          "*, restaurants(name, slug, delivery_minutes, delivery_type), order_items(id, name, quantity, unit_price)",
         )
         .eq("id", data.id)
         .eq("user_id", context.userId)

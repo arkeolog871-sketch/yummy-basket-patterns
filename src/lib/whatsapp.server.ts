@@ -266,41 +266,6 @@ export async function fetchAllTemplateStatuses(): Promise<Map<
   }
 }
 
-/**
- * Bildirim hattına yazana otomatik yönlendirme cevabı. Kişi az önce yazdığı
- * için 24 saatlik pencere açık; şablon gerekmez, ücretsizdir.
- */
-export async function sendAutoReplyText(input: {
-  to: string;
-  body: string;
-  restaurantId?: string | null;
-  orderId?: string | null;
-}): Promise<boolean> {
-  if (!whatsappConfigured()) return false;
-  const { AUTO_REPLY_MARK } = await import("./order-contact");
-  const result = await callGraph(buildTextPayload(input.to, input.body));
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const now = new Date().toISOString();
-    await supabaseAdmin.from("whatsapp_messages").insert({
-      direction: "out",
-      wa_id: input.to,
-      body: input.body,
-      template_name: AUTO_REPLY_MARK,
-      restaurant_id: input.restaurantId ?? null,
-      order_id: input.orderId ?? null,
-      status: result.ok ? "sent" : "failed",
-      wa_message_id: result.ok ? result.waMessageId : null,
-      error: result.ok ? null : describeWhatsAppError(result.code, result.message),
-      created_at: now,
-      updated_at: now,
-    });
-  } catch {
-    console.error("[whatsapp] otomatik cevap kaydı yazılamadı");
-  }
-  return result.ok;
-}
-
 /** Gelen kutusundan serbest metin cevap (müşteri son 24 saatte yazmış olmalı). */
 export async function sendWhatsAppText(input: {
   to: string;

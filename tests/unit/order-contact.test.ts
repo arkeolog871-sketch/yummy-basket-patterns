@@ -3,12 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   businessToCustomerText,
   contactLinks,
-  customerAutoReply,
   customerToBusinessText,
   orderCode,
   whatsappChatLink,
 } from "@/lib/order-contact";
-import { pickInboundRoute } from "@/lib/whatsapp-routing.server";
 
 const ORDER = "3f2a9c1e-1111-4222-8333-444455556666";
 
@@ -37,53 +35,98 @@ describe("doğrudan iletişim bağlantıları", () => {
       }),
     ).toContain("Merhaba Ayşe, Kahve Diyarı olarak");
   });
-  it("müşteriye otomatik cevap işletmenin telefonunu ve WhatsApp'ını verir", () => {
-    const reply = customerAutoReply({
-      businessName: "Kahve Diyarı",
-      businessPhone: "05321234567",
-      orderId: ORDER,
-    });
-    expect(reply).toContain("işletmeye iletilmez");
-    expect(reply).toContain("Telefon: 0532 123 45 67");
-    expect(reply).toContain("WhatsApp: https://wa.me/905321234567");
-  });
-});
-
-describe("gelen mesajın yönlendirilmesi", () => {
-  const businesses = [{ id: "r1", contact_phone: "0532 111 22 33" }];
-  const orders = [
-    { id: "o2", phone: "0544 999 88 77", restaurant_id: "r2" },
-    { id: "o1", phone: "05449998877", restaurant_id: "r1" },
-  ];
-  it("işletme numarası işletme sayılır", () => {
-    expect(pickInboundRoute("905321112233", businesses, orders)).toEqual({
-      kind: "business",
-      restaurantId: "r1",
-    });
-  });
-  it("müşteri en son siparişinin işletmesine yönlendirilir", () => {
-    expect(pickInboundRoute("905449998877", businesses, orders)).toEqual({
-      kind: "customer",
-      restaurantId: "r2",
-      orderId: "o2",
-    });
-  });
-  it("tanınmayan numara", () => {
-    expect(pickInboundRoute("905000000000", businesses, orders)).toEqual({ kind: "unknown" });
-  });
 });
 
 describe("bağlantılar", () => {
-  it("web kancası yalnız yeni mesajları yönlendirir", () => {
-    const route = readFileSync("src/routes/api/public/whatsapp.webhook.ts", "utf8");
-    expect(route).toContain("if (!error) newSenders.add(message.waId)");
-    expect(route).toContain("routeInboundMessage(waId)");
-  });
   it("müşteri sipariş sayfasında ve işletme panelinde iletişim düğmeleri var", () => {
     expect(readFileSync("src/routes/siparis.$id.tsx", "utf8")).toContain("<BusinessContactCard");
     expect(readFileSync("src/routes/vendor.dashboard.tsx", "utf8")).toContain(
       "<CustomerContactButtons",
     );
     expect(readFileSync("src/lib/orders.functions.ts", "utf8")).toContain("business_phone:");
+  });
+});
+
+describe("WhatsApp doğrudan sipariş (pilot)", () => {
+  const SIMPIL = "557b3793-1b1c-4198-817a-a31f6db43eb4";
+
+  it("pilot yalnız Simpil Çiftliği", async () => {
+    const { isWhatsAppDirect } = await import("@/lib/order-contact");
+    expect(isWhatsAppDirect(SIMPIL)).toBe(true);
+    expect(isWhatsAppDirect("00000000-0000-4000-8000-000000000000")).toBe(false);
+    expect(isWhatsAppDirect(null)).toBe(false);
+  });
+
+  it("sipariş özeti: kod, ürünler, tutar, adres, not, alıcı", async () => {
+    const { orderToBusinessMessage } = await import("@/lib/order-contact");
+    const text = orderToBusinessMessage({
+      businessName: "Simpil Çiftliği",
+      orderId: ORDER,
+      items: [
+        { name: "Hindi göğüs", quantity: 2 },
+        { name: "Yumurta (30'lu)", quantity: 1 },
+      ],
+      total: 640,
+      deliveryType: "kurye",
+      recipientName: "Ayşe",
+      phone: "0532 123 45 67",
+      street: "Atatürk Cd. No 5",
+      district: "Silvan",
+      city: "Diyarbakır",
+      note: "Zile basmayın",
+    });
+    expect(text).toContain("Sipariş kodu: 3F2A9C1E");
+    expect(text).toContain("2 × Hindi göğüs");
+    expect(text).toContain("(kapıda ödeme)");
+    expect(text).toContain("Adres: Atatürk Cd. No 5, Silvan / Diyarbakır");
+    expect(text).toContain("Not: Zile basmayın");
+    expect(text).toContain("Alıcı: Ayşe · 0532 123 45 67");
+  });
+
+  it("gel-al siparişinde adres yerine 'gelip alacağım', durumda 'Hazır'", async () => {
+    const { orderToBusinessMessage, customerStatusMessages } = await import("@/lib/order-contact");
+    const text = orderToBusinessMessage({
+      businessName: "X",
+      orderId: ORDER,
+      items: [],
+      total: 10,
+      deliveryType: "gel_al",
+      recipientName: null,
+      phone: null,
+      street: "a",
+      district: "b",
+      city: "c",
+      note: null,
+    });
+    expect(text).toContain("Teslimat: Gelip alacağım");
+    expect(text).not.toContain("Adres:");
+    const labels = customerStatusMessages({
+      businessName: "X",
+      recipientName: "Ali",
+      orderId: ORDER,
+      deliveryType: "gel_al",
+    }).map((m) => m.label);
+    expect(labels).toEqual(["Hazırlanıyor", "Hazır", "Teslim edildi"]);
+  });
+
+  it("pilot işletmeye 0850'den bildirim gitmez", () => {
+    expect(readFileSync("src/lib/order-vendor-alert.server.ts", "utf8")).toContain(
+      "if (isWhatsAppDirect(restaurant.id)) return;",
+    );
+    expect(readFileSync("src/lib/order-customer-alert.server.ts", "utf8")).toContain(
+      "if (isWhatsAppDirect(order.restaurant_id)) return;",
+    );
+    const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
+    expect(checkout).toContain("whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id)");
+  });
+
+  it("sipariş sayfası, işletme sayfası ve panel pilotu gösterir", () => {
+    expect(readFileSync("src/routes/siparis.$id.tsx", "utf8")).toContain("<WhatsAppOrderCard");
+    expect(readFileSync("src/routes/restoran.$slug.tsx", "utf8")).toContain(
+      "whatsapp={isWhatsAppDirect(restaurant.id)}",
+    );
+    expect(readFileSync("src/routes/vendor.dashboard.tsx", "utf8")).toContain(
+      "customerStatusMessages(",
+    );
   });
 });

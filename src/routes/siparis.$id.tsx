@@ -15,7 +15,14 @@ import {
 } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, Phone } from "lucide-react";
-import { contactLinks, customerToBusinessText, orderCode } from "@/lib/order-contact";
+import {
+  contactLinks,
+  customerToBusinessText,
+  isWhatsAppDirect,
+  orderCode,
+  orderToBusinessMessage,
+  whatsappChatLink,
+} from "@/lib/order-contact";
 import { openTelLink, openWhatsAppLink } from "@/lib/open-contact";
 
 const CANCEL_WINDOW_MS = 4 * 60 * 1000;
@@ -105,6 +112,28 @@ function OrderDetailPage() {
         {formatDateTime(order.created_at)} · {ORDER_STATUS_LABELS[order.status] ?? order.status}
         {" · "}Sipariş kodu {orderCode(order.id)}
       </p>
+
+      {isWhatsAppDirect(order.restaurant_id) && !cancelled ? (
+        <WhatsAppOrderCard
+          phone={order.business_phone}
+          message={orderToBusinessMessage({
+            businessName: order.restaurants?.name ?? "İşletme",
+            orderId: order.id,
+            items: (order.order_items ?? []).map((line) => ({
+              name: line.name,
+              quantity: line.quantity,
+            })),
+            total: Number(order.total),
+            deliveryType: order.restaurants?.delivery_type ?? null,
+            recipientName: order.recipient_name,
+            phone: order.phone,
+            street: order.street,
+            district: order.district,
+            city: order.city,
+            note: order.note,
+          })}
+        />
+      ) : null}
 
       <BusinessContactCard
         businessName={order.restaurants?.name ?? "İşletme"}
@@ -252,6 +281,38 @@ function BusinessContactCard({
           </Button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * WhatsApp doğrudan sipariş (pilot): sipariş özeti müşterinin kendi
+ * WhatsApp'ından işletmenin numarasına gönderilir. Platform numarası
+ * kullanılmaz; müşteri ile işletme aynı sohbette buluşur.
+ */
+function WhatsAppOrderCard({ phone, message }: { phone: string | null; message: string }) {
+  const href = whatsappChatLink(phone, message);
+  if (!href) return null;
+  return (
+    <div
+      className="mt-4 rounded-3xl border-2 border-primary/40 bg-primary/5 p-5 shadow-card"
+      data-testid="whatsapp-order-card"
+    >
+      <p className="text-base font-semibold">Siparişinizi işletmeye WhatsApp'tan gönderin</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Düğmeye basınca WhatsApp sipariş özetinizle açılır; <b>Gönder</b>'e basmanız yeterli.
+        İşletme size aynı sohbetten dönecek.
+      </p>
+      <Button asChild size="lg" className="mt-4 w-full rounded-full">
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event) => openWhatsAppLink(event, href)}
+        >
+          <MessageCircle className="mr-2 size-5" aria-hidden /> Siparişi WhatsApp'tan gönder
+        </a>
+      </Button>
     </div>
   );
 }

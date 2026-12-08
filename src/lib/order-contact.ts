@@ -1,3 +1,4 @@
+import { formatPrice } from "./format";
 import { formatPhoneDisplay, toTelHref } from "./phone";
 import { toWhatsAppId } from "./whatsapp";
 
@@ -52,46 +53,95 @@ export function businessToCustomerText(input: {
   return `Merhaba${name}, ${input.businessName} olarak Silvan Cebimde üzerinden verdiğiniz ${orderCode(input.orderId)} kodlu sipariş hakkında yazıyoruz.`;
 }
 
-/** Bildirim hattına yazan müşteriye: siparişinin işletmesine yönlendirme. */
-export function customerAutoReply(input: {
+// ------------------------------------------------------------------
+// WhatsApp doğrudan sipariş (pilot)
+//
+// Platform numarası (0850) kullanılmaz: sipariş verilince müşterinin kendi
+// WhatsApp'ı işletmenin numarasına sipariş özetiyle açılır, müşteri
+// "Gönder"e basar; durum mesajlarını işletme kendi WhatsApp'ından gönderir.
+// Pilot listesindeki işletmelere 0850'den hiçbir bildirim gitmez.
+
+/** Pilot işletmeler (restaurants.id). İlk deneme: Simpil Çiftliği. */
+export const WHATSAPP_DIRECT_PILOT_IDS: ReadonlySet<string> = new Set([
+  "557b3793-1b1c-4198-817a-a31f6db43eb4",
+]);
+
+export function isWhatsAppDirect(restaurantId: string | null | undefined): boolean {
+  return Boolean(restaurantId && WHATSAPP_DIRECT_PILOT_IDS.has(restaurantId));
+}
+
+export type OrderSummaryInput = {
   businessName: string;
-  businessPhone: string | null;
   orderId: string;
-}): string {
-  const links = contactLinks(
-    input.businessPhone,
-    customerToBusinessText({ businessName: input.businessName, orderId: input.orderId }),
-  );
+  items: ReadonlyArray<{ name: string; quantity: number }>;
+  total: number;
+  deliveryType: string | null;
+  recipientName: string | null;
+  phone: string | null;
+  street: string | null;
+  district: string | null;
+  city: string | null;
+  note: string | null;
+};
+
+/** Müşterinin işletmeye WhatsApp'tan göndereceği sipariş özeti. */
+export function orderToBusinessMessage(input: OrderSummaryInput): string {
   const lines = [
-    "Merhaba, bu numara Silvan Cebimde'nin otomatik bildirim hattıdır; buraya yazılan mesajlar işletmeye iletilmez.",
+    `Merhaba ${input.businessName}, Silvan Cebimde'den sipariş verdim.`,
+    `Sipariş kodu: ${orderCode(input.orderId)}`,
     "",
-    `Siparişinizle ilgili ${input.businessName} ile doğrudan iletişime geçebilirsiniz:`,
+    ...input.items.map((item) => `${item.quantity} × ${item.name}`),
+    "",
+    `Tutar: ${formatPrice(input.total)} (kapıda ödeme)`,
   ];
-  if (links.phoneDisplay) lines.push(`Telefon: ${links.phoneDisplay}`);
-  if (links.whatsappHref) lines.push(`WhatsApp: ${whatsappChatLink(input.businessPhone)}`);
-  lines.push("", "İşletmenin iletişim bilgileri uygulamada sipariş ayrıntısında da yer alır.");
+  if (input.deliveryType === "gel_al") {
+    lines.push("Teslimat: Gelip alacağım");
+  } else {
+    const address = [input.street, [input.district, input.city].filter(Boolean).join(" / ")]
+      .filter((part) => part && part.trim())
+      .join(", ");
+    if (address) lines.push(`Adres: ${address}`);
+  }
+  if (input.note?.trim()) lines.push(`Not: ${input.note.trim()}`);
+  const who = [input.recipientName?.trim(), input.phone?.trim()].filter(Boolean).join(" · ");
+  if (who) lines.push(`Alıcı: ${who}`);
   return lines.join("\n");
 }
 
-/** Siparişi bulunamayan kişiye genel yönlendirme. */
-export const UNKNOWN_SENDER_AUTO_REPLY = [
-  "Merhaba, bu numara Silvan Cebimde'nin otomatik bildirim hattıdır; buraya yazılan mesajlar işletmelere iletilmez.",
-  "",
-  "Bir siparişinizle ilgiliyse işletmenin telefonu ve WhatsApp bağlantısı uygulamada Siparişlerim > sipariş ayrıntısında yer alır.",
-  "",
-  "Platformla ilgili bir konuysa mesajınız ekibimize ulaştı, en kısa sürede dönüş yapacağız.",
-].join("\n");
-
-/** Bildirim hattına yazan işletmeye: müşteriye panelden ulaşma bilgisi. */
-export const BUSINESS_AUTO_REPLY = [
-  "Merhaba, bu numaraya yazdığınız mesajlar müşteriye değil Silvan Cebimde ekibine ulaşır.",
-  "",
-  "Müşteriye ulaşmak için işletme panelinde siparişin üzerindeki Ara veya WhatsApp'tan yaz düğmelerini kullanın.",
-  "",
-  "Platformla ilgili sorunuz için mesajınızı aldık, en kısa sürede dönüş yapacağız.",
-].join("\n");
-
-/** Aynı kişiye otomatik cevap en fazla bu aralıkta bir kez gider. */
-export const AUTO_REPLY_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-export const AUTO_REPLY_MARK = "otomatik_yonlendirme";
+/** İşletmenin müşteriye kendi WhatsApp'ından göndereceği durum mesajları. */
+export function customerStatusMessages(input: {
+  businessName: string;
+  recipientName: string | null;
+  orderId: string;
+  deliveryType: string | null;
+}): Array<{ key: string; label: string; text: string }> {
+  const hello = input.recipientName?.trim()
+    ? `Merhaba ${input.recipientName.trim()}, `
+    : "Merhaba, ";
+  const code = orderCode(input.orderId);
+  const sign = `\n– ${input.businessName}`;
+  const pickup = input.deliveryType === "gel_al";
+  return [
+    {
+      key: "preparing",
+      label: "Hazırlanıyor",
+      text: `${hello}${code} kodlu siparişinizi aldık, hazırlıyoruz.${sign}`,
+    },
+    pickup
+      ? {
+          key: "ready",
+          label: "Hazır",
+          text: `${hello}${code} kodlu siparişiniz hazır, gelip teslim alabilirsiniz.${sign}`,
+        }
+      : {
+          key: "on_the_way",
+          label: "Yola çıktı",
+          text: `${hello}${code} kodlu siparişiniz yola çıktı, kısa süre içinde adresinizde olacak.${sign}`,
+        },
+    {
+      key: "delivered",
+      label: "Teslim edildi",
+      text: `${hello}${code} kodlu siparişiniz teslim edildi. Bizi tercih ettiğiniz için teşekkür ederiz!${sign}`,
+    },
+  ];
+}
