@@ -549,6 +549,29 @@ export function latestTemplateStates(
   return [...states.values()];
 }
 
+/**
+ * Meta'dan doğrudan okunan güncel durum varsa onu esas alır (web kancası
+ * olayı kaçmış ya da abonelikten önce gelmiş olabilir); yoksa kayıttaki
+ * son olay kalır. Ret sebebi yalnız kayıtta bulunur, korunur.
+ */
+export function mergeLiveTemplateStates(
+  states: WhatsAppTemplateState[],
+  live: ReadonlyMap<string, { status: string; category: string | null }> | null,
+): WhatsAppTemplateState[] {
+  if (!live) return states;
+  return states.map((state) => {
+    const current = live.get(state.name);
+    // Meta listesinde hiç yoksa şablon oluşturulmamış (ya da silinmiş).
+    if (!current) return { ...state, status: "NOT_FOUND", statusAt: null, reason: null };
+    return {
+      ...state,
+      status: current.status,
+      category: current.category ?? state.category,
+      reason: current.status === state.status ? state.reason : null,
+    };
+  });
+}
+
 /** Şablon durumunun Türkçe etiketi ve tonu (panel rozeti). */
 export function templateStateLabel(state: WhatsAppTemplateState): {
   label: string;
@@ -563,5 +586,9 @@ export function templateStateLabel(state: WhatsAppTemplateState): {
   if (state.status === "REJECTED") return { label: "Reddedildi", tone: "warn" };
   if (state.status === "PAUSED") return { label: "Durduruldu", tone: "warn" };
   if (state.status === "DISABLED") return { label: "Kapatıldı", tone: "warn" };
+  if (state.status === "PENDING" || state.status === "IN_APPEAL") {
+    return { label: "İnceleniyor", tone: "wait" };
+  }
+  if (state.status === "NOT_FOUND") return { label: "Meta'da oluşturulmadı", tone: "warn" };
   return { label: state.status.toLowerCase(), tone: "wait" };
 }

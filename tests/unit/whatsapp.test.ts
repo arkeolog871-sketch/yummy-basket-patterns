@@ -496,3 +496,27 @@ describe("yalnız WhatsApp kaldı", () => {
     expect(read("public/sw.js")).toContain("self.registration.unregister()");
   });
 });
+
+describe("şablon durumu: Meta'dan canlı okuma", () => {
+  it("canlı durum kayıttaki eksik durumu tamamlar; listede olmayan şablon 'oluşturulmadı' görünür", async () => {
+    const { latestTemplateStates, mergeLiveTemplateStates, templateStateLabel } =
+      await import("@/lib/whatsapp");
+    const states = latestTemplateStates([]);
+    const live = new Map([
+      ["isletme_yeni_siparis", { status: "APPROVED", category: "UTILITY" }],
+      ["musteri_siparis_yolda", { status: "PENDING", category: "UTILITY" }],
+    ]);
+    const merged = new Map(mergeLiveTemplateStates(states, live).map((s) => [s.name, s]));
+    expect(templateStateLabel(merged.get("isletme_yeni_siparis")!).label).toBe("Onaylı");
+    expect(templateStateLabel(merged.get("musteri_siparis_yolda")!).label).toBe("İnceleniyor");
+    expect(templateStateLabel(merged.get("telefon_dogrulama")!).label).toBe(
+      "Meta'da oluşturulmadı",
+    );
+  });
+
+  it("Meta okunamazsa kayıttaki durum aynen kalır", async () => {
+    const { latestTemplateStates, mergeLiveTemplateStates } = await import("@/lib/whatsapp");
+    const states = latestTemplateStates([]);
+    expect(mergeLiveTemplateStates(states, null)).toEqual(states);
+  });
+});

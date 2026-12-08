@@ -211,13 +211,15 @@ export const listWhatsAppTemplateStatus = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(200);
       if (error) throw new Error(error.message);
-      const { latestTemplateStates } = await import("./whatsapp");
-      return latestTemplateStates(
+      const { latestTemplateStates, mergeLiveTemplateStates } = await import("./whatsapp");
+      const { fetchAllTemplateStatuses } = await import("./whatsapp.server");
+      const states = latestTemplateStates(
         (data ?? []).map((row) => ({
           action: row.action,
           detail: (row.detail ?? {}) as Record<string, unknown>,
           created_at: row.created_at,
         })),
       );
+      return mergeLiveTemplateStates(states, await fetchAllTemplateStatuses());
     }),
   );

@@ -228,6 +228,44 @@ export async function fetchTemplateStatus(name: string): Promise<string | null> 
   }
 }
 
+/**
+ * Hesaptaki tüm şablonların Meta'daki güncel durumu (Türkçe olanlar):
+ * ad → { durum, kategori }. Web kancası aboneliğinden önce gelen onay
+ * haberleri sistemde yok; panel durumu buradan da okur. Okunamazsa null.
+ */
+export async function fetchAllTemplateStatuses(): Promise<Map<
+  string,
+  { status: string; category: string | null }
+> | null> {
+  const token = whatsappAccessToken();
+  if (!token) return null;
+  const waba = process.env["WHATSAPP_WABA_ID"]?.trim() || WHATSAPP_DEFAULT_WABA_ID;
+  try {
+    const url = new URL(
+      `https://graph.facebook.com/${WHATSAPP_GRAPH_VERSION}/${waba}/message_templates`,
+    );
+    url.searchParams.set("fields", "name,status,category,language");
+    url.searchParams.set("limit", "100");
+    const response = await fetch(url, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const json = (await response.json().catch(() => null)) as {
+      data?: Array<{ name?: string; status?: string; category?: string; language?: string }>;
+    } | null;
+    const out = new Map<string, { status: string; category: string | null }>();
+    for (const item of json?.data ?? []) {
+      if (!item.name || !item.status) continue;
+      if (item.language && item.language !== "tr") continue;
+      out.set(item.name, { status: item.status, category: item.category ?? null });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 /** Gelen kutusundan serbest metin cevap (müşteri son 24 saatte yazmış olmalı). */
 export async function sendWhatsAppText(input: {
   to: string;

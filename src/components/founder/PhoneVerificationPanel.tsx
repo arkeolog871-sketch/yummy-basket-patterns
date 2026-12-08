@@ -18,6 +18,14 @@ import { toPublicErrorMessage } from "@/lib/public-error";
 
 const SETTINGS_KEY = ["phone-verification-settings"];
 
+function templateStatusText(status: string | null): string {
+  if (status === "NOT_FOUND") return "Meta'da henüz oluşturulmadı";
+  if (status === "PENDING") return "Meta inceliyor";
+  if (status === "REJECTED") return "reddedildi";
+  if (status === "APPROVED") return "onaylı";
+  return status ? status.toLowerCase() : "onay bekleniyor";
+}
+
 /**
  * Kurucu → Siparişler → WhatsApp: telefon doğrulaması zorunluluğu, Meta'daki
  * doğrulama şablonunun durumu ve WhatsApp'ı olmayan müşteriler için elle
@@ -93,7 +101,7 @@ export function PhoneVerificationPanel() {
             Doğrulama şablonu (<span className="font-mono">telefon_dogrulama</span>) Meta'da
             onaylanmadan zorunluluk açılamaz; aksi halde kimse sipariş veremez. Şablon durumu:{" "}
             <span className="font-medium text-foreground">
-              {data?.templateStatus ?? "onay bekleniyor"}
+              {templateStatusText(data?.templateStatus ?? null)}
             </span>
           </p>
         ) : null}
