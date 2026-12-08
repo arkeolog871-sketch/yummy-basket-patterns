@@ -22,8 +22,8 @@ export type LegalDocId =
 /** Hukuki Metin Paketi v3.0 — belge sürümü değiştiğinde yeniden onay/okuma akışı tetiklenir. */
 export const LEGAL_VERSIONS: Record<LegalDocId, number> = {
   terms: 3,
-  privacy: 6,
-  kvkk: 6,
+  privacy: 7,
+  kvkk: 7,
   provider: 3,
   cancellation: 3,
   kvkk_vendor: 3,
@@ -92,7 +92,7 @@ export const NO_COMPANY_MARK = "[şirket-yok] ";
 
 const BRAND = "SİLVAN CEBİMDE";
 const U = "Son güncelleme: 24 Eylül 2026";
-/** WhatsApp bildirimleri, telefon doğrulaması, WhatsApp'tan doğrudan sipariş ve yönlendirme kaydı (gizlilik politikası ve müşteri aydınlatması). */
+/** 0850 bildirimleri kaldırıldı, WhatsApp Business duyuruları; WhatsApp'tan doğrudan sipariş ve yönlendirme kaydı (gizlilik politikası ve müşteri aydınlatması). */
 const U_WHATSAPP = "Son güncelleme: 8 Aralık 2026";
 
 export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
@@ -146,12 +146,9 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "## WhatsApp'tan doğrudan sipariş ve işletmeye yönlendirme kaydı",
       "İşletmenin WhatsApp kullanan bir cep telefonu varsa sipariş, müşterinin kendi WhatsApp hesabından işletmenin numarasına gönderilir: platform sepetteki ürünleri, tutarı, teslimat adresini ve notu bir mesaj olarak hazırlar, mesajı müşteri kendisi gönderir. Bu mesaj ve sonraki yazışmalar müşteri ile işletme arasındadır; platformun sunucularından geçmez ve platform bunları göremez.",
       'Platformun işletmelere sağladığı faydanın ölçülmesi, hizmetin sağlıklı çalışıp çalışmadığının izlenmesi ve kötüye kullanımın önlenmesi amacıyla, giriş yapmış müşterinin "Siparişi WhatsApp\'tan gönder", "Ara" ve "WhatsApp\'tan yaz" düğmelerine bastığı kaydedilir: müşterinin hesabı, ilgili işletme, işlem türü, bulunduğu sayfa, zaman ve WhatsApp siparişinde sepetteki ürünler, adetler ve tutar. Teslimat adresi, not ve mesaj içeriği bu kayda girmez. Kayıtlar yalnız platform yönetimi tarafından görülür, işletmelerle paylaşılmaz ve saklama ve imha politikasına göre tutulur.',
-      "## WhatsApp bildirimleri, telefon doğrulaması ve yazışmalar",
-      `Sipariş verirken "Sipariş durumunu WhatsApp'tan bildir" seçeneğini işaretleyen müşteriye, siparişi hazırlanmaya başladığında, yola çıktığında (gel-al siparişlerde hazır olduğunda) veya iptal edildiğinde ${BRAND} WhatsApp hesabından (0850 885 43 98) bilgilendirme mesajı gönderilir. Seçenek isteğe bağlıdır ve varsayılan olarak işaretli değildir; işaretlenmezse WhatsApp mesajı gönderilmez. İşletmelere yeni sipariş mesajı yalnızca işletme bu bildirimi açtığında gönderilir.`,
-      "Telefon doğrulaması: müşteri ilk siparişinde, işletme başvurusunda ve işletme panelinde telefon numarasının kişiye ait olduğu, bu numaraya WhatsApp'tan gönderilen tek kullanımlık 6 haneli kodla doğrulanır. Kod 10 dakika geçerlidir ve düz metin olarak saklanmaz; doğrulanan numara ve doğrulama zamanı, sahte sipariş ve kötüye kullanımın önlenmesi amacıyla hesapla ilişkilendirilerek tutulur. WhatsApp kullanmayan kişiler için numara müşteri hizmetleriyle görüşülerek elle doğrulanabilir.",
-      "Bu amaçla mesajın gideceği telefon numarası, alıcı adı, işletme adı, sipariş tutarı, sipariş içeriği ve sipariş durumu işlenir. 0850 885 43 98 numarasına yazan kişilerin telefon numarası, WhatsApp profil adı ve mesaj içerikleri, sorularının cevaplanması ve müşteri desteği için işlenir; pazarlama amacıyla kullanılmaz.",
-      "Mesajlar Meta'nın WhatsApp Business Platformu (Cloud API) üzerinden iletilir. Meta bu hizmette mesajları iletmek için veri işler ve veriler yurt dışındaki sunucularda işlenebilir. Bu aktarımın KVKK m.9 kapsamındaki hukuki dayanağı veri envanterinde belgelenir.",
-      "Yazışma kayıtları müşteri desteği ve sipariş uyuşmazlıklarının çözümü için saklama ve imha politikasına göre tutulur. Sonraki siparişlerde seçeneği işaretlemeyerek WhatsApp bildirimi almayabilirsiniz; verilmiş bir siparişin bildirimlerini durdurmak için bizimle iletişime geçebilirsiniz.",
+      "## WhatsApp duyuruları",
+      `${BRAND} kendi WhatsApp hesabından müşterilere ve işletmelere otomatik sipariş bildirimi göndermez ve telefon numarası doğrulaması yapmaz. Platform yönetimi, hizmetle ilgili bilgilendirmeler (ör. sipariş sistemindeki değişiklikler, yeni özellikler) için kayıtlı telefon numaranıza WhatsApp Business hesabından mesaj gönderebilir. Kampanya, indirim veya reklam gibi ticari elektronik iletiler yalnızca bunlara ayrıca izin verdiyseniz gönderilir; izninizi istediğiniz zaman geri alabilirsiniz.`,
+      "WhatsApp üzerinden gönderilen mesajlarda telefon numaranız ve mesaj içeriği Meta'nın WhatsApp hizmeti üzerinden iletilir ve veriler yurt dışındaki sunucularda işlenebilir. Bu aktarımın KVKK m.9 kapsamındaki hukuki dayanağı veri envanterinde belgelenir. Bu mesajları almak istemiyorsanız aynı sohbetten bildirmeniz yeterlidir.",
       "## Dış hizmetler",
       "Platformun kullandığı dış hizmetler için veri işleme rolleri ve yurt dışı aktarım hukuki dayanakları ayrı veri envanterinde tutulur. KVKK m.9 kapsamında uygun mekanizma bulunmayan yurt dışı aktarım aktif hale getirilmez.",
       "## Güvenlik",
@@ -175,12 +172,12 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
       "## 2. İşlenen veri kategorileri",
       "Kimlik; iletişim; müşteri işlem; işlem güvenliği; adres/teslimat; talep/şikâyet; yorum ve değerlendirme; cihaz/uygulama teknik kayıtları; hukuken gerekli olduğu ölçüde konum verisi.",
       "## 3. İşleme amaçları",
-      "Üyelik, hesap güvenliği, OTP doğrulaması, WhatsApp ile telefon doğrulaması, siparişin alınması ve ilgili işletmeye iletilmesi (işletmenin WhatsApp numarasına müşterinin kendi WhatsApp'ından gönderilen sipariş mesajının hazırlanması dahil), işletmeye yönlendirmelerin (WhatsApp siparişi, arama ve WhatsApp'tan yazma düğmeleri) hizmetin ölçülmesi ve kötüye kullanımın önlenmesi için kaydedilmesi, teslimatın sağlanması, müşteri desteği, şikâyetlerin sonuçlandırılması, yorumların yönetimi, sahtecilik/kötüye kullanımın önlenmesi, yasal yükümlülükler, işlem kayıtlarının tutulması ve hakların tesisi/kullanılması/korunması.",
+      "Üyelik, hesap güvenliği, OTP doğrulaması, siparişin alınması ve ilgili işletmeye iletilmesi (işletmenin WhatsApp numarasına müşterinin kendi WhatsApp'ından gönderilen sipariş mesajının hazırlanması dahil), işletmeye yönlendirmelerin (WhatsApp siparişi, arama ve WhatsApp'tan yazma düğmeleri) hizmetin ölçülmesi ve kötüye kullanımın önlenmesi için kaydedilmesi, teslimatın sağlanması, müşteri desteği, şikâyetlerin sonuçlandırılması, yorumların yönetimi, sahtecilik/kötüye kullanımın önlenmesi, yasal yükümlülükler, işlem kayıtlarının tutulması ve hakların tesisi/kullanılması/korunması.",
       "## 4. Hukuki sebepler",
       "Somut işleme faaliyetine göre KVKK m.5/2'deki sözleşmenin kurulması/ifası, kanuni yükümlülük, hakkın tesisi/kullanılması/korunması ve veri sorumlusunun meşru menfaati gibi hukuki sebepler kullanılır. Açık rıza gerektirmeyen işlemler açık rıza şartına bağlanmaz. Açık rıza gereken işlemler için ayrı metin ve ayrı irade alınır.",
       "## 5. Aktarımlar",
       "Sipariş için ilgili işletme; teknik altyapı sağlayıcıları; ödeme sağlayıcısı varsa ilgili lisanslı kuruluş; güvenlik ve iletişim hizmet sağlayıcıları; hukuken yetkili kamu kurumları. Aktarım yalnızca amaçla sınırlı ve gerekli ölçüdedir.",
-      "Sipariş durumunun WhatsApp'tan bildirilmesi seçildiğinde, telefon doğrulama kodu gönderildiğinde veya 0850 885 43 98 numarasına yazıldığında, mesajın iletilmesi için gerekli iletişim ve sipariş bilgileri Meta'nın WhatsApp Business Platformu'na aktarılır.",
+      "Platform yönetimi WhatsApp Business üzerinden hizmetle ilgili bilgilendirme (ve izin verdiyseniz ticari ileti) gönderdiğinde, mesajın iletilmesi için telefon numaranız ve mesaj içeriği Meta'nın WhatsApp hizmetine aktarılır.",
       "## 6. Yurt dışı aktarım",
       "Yurt dışına aktarım ancak KVKK m.9'da öngörülen hukuki mekanizmalardan biri mevcutsa gerçekleştirilir. Yeterlilik kararı, uygun güvence/standart sözleşme veya kanundaki istisnai aktarım şartları somut veri akışına göre belgelenir. Belirsiz ifadeler tek başına aktarım hukuki dayanağı olarak kullanılmaz.",
       "## 7. İlgili kişi hakları",

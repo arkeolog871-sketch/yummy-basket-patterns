@@ -122,6 +122,12 @@ function query(table: string) {
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: (table: string) => query(table) },
 }));
+// Doğrulama mantığı hat açıkken sınanır; canlıda 0850 hattı pasif
+// (PLATFORM_WHATSAPP_ACTIVE = false) ve doğrulama hiç istenmez (ayrı test).
+vi.mock("@/lib/whatsapp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/whatsapp")>()),
+  PLATFORM_WHATSAPP_ACTIVE: true,
+}));
 vi.mock("@/lib/whatsapp.server", () => ({
   whatsappConfigured: () => true,
   sendPhoneVerificationCode: async (to: string, code: string) => {

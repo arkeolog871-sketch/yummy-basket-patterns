@@ -22,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { AccessDenied } from "@/components/auth/AccessDenied";
 import { VendorWhatsAppAlerts } from "@/components/vendor/VendorWhatsAppAlerts";
+import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { VendorPhoneGate } from "@/components/vendor/VendorPhoneGate";
 import { EmptyState } from "@/components/vendor/EmptyState";
 import { ProductPanel } from "@/components/vendor/ProductPanel";
@@ -533,7 +534,8 @@ function VendorDashboard() {
           </TabsContent>
 
           <TabsContent value="hesap" className="mt-5 space-y-4">
-            <VendorWhatsAppAlerts />
+            {/* 0850 hattı pasifken bildirim ayarı gösterilmez. */}
+            {PLATFORM_WHATSAPP_ACTIVE ? <VendorWhatsAppAlerts /> : null}
             <details className="rounded-3xl border border-border bg-card">
               <summary className="flex cursor-pointer items-center gap-2 p-4 text-sm font-semibold">
                 <KeyRound className="size-4" /> Şifre değiştir

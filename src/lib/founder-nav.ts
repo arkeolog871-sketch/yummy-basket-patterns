@@ -12,6 +12,8 @@
  * ürün ve sipariş sekmelerini görür.
  */
 
+import { PLATFORM_WHATSAPP_ACTIVE } from "./whatsapp";
+
 export type FounderSectionId = "bugun" | "isletmeler" | "siparisler" | "kullanicilar" | "ayarlar";
 
 export type FounderTab = { id: string; label: string; ownerOnly: boolean };
@@ -77,10 +79,11 @@ export const FOUNDER_SECTIONS: FounderSection[] = [
     // WhatsApp gelen kutusu yalnız kurucunun: 0850 numarasına gelen
     // mesajlar platformun tamamına ait.
     // Yönlendirmeler: WhatsApp siparişleri ve arama dokunuşlarının raporu.
+    // 0850 hattı pasifken (PLATFORM_WHATSAPP_ACTIVE) gelen kutusu sekmesi yok.
     tabs: [
       tab("siparisler", "Siparişler", false),
       tab("yonlendirmeler", "Yönlendirmeler"),
-      tab("whatsapp", "WhatsApp"),
+      ...(PLATFORM_WHATSAPP_ACTIVE ? [tab("whatsapp", "WhatsApp")] : []),
     ],
   },
   {
@@ -91,6 +94,8 @@ export const FOUNDER_SECTIONS: FounderSection[] = [
       tab("kullanicilar", "Kullanıcılar"),
       tab("yetkiler", "Yetkiler"),
       tab("silme-talepleri", "Silme talepleri"),
+      // WhatsApp Business'a aktarmak için işletme ve müşteri numaraları.
+      tab("rehber", "Rehber"),
     ],
   },
   {

@@ -19,6 +19,7 @@ import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerific
 import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
 import { canOrderViaWhatsApp, orderToBusinessMessage, whatsappChatLink } from "@/lib/order-contact";
 import { openWhatsAppHref } from "@/lib/open-contact";
+import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { trackContact } from "@/lib/contact-track";
 import { MessageCircle } from "lucide-react";
 
@@ -113,7 +114,7 @@ function CheckoutPage() {
           note: note || null,
           idempotency_key: idempotencyKeyRef.current,
           // Bu akış yalnız WhatsApp'ı olmayan (sabit hatlı) işletmede çalışır.
-          whatsapp_updates: whatsappUpdates,
+          whatsapp_updates: PLATFORM_WHATSAPP_ACTIVE && whatsappUpdates,
         },
       });
       if (!result.ok) {
@@ -337,7 +338,8 @@ function CheckoutPage() {
             WhatsApp'ta işletmeyle birlikte yürür.
           </span>
         </p>
-      ) : (
+      ) : PLATFORM_WHATSAPP_ACTIVE ? (
+        // 0850 hattı pasifken (bkz. PLATFORM_WHATSAPP_ACTIVE) izin kutusu gösterilmez.
         <label
           className="mt-4 flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4 text-sm"
           data-testid="checkout-whatsapp-updates"
@@ -364,7 +366,7 @@ function CheckoutPage() {
             </span>
           </span>
         </label>
-      )}
+      ) : null}
 
       <div className="mt-6 space-y-3">
         <p className="font-semibold">Ödeme yöntemi</p>

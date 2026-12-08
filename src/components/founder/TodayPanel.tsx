@@ -208,11 +208,12 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
           Hızlı işlemler
         </h2>
         <div className="mt-2 grid grid-cols-3 gap-2">
+          {/* 0850 hattı pasif: kısayol, WhatsApp Business için numara rehberine gider. */}
           <QuickAction
-            testId="today-quick-whatsapp"
+            testId="today-quick-directory"
             icon={<MessageCircle className="size-5" />}
-            label="WhatsApp"
-            onClick={() => onOpen({ section: "siparisler", tab: "whatsapp" })}
+            label="Rehber"
+            onClick={() => onOpen({ section: "kullanicilar", tab: "rehber" })}
           />
           <QuickAction
             testId="today-quick-business"

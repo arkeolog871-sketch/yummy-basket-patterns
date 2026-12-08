@@ -124,7 +124,7 @@ describe("WhatsApp doğrudan sipariş (bütün işletmeler)", () => {
     );
     const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
     expect(checkout).toContain("canOrderViaWhatsApp(directContact.data.phone)");
-    expect(checkout).toContain("whatsapp_updates: whatsappUpdates,");
+    expect(checkout).toContain("whatsapp_updates: PLATFORM_WHATSAPP_ACTIVE && whatsappUpdates,");
     // Uygulamada sipariş oluşturulmaz; düğme WhatsApp'ı sipariş detaylarıyla
     // hemen açar ve ana sayfaya atmadan onay ekranında kalır.
     expect(checkout).toContain("sendViaWhatsApp();");

@@ -95,3 +95,18 @@ ve o siparişte 0850 bildirimleri çalışır (`canOrderViaWhatsApp`,
   paneli → Siparişler → Yönlendirmeler. Adres, not ve mesaj içeriği yazılmaz,
   kayıtlar işletmelerle paylaşılmaz (gizlilik/KVKK sürüm 6).
 - Müşterinin kimliği istemciden alınmaz, oturum anahtarından sunucuda okunur.
+
+## 0850 WhatsApp hattı pasif (8 Aralık 2026, sahibin kararı)
+
+Sipariş müşterinin kendi WhatsApp'ından işletmeye gittiği için platform hesabı
+(WhatsApp Cloud API, 0850 885 43 98) pasif: `PLATFORM_WHATSAPP_ACTIVE = false`
+(`src/lib/whatsapp.ts`). Hiçbir mesaj gönderilmez (`callGraph`/
+`whatsappConfigured`), web kancası olayları kaydetmez, telefon doğrulaması
+istenmez; ödeme sayfasındaki 0850 izin kutusu, işletme paneli/kurucu formundaki
+bildirim ayarı ve kurucu panelindeki WhatsApp sekmesi gizli. Yukarıdaki iki
+WhatsApp bölümü (bildirim, telefon doğrulaması) bu yüzden şu an çalışmıyor.
+
+- Kurucu duyuruları kendi WhatsApp Business hesabından gönderiyor; numaralar
+  kurucu paneli → Kullanıcılar → Rehber'den .vcf/.csv olarak alınır
+  (`src/lib/contact-directory*.ts`). Ticari ileti izni sütunu korunmalı.
+- Kod ve tablolar silinmedi; hattı yeniden açmadan önce sahibine sor.

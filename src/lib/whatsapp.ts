@@ -11,6 +11,15 @@ import { normalizePhone } from "./phone";
 
 export const WHATSAPP_GRAPH_VERSION = "v25.0";
 
+/**
+ * 0850 hattı WhatsApp'ta pasif (8 Aralık 2026, sahibin kararı). Sipariş
+ * müşterinin kendi WhatsApp'ından işletmenin numarasına gidiyor; platform
+ * hesabından işletmeye ya da müşteriye hiçbir mesaj gönderilmez, gelen mesaj
+ * kaydedilmez ve telefon doğrulaması çalışmaz. Kod ve tablolar duruyor:
+ * yeniden açmak için bu değer `true` yapılır (önce sahibine sorulur).
+ */
+export const PLATFORM_WHATSAPP_ACTIVE: boolean = false;
+
 /** Meta'daki telefon numarası kimliği (+90 850 885 43 98). Gizli bilgi değil. */
 export const WHATSAPP_DEFAULT_PHONE_NUMBER_ID = "1539420555911356";
 /** WhatsApp Business hesabı (WABA) kimliği: şablon durumunu Meta'dan sorgulamak için. */

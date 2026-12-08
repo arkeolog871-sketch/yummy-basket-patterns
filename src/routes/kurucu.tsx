@@ -93,7 +93,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { optimisticUpdate, patchRow, removeRow } from "@/lib/optimistic";
+import { ContactDirectoryPanel } from "@/components/founder/ContactDirectoryPanel";
 import { ContactReportPanel } from "@/components/founder/ContactReportPanel";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
@@ -609,6 +611,12 @@ function FounderDashboard({
         {isOwner ? (
           <TabsContent value="silme-talepleri" className="mt-6">
             <DeletionRequestsPanel />
+          </TabsContent>
+        ) : null}
+
+        {isOwner ? (
+          <TabsContent value="rehber" className="mt-6">
+            <ContactDirectoryPanel />
           </TabsContent>
         ) : null}
 
@@ -1537,7 +1545,8 @@ function BusinessPanel({
               />
             </div>
           ) : null}
-          {isOwner ? (
+          {/* 0850 hattı pasifken (PLATFORM_WHATSAPP_ACTIVE) bildirim ayarı gösterilmez. */}
+          {isOwner && PLATFORM_WHATSAPP_ACTIVE ? (
             <div className="flex items-center justify-between rounded-2xl border border-border p-3">
               <span className="text-sm">
                 <span className="font-medium">0850'den sipariş bildirimi</span>
@@ -1554,7 +1563,10 @@ function BusinessPanel({
               />
             </div>
           ) : null}
-          {isOwner && form.whatsapp_order_alerts && !isTurkishMobile(form.contact_phone) ? (
+          {isOwner &&
+          PLATFORM_WHATSAPP_ACTIVE &&
+          form.whatsapp_order_alerts &&
+          !isTurkishMobile(form.contact_phone) ? (
             <p
               className="-mt-2 px-1 text-xs text-destructive"
               data-testid="business-whatsapp-mobile"

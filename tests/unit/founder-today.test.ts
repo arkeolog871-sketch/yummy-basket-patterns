@@ -44,9 +44,9 @@ describe("Bugün ekranı", () => {
     expect(panel).toContain("Bekleyen iş yok.");
   });
 
-  it("hızlı işlemler: WhatsApp gelen kutusu ve işletme ekle", () => {
+  it("hızlı işlemler: Rehber (0850 pasif, WhatsApp Business) ve işletme ekle", () => {
     const panel = read("src/components/founder/TodayPanel.tsx");
-    expect(panel).toContain('onOpen({ section: "siparisler", tab: "whatsapp" })');
+    expect(panel).toContain('onOpen({ section: "kullanicilar", tab: "rehber" })');
     expect(panel).not.toContain("Duyuru gönder");
     // İşletme ekle doğrudan yeni işletme formunu açar.
     expect(panel).toContain('search: { bolum: "isletmeler", sekme: "isletmeler", yeni: "1" }');
