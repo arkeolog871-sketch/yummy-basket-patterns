@@ -78,6 +78,16 @@ export async function allowServerFnRequest(request: Request): Promise<boolean> {
   );
 }
 
+/** Hata fırlatmadan sınır: izin varsa true (ör. reklam sayacını IP başına tekilleştirmek). */
+export async function allowRateLimited(
+  scope: string,
+  limit: number,
+  windowMs: number,
+  request?: Request,
+): Promise<boolean> {
+  return consumeDistributed(scope, limit, windowMs, request);
+}
+
 /** OTP/login/order: Postgres RPC varsa tüm instance'lar paylaşır; yoksa bellek yedeği. */
 export async function enforceSensitiveRateLimit(
   scope: string,
