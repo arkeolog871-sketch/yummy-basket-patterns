@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { RefreshCw, UserX } from "lucide-react";
 import { listDeletionRequests, reviewDeletionRequest } from "@/lib/founder.functions";
 import { toPublicErrorMessage } from "@/lib/public-error";
+import { optimisticUpdate, patchRow } from "@/lib/optimistic";
 import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +31,7 @@ export function DeletionRequestsPanel() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
 
+  type RequestRow = NonNullable<typeof requests.data>[number];
   const requests = useQuery({
     queryKey: ["deletion-requests"],
     queryFn: () => fetchRequests(),
@@ -46,13 +48,31 @@ export function DeletionRequestsPanel() {
       review({
         data: { requestId: input.requestId, action: input.action, note: input.note || null },
       }),
+    // Talep tıklanır tıklanmaz "Bekleyenler"den düşer; hata olursa geri gelir.
+    onMutate: async (variables) => ({
+      rollback: await optimisticUpdate(
+        queryClient,
+        ["deletion-requests"],
+        (rows: RequestRow[] | undefined) =>
+          patchRow(rows, variables.requestId, {
+            status: variables.action === "approve" ? "approved" : "rejected",
+          }),
+      ),
+    }),
     onSuccess: (_result, variables) => {
       toast.success(
         variables.action === "approve" ? "Hesap ve verileri silindi" : "Silme talebi reddedildi",
       );
-      void queryClient.invalidateQueries({ queryKey: ["deletion-requests"] });
     },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error, "İşlem yapılamadı.")),
+    onError: (error: Error, _variables, context) => {
+      context?.rollback();
+      toast.error(toPublicErrorMessage(error, "İşlem yapılamadı."));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["deletion-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      void queryClient.invalidateQueries({ queryKey: ["founder-overview"] });
+    },
   });
 
   return (

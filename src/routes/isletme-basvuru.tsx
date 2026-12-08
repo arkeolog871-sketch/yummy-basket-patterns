@@ -1,4 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SellerIdentityFields } from "@/components/business/SellerIdentityCard";
+import {
+  EMPTY_SELLER_IDENTITY,
+  sellerIdentityInput,
+  sellerIdentitySchema,
+  type SellerIdentityFormState,
+} from "@/lib/seller-identity";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -269,6 +276,7 @@ function BusinessApplicationPage() {
   const { catalog } = useBusinessCategoryCatalog();
   const { user } = useAuth();
   const [form, setForm] = useState(emptyForm);
+  const [seller, setSeller] = useState<SellerIdentityFormState>(EMPTY_SELLER_IDENTITY);
   // Yazıp listeden seçilen kategori. "Kategori" alanı serbest metin olduğu
   // için yazı tek başına yeterli değil: esnaf öneriye dokunmadan devam
   // ederse sektör hiç belirlenmiyordu ve gönderimde sessizce ilk kategoriye
@@ -363,11 +371,14 @@ function BusinessApplicationPage() {
           opens_at: form.opens_at,
           closes_at: form.closes_at,
           is_open_manual: form.is_open_manual,
+          // Vergi durumu seçilmediyse resmî bilgi gönderilmez.
+          seller: seller.legal_entity_type ? sellerIdentityInput(seller) : null,
         },
       }),
     onSuccess: () => {
       toast.success("Başvurunuz alındı. Kurucu incelemesinden sonra bilgilendirileceksiniz.");
       setForm(emptyForm);
+      setSeller(EMPTY_SELLER_IDENTITY);
       void queryClient.invalidateQueries({ queryKey: ["my-business-applications"] });
     },
     onError: (error: Error, numbers) => {
@@ -395,7 +406,7 @@ function BusinessApplicationPage() {
         </p>
         <h1 className="mt-3 text-3xl font-semibold">İşletmenizi platforma ekleyin</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Aşağıdaki alanların hepsi zorunludur. İşletmeniz giriş yaptığınız hesaba bağlanır;
+          Vergi bilgileri dışındaki alanlar zorunludur. İşletmeniz giriş yaptığınız hesaba bağlanır;
           iletişim bilgileri hesabınızdan otomatik doldurulur. Başvurunuz kurucu tarafından
           incelenip onaylandığında işletme hesabınız etkinleşir.
         </p>
@@ -416,6 +427,14 @@ function BusinessApplicationPage() {
           if (!loginEmail.trim()) {
             toast.error("Giriş e-postanız bulunamadı. Lütfen tekrar giriş yapın.");
             return;
+          }
+          // Vergi bilgileri isteğe bağlı; girildiyse numara biçimi baştan denetlenir.
+          if (seller.legal_entity_type) {
+            const checked = sellerIdentitySchema.safeParse(sellerIdentityInput(seller));
+            if (!checked.success) {
+              toast.error(checked.error.issues[0]?.message ?? "Vergi bilgilerini kontrol edin.");
+              return;
+            }
           }
           const numbers = readNumbers();
           if (!numbers) return;
@@ -645,10 +664,6 @@ function BusinessApplicationPage() {
             onChange={(event) => setForm({ ...form, contact_phone: event.target.value })}
             required
           />
-          <p className="text-xs leading-5 text-muted-foreground">
-            Resmî unvan ve vergi bilgilerinizi (isteğe bağlı) başvurunuz onaylandıktan sonra işletme
-            panelindeki "İşletmem" sekmesinden ekleyebilirsiniz.
-          </p>
           <Input
             placeholder="Yetkili ad soyad (kişisel isim)"
             autoComplete="name"
@@ -656,6 +671,14 @@ function BusinessApplicationPage() {
             onChange={(event) => setForm({ ...form, contact_person: event.target.value })}
             required
           />
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-border p-3">
+          <p className="text-xs font-medium text-muted-foreground">
+            Vergi bilgileri (isteğe bağlı) — vergi levhanız varsa doldurun; yoksa boş bırakıp
+            başvurabilirsiniz, sonra panelden de ekleyebilirsiniz
+          </p>
+          <SellerIdentityFields value={seller} onChange={setSeller} idPrefix="application-seller" />
         </div>
 
         <div className="space-y-3 rounded-2xl border border-border p-3">

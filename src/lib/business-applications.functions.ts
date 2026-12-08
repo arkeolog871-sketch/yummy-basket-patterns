@@ -1,13 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { PHONE_FORMAT_MESSAGE, normalizePhone } from "./phone";
+import { PHONE_FORMAT_MESSAGE, isTurkishMobile, normalizePhone } from "./phone";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkFullName } from "@/lib/name-validation";
 import { runServerFn } from "./public-error";
+import { normalizeSellerIdentity, sellerIdentitySchema } from "./seller-identity";
 
 /**
  * Başvuru formunda kurucu panelindeki işletme alanlarının TÜMÜ zorunludur:
  * kurucu incelemesi eksik bilgiyle yapılmasın diye nullable alanlar da istenir.
+ * Tek istisna resmî satıcı bilgileri (`seller`): vergi kaydı olan işletme
+ * doldurur, olmayan boş bırakıp başvurur; onayda işletmeye kopyalanır.
  */
 export const applicationSchema = z
   .object({
@@ -109,6 +112,7 @@ export const applicationSchema = z
       .trim()
       .regex(/^\d{2}:\d{2}$/, "Kapanış saatini SS:DD biçiminde girin"),
     is_open_manual: z.boolean(),
+    seller: sellerIdentitySchema.nullable().default(null),
   })
   .superRefine((value, ctx) => {
     if (value.mobile_service) return;
@@ -134,7 +138,7 @@ export const applicationSchema = z
   .transform((value) => (value.onsite_only ? { ...value, delivery_fee: 0, min_order: 0 } : value));
 
 const APPLICATION_COLUMNS =
-  "id, applicant_user_id, status, founder_note, reviewed_at, created_at, slug, name, tagline, category, sector, cuisines, delivery_minutes, delivery_fee, min_order, cover_image_url, mobile_service, onsite_only, address, district, city, latitude, longitude, maps_url, contact_email, contact_phone, contact_person, opens_at, closes_at, is_open_manual";
+  "id, applicant_user_id, status, founder_note, reviewed_at, created_at, slug, name, tagline, category, sector, cuisines, delivery_minutes, delivery_fee, min_order, cover_image_url, mobile_service, onsite_only, address, district, city, latitude, longitude, maps_url, contact_email, contact_phone, contact_person, opens_at, closes_at, is_open_manual, legal_entity_type, legal_name, tax_office, mersis_no";
 
 /** Telefon başka bir işletmede ya da bekleyen başka bir başvuruda varsa reddeder. */
 async function assertBusinessPhoneAvailable(phone: string, ignoreApplicationId: string | null) {
@@ -192,8 +196,11 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
       // işletmenin telefonunun farklı olması.
       await assertBusinessPhoneAvailable(data.contact_phone, null);
 
+      const { seller, ...fields } = data;
+      const identity = seller ? normalizeSellerIdentity(seller) : null;
       const { error } = await context.supabase.from("business_applications").insert({
-        ...data,
+        ...fields,
+        ...(identity ?? {}),
         applicant_user_id: context.userId,
         status: "pending",
       });
@@ -337,6 +344,16 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
             opens_at: application.opens_at,
             closes_at: application.closes_at,
             is_open_manual: application.is_open_manual,
+            // Başvuruda girilen resmî satıcı bilgileri (isteğe bağlı).
+            legal_entity_type: application.legal_entity_type,
+            legal_name: application.legal_name,
+            tax_office: application.tax_office,
+            tax_no: application.tax_no,
+            mersis_no: application.mersis_no,
+            // Başvuruyla gelen işletmede 0850 sipariş bildirimi baştan açık
+            // (sahibin kararı); WhatsApp sabit hatta çalışmadığı için numara
+            // cep değilse kapalı kalır.
+            whatsapp_order_alerts: isTurkishMobile(application.contact_phone),
             // Yönetici onayı yayına almak için yeterli; başka ön koşul yok.
             is_active: true,
           });

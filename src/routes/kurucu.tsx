@@ -93,6 +93,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { optimisticUpdate, patchRow, removeRow } from "@/lib/optimistic";
 import { ContactReportPanel } from "@/components/founder/ContactReportPanel";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
@@ -1140,6 +1141,26 @@ function BusinessPanel({
   const deleteMutation = useMutation({
     mutationFn: (input: { id: string; mode: "hide" | "permanent"; confirmName?: string }) =>
       remove({ data: input }),
+    // Silinen işletme listeden hemen düşer (gizlenen pasif görünür); hata
+    // olursa geri gelir.
+    onMutate: async (input) => ({
+      rollback: await optimisticUpdate(
+        businessQueryClient,
+        ["admin-data"],
+        (
+          current: { businesses?: Array<{ id: string; is_active?: boolean | null }> } | undefined,
+        ) =>
+          current?.businesses
+            ? {
+                ...current,
+                businesses:
+                  (input.mode === "permanent"
+                    ? removeRow(current.businesses, input.id)
+                    : patchRow(current.businesses, input.id, { is_active: false })) ?? [],
+              }
+            : current,
+      ),
+    }),
     onSuccess: (result: { softHidden?: boolean }) => {
       toast.success(
         result?.softHidden
@@ -1155,7 +1176,10 @@ function BusinessPanel({
         else onCloseForm();
       }
     },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+    onError: (error: Error, _input, context) => {
+      context?.rollback();
+      toast.error(toPublicErrorMessage(error));
+    },
   });
 
   return (
@@ -2376,6 +2400,7 @@ function UserPanel({
   const removeUser = useServerFn(deleteUser);
   const createUser = useServerFn(createStaffUser);
   const assignVendor = useServerFn(setVendorAssignment);
+  const usersQueryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -2389,11 +2414,32 @@ function UserPanel({
       role: "admin" | "founder" | "user" | "vendor";
       grant: boolean;
     }) => setRole({ data: input }),
+    // Yetki değişikliği listede hemen görünür; hata olursa geri alınır.
+    onMutate: async (input) => ({
+      rollback: await optimisticUpdate(
+        usersQueryClient,
+        ["admin-users"],
+        (rows: UserRow[] | undefined) =>
+          rows?.map((row) =>
+            row.id !== input.userId
+              ? row
+              : {
+                  ...row,
+                  roles: input.grant
+                    ? [...new Set([...row.roles, input.role])]
+                    : row.roles.filter((role) => role !== input.role),
+                },
+          ),
+      ),
+    }),
     onSuccess: () => {
       toast.success("Yetkiler güncellendi");
       onDone();
     },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+    onError: (error: Error, _input, context) => {
+      context?.rollback();
+      toast.error(toPublicErrorMessage(error));
+    },
   });
 
   const assignMutation = useMutation({
@@ -2408,11 +2454,22 @@ function UserPanel({
 
   const deleteMutation = useMutation({
     mutationFn: (userId: string) => removeUser({ data: { userId } }),
+    // Silinen kullanıcı listeden hemen düşer; hata olursa geri gelir.
+    onMutate: async (userId) => ({
+      rollback: await optimisticUpdate(
+        usersQueryClient,
+        ["admin-users"],
+        (rows: UserRow[] | undefined) => removeRow(rows, userId),
+      ),
+    }),
     onSuccess: () => {
       toast.success("Kullanıcı silindi");
       onDone();
     },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+    onError: (error: Error, _userId, context) => {
+      context?.rollback();
+      toast.error(toPublicErrorMessage(error));
+    },
   });
 
   const createMutation = useMutation({
