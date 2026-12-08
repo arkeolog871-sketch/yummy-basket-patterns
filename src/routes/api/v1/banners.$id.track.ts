@@ -36,8 +36,19 @@ export const Route = createFileRoute("/api/v1/banners/$id/track")({
         }
 
         try {
-          const { createPublicClient } = await import("@/lib/catalog.server");
-          const supabase = createPublicClient();
+          // Aynı cihaz/IP aynı reklamı sayacı şişiremesin: gösterim 30 dakikada,
+          // tıklama 10 dakikada bir sayılır. Fazlası sessizce yok sayılır.
+          const { allowRateLimited } = await import("@/lib/rate-limit.server");
+          const counted = await allowRateLimited(
+            `ad-${type}:${id.toLowerCase()}`,
+            1,
+            (type === "impression" ? 30 : 10) * 60 * 1000,
+            request,
+          );
+          if (!counted) return json({ ok: true });
+          // Sayaç fonksiyonu yalnız sunucudan çağrılır (doğrudan REST ile
+          // sınırsız çağrılamasın).
+          const { supabaseAdmin: supabase } = await import("@/integrations/supabase/client.server");
           const { error } = await supabase.rpc("track_advertisement", {
             p_id: id,
             p_type: type,

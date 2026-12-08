@@ -32,13 +32,17 @@ export const logFounderLoginAttempt = createServerFn({ method: "POST" })
     const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
     await enforceSensitiveRateLimit("founder-login-log", 20, 10 * 60 * 1000);
     const { logAudit, tooManyRecentLoginLogs } = await import("./audit.server");
-    if (await tooManyRecentLoginLogs()) return { ok: false };
+    // Sınıra takılan istek de aynı yanıtı alır: yanıttan bu IP'den yakın
+    // zamanda giriş denemesi yapılıp yapılmadığı okunamasın.
+    if (await tooManyRecentLoginLogs()) return { ok: true };
 
-    await logAudit(clientLoginReport({
-      email: maskEmail(data.email),
-      status: data.status,
-      ...(data.reason ? { reason: data.reason } : {}),
-    }));
+    await logAudit(
+      clientLoginReport({
+        email: maskEmail(data.email),
+        status: data.status,
+        ...(data.reason ? { reason: data.reason } : {}),
+      }),
+    );
     return { ok: true };
   });
 

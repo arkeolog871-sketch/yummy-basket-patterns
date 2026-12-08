@@ -181,12 +181,16 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
       const { assertVerifiedEmail } = await import("./otp.server");
       await assertVerifiedEmail(context.userId);
 
+      const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
+      await enforceSensitiveRateLimit("business-application-submit", 10, 60 * 60 * 1000);
+      // Zorunluluk açıksa iletişim telefonu WhatsApp koduyla doğrulanmış olmalı.
+      // Kopya kontrolünden ÖNCE: "bu numara kayıtlı" cevabı yalnız numaranın
+      // sahibine dönsün, başkasının numarası yoklanamasın.
+      const { assertApplicationPhoneVerified } = await import("./phone-verification.server");
+      await assertApplicationPhoneVerified(context.userId, data.contact_phone);
       // Aynı hesaptan birden fazla işletme başvurusu yapılabilir; tek koşul her
       // işletmenin telefonunun farklı olması.
       await assertBusinessPhoneAvailable(data.contact_phone, null);
-      // Zorunluluk açıksa iletişim telefonu WhatsApp koduyla doğrulanmış olmalı.
-      const { assertApplicationPhoneVerified } = await import("./phone-verification.server");
-      await assertApplicationPhoneVerified(context.userId, data.contact_phone);
 
       const { error } = await context.supabase.from("business_applications").insert({
         ...data,

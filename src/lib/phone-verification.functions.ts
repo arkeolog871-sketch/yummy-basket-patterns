@@ -118,6 +118,8 @@ export const setVendorPhoneForVerification = createServerFn({ method: "POST" })
       const restaurantId = await assertVendor(context.supabase, context.userId, {
         allowUnverifiedPhone: true,
       });
+      const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
+      await enforceSensitiveRateLimit("vendor-phone-change", 10, 60 * 60 * 1000);
       const phone = requireMobilePhone(data.phone);
       const display = formatPhoneDisplay(phone.replace(/^90/, "0"));
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
