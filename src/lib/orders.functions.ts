@@ -6,6 +6,10 @@ import type { Database } from "@/integrations/supabase/types";
 import { runServerFn, toPublicErrorMessage } from "./public-error";
 import { planStockDecrement } from "./orders-stock";
 import {
+  PHONE_VERIFICATION_REQUIRED_CODE,
+  PHONE_VERIFICATION_REQUIRED_MESSAGE,
+} from "./phone-verification";
+import {
   isMissingRpcError,
   shouldRetryPlaceOrderRpcWithServiceRole,
   shouldUseOrderPlacementFallback,
@@ -47,7 +51,14 @@ export const createOrder = createServerFn({ method: "POST" })
         restaurantId: data.restaurant_id,
         error,
       });
-      return { ok: false as const, error: toPublicErrorMessage(error) };
+      const message = toPublicErrorMessage(error);
+      return {
+        ok: false as const,
+        error: message,
+        // İstemci bu kodla doğrulama penceresini açar.
+        code:
+          message === PHONE_VERIFICATION_REQUIRED_MESSAGE ? PHONE_VERIFICATION_REQUIRED_CODE : null,
+      };
     }
   });
 
@@ -80,6 +91,10 @@ async function placeOrder(
 
   const { assertVerifiedEmail } = await import("./otp.server");
   await assertVerifiedEmail(userId);
+  // Zorunluluk açıksa siparişteki telefon bu müşteri için bir kez WhatsApp
+  // koduyla doğrulanmış olmalı (aynı numarayla sonraki siparişlerde sorulmaz).
+  const { assertOrderPhoneVerified } = await import("./phone-verification.server");
+  await assertOrderPhoneVerified(userId, data.phone);
 
   const { data: restaurant, error: restaurantError } = await supabase
     .from("restaurants")

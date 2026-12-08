@@ -26,14 +26,25 @@ export function vendorOwnsResource(
   return Boolean(assignedRestaurantId) && resourceRestaurantId === assignedRestaurantId;
 }
 
-/** Yetki ihlallerinde tek tip hata: panel 403 ekranına düşer. */
+/**
+ * Yetki ihlallerinde tek tip hata: panel 403 ekranına düşer.
+ *
+ * Kurucu "Telefon doğrulaması zorunlu" anahtarını açtıysa işletmenin iletişim
+ * telefonu WhatsApp koduyla doğrulanmadan panel işlemleri yapılamaz.
+ * Doğrulama ekranının kendi işlemleri `allowUnverifiedPhone` ile geçer.
+ */
 export async function assertVendor(
   supabase: SupabaseClient<Database>,
   userId: string,
+  options: { allowUnverifiedPhone?: boolean } = {},
 ): Promise<string> {
   const { assertVerifiedEmail } = await import("./otp.server");
   await assertVerifiedEmail(userId);
   const restaurantId = await getVendorRestaurantId(supabase, userId);
   if (!restaurantId) throw new Error("Forbidden: İşletme yetkisi bulunmuyor");
+  if (!options.allowUnverifiedPhone) {
+    const { assertRestaurantPhoneVerified } = await import("./phone-verification.server");
+    await assertRestaurantPhoneVerified(restaurantId);
+  }
   return restaurantId;
 }

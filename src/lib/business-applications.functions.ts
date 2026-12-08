@@ -155,6 +155,23 @@ async function assertBusinessPhoneAvailable(phone: string, ignoreApplicationId: 
   if (isPhoneTaken(phone, phones)) throw new Error(DUPLICATE_BUSINESS_PHONE_ERROR);
 }
 
+async function applicantPhoneVerification(
+  applicantUserId: string,
+  contactPhone: string,
+): Promise<{ phone_verified_number?: string; phone_verified_at?: string }> {
+  const phone = normalizePhone(contactPhone);
+  if (!phone || !/^905\d{9}$/.test(phone)) return {};
+  try {
+    const { isPhoneVerifiedForUser } = await import("./phone-verification.server");
+    if (await isPhoneVerifiedForUser(applicantUserId, phone)) {
+      return { phone_verified_number: phone, phone_verified_at: new Date().toISOString() };
+    }
+  } catch {
+    // Doğrulama kaydı okunamazsa işletme panelde bir kez doğrular.
+  }
+  return {};
+}
+
 /** Giriş yapmış kullanıcı kendi işletme başvurusunu oluşturur. */
 export const submitBusinessApplication = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -167,6 +184,9 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
       // Aynı hesaptan birden fazla işletme başvurusu yapılabilir; tek koşul her
       // işletmenin telefonunun farklı olması.
       await assertBusinessPhoneAvailable(data.contact_phone, null);
+      // Zorunluluk açıksa iletişim telefonu WhatsApp koduyla doğrulanmış olmalı.
+      const { assertApplicationPhoneVerified } = await import("./phone-verification.server");
+      await assertApplicationPhoneVerified(context.userId, data.contact_phone);
 
       const { error } = await context.supabase.from("business_applications").insert({
         ...data,
@@ -280,7 +300,14 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
           }
 
           const businessId = crypto.randomUUID();
+          // Başvuran iletişim telefonunu WhatsApp'tan doğruladıysa işletme
+          // paneline girerken tekrar sorulmaz.
+          const phoneVerification = await applicantPhoneVerification(
+            application.applicant_user_id,
+            application.contact_phone,
+          );
           const { error: insertError } = await supabaseAdmin.from("restaurants").insert({
+            ...phoneVerification,
             id: businessId,
             slug: application.slug,
             name: application.name,

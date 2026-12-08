@@ -32,6 +32,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerification";
+import { APPLICATION_PHONE_REQUIRED_MESSAGE } from "@/lib/phone-verification";
 import { LocationPicker } from "@/components/business/LocationPicker";
 import { reverseGeocode } from "@/lib/reverse-geocode.functions";
 
@@ -368,8 +370,20 @@ function BusinessApplicationPage() {
       setForm(emptyForm);
       void queryClient.invalidateQueries({ queryKey: ["my-business-applications"] });
     },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error, "Başvuru gönderilemedi.")),
+    onError: (error: Error, numbers) => {
+      const message = toPublicErrorMessage(error, "Başvuru gönderilemedi.");
+      // Zorunluluk açıksa işletme telefonu WhatsApp koduyla doğrulanır,
+      // doğrulanınca başvuru kendiliğinden tekrar gönderilir.
+      if (message === APPLICATION_PHONE_REQUIRED_MESSAGE) {
+        setPhoneCheck({ phone: form.contact_phone.trim(), numbers });
+        return;
+      }
+      toast.error(message);
+    },
   });
+  const [phoneCheck, setPhoneCheck] = useState<{ phone: string; numbers: ParsedNumbers } | null>(
+    null,
+  );
 
   const rows = mine.data ?? [];
 
@@ -675,6 +689,22 @@ function BusinessApplicationPage() {
           Başvuruyu gönder
         </Button>
       </form>
+      {phoneCheck ? (
+        <PhoneVerificationDialog
+          open
+          purpose="application"
+          phone={phoneCheck.phone}
+          onOpenChange={(open) => {
+            if (!open) setPhoneCheck(null);
+          }}
+          onVerified={() => {
+            const { numbers } = phoneCheck;
+            setPhoneCheck(null);
+            toast.success("Telefon doğrulandı.");
+            submitMutation.mutate(numbers);
+          }}
+        />
+      ) : null}
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Başvurularım</h2>

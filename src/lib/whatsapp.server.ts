@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import {
   WHATSAPP_DEFAULT_PHONE_NUMBER_ID,
+  WHATSAPP_DEFAULT_WABA_ID,
   WHATSAPP_GRAPH_VERSION,
   buildTemplatePayload,
   buildTextPayload,
@@ -159,6 +160,72 @@ export async function sendOrderTemplate(input: {
     .eq("id", claim.data.id);
   await reportFailure(`${input.template} gönderilemedi`, result.code, result.message);
   return "failed";
+}
+
+/**
+ * Telefon doğrulama kodu (Kimlik doğrulama kategorisindeki `telefon_dogrulama`
+ * şablonu). Gelen kutusuna kodun kendisi yazılmaz: kurucu panelinde kod
+ * görünmesin, yalnız iletim durumu izlensin.
+ */
+export async function sendPhoneVerificationCode(
+  to: string,
+  code: string,
+): Promise<{ ok: true } | { ok: false; code: number | null; message: string }> {
+  if (!whatsappConfigured()) return { ok: false, code: null, message: "not_configured" };
+  const { buildAuthTemplatePayload, PHONE_VERIFICATION_TEMPLATE } =
+    await import("./phone-verification");
+  const result = await callGraph(buildAuthTemplatePayload(to, code));
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const now = new Date().toISOString();
+    await supabaseAdmin.from("whatsapp_messages").insert({
+      direction: "out",
+      wa_id: to,
+      body: "Telefon doğrulama kodu gönderildi (kod gizli).",
+      template_name: PHONE_VERIFICATION_TEMPLATE,
+      status: result.ok ? "sent" : "failed",
+      wa_message_id: result.ok ? result.waMessageId : null,
+      error: result.ok ? null : describeWhatsAppError(result.code, result.message),
+      created_at: now,
+      updated_at: now,
+    });
+  } catch {
+    console.error("[whatsapp] doğrulama mesajı kaydı yazılamadı");
+  }
+  if (result.ok) return { ok: true };
+  await reportFailure(`${PHONE_VERIFICATION_TEMPLATE} gönderilemedi`, result.code, result.message);
+  return { ok: false, code: result.code, message: result.message };
+}
+
+/**
+ * Şablonun Meta'daki güncel durumu (APPROVED, PENDING, REJECTED…). Web kancası
+ * olayı kaçarsa da doğru durumu görmek için doğrudan sorulur. Okunamazsa null.
+ */
+export async function fetchTemplateStatus(name: string): Promise<string | null> {
+  const token = whatsappAccessToken();
+  if (!token) return null;
+  const waba = process.env["WHATSAPP_WABA_ID"]?.trim() || WHATSAPP_DEFAULT_WABA_ID;
+  try {
+    const url = new URL(
+      `https://graph.facebook.com/${WHATSAPP_GRAPH_VERSION}/${waba}/message_templates`,
+    );
+    url.searchParams.set("name", name);
+    url.searchParams.set("fields", "name,status,language");
+    const response = await fetch(url, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const json = (await response.json().catch(() => null)) as {
+      data?: Array<{ name?: string; status?: string; language?: string }>;
+    } | null;
+    const match = (json?.data ?? []).find(
+      (item) => item.name === name && (!item.language || item.language === "tr"),
+    );
+    return match?.status ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Gelen kutusundan serbest metin cevap (müşteri son 24 saatte yazmış olmalı). */

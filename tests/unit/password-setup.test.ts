@@ -18,15 +18,16 @@ function stripComments(source: string): string {
  * diyordu; kullanıcı var olmayan bir şifreyle giriş denemeye kalıyordu.
  */
 describe("var olan e-posta ile kayıt", () => {
-  it("sunucu, hesabın zaten var olduğunu çağırana bildirir", () => {
+  // Güvenlik taraması (hesap var mı sızıntısı): kayıt yanıtı var olan ve yeni
+  // hesap için aynıdır; davranış registration-response-security testinde.
+  it("sunucu, hesabın zaten var olduğunu çağırana bildirmez", () => {
     const source = stripComments(read("src/lib/otp.functions.ts"));
-    expect(source).toMatch(/return \{ ok: true as const, existing, cooldownSeconds/);
+    expect(source).not.toMatch(/return \{ ok: true as const, existing/);
   });
 
-  it("giriş ekranı şifrenin kaydedilmediğini söyler", () => {
+  it("giriş ekranı var olan hesabı ayrıca söylemez", () => {
     const source = stripComments(read("src/routes/auth.tsx"));
-    expect(source).toContain("result.existing");
-    expect(source).toContain("Yazdığınız şifre kaydedilmedi");
+    expect(source).not.toContain("result.existing");
   });
 });
 

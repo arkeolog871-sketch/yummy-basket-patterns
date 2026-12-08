@@ -13,6 +13,8 @@ export const WHATSAPP_GRAPH_VERSION = "v25.0";
 
 /** Meta'daki telefon numarası kimliği (+90 850 885 43 98). Gizli bilgi değil. */
 export const WHATSAPP_DEFAULT_PHONE_NUMBER_ID = "1539420555911356";
+/** WhatsApp Business hesabı (WABA) kimliği: şablon durumunu Meta'dan sorgulamak için. */
+export const WHATSAPP_DEFAULT_WABA_ID = "1694391215609754";
 
 export const WHATSAPP_TEMPLATE_LANGUAGE = "tr";
 
@@ -510,14 +512,16 @@ export type WhatsAppTemplateState = {
 
 /**
  * Denetim kaydındaki şablon olaylarından her şablonun en son durumu.
- * Bizim beş şablonumuz her zaman listelenir; Meta henüz haber vermediyse
+ * Bizim şablonlarımız (beş sipariş şablonu + telefon doğrulama) her zaman listelenir; Meta henüz haber vermediyse
  * durum "bekleniyor" olarak görünür.
  */
 export function latestTemplateStates(
   rows: Array<{ action: string; detail: Record<string, unknown>; created_at: string }>,
 ): WhatsAppTemplateState[] {
   const states = new Map<string, WhatsAppTemplateState>();
-  for (const name of Object.values(WHATSAPP_TEMPLATES)) {
+  // Telefon doğrulama şablonu sipariş şablonlarından ayrı (Kimlik doğrulama
+  // kategorisi) ama onay durumu aynı yerde izlenir.
+  for (const name of [...Object.values(WHATSAPP_TEMPLATES), "telefon_dogrulama"]) {
     states.set(name, { name, status: null, statusAt: null, reason: null, category: null });
   }
   const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));

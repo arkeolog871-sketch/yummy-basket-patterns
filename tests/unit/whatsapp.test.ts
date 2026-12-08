@@ -410,13 +410,13 @@ describe("şablon onayı bildirimi", () => {
 describe("gizlilik metinleri", () => {
   it("gizlilik politikası ve müşteri aydınlatması WhatsApp'ı anlatıyor; sürüm arttı", () => {
     const privacy = LEGAL_DOCUMENTS.privacy.paragraphs.join("\n");
-    expect(privacy).toContain("## WhatsApp bildirimleri ve yazışmalar");
+    expect(privacy).toContain("## WhatsApp bildirimleri, telefon doğrulaması ve yazışmalar");
     expect(privacy).toContain("varsayılan olarak işaretli değildir");
     expect(privacy).toContain("KVKK m.9");
     const kvkk = LEGAL_DOCUMENTS.kvkk.paragraphs.join("\n");
     expect(kvkk).toContain("WhatsApp Business Platformu");
-    expect(LEGAL_VERSIONS.privacy).toBe(4);
-    expect(LEGAL_VERSIONS.kvkk).toBe(4);
+    expect(LEGAL_VERSIONS.privacy).toBe(5);
+    expect(LEGAL_VERSIONS.kvkk).toBe(5);
     // Şartlar değişmedi: kullanıcıdan yeniden onay istenmez.
     expect(LEGAL_VERSIONS.terms).toBe(3);
   });
@@ -447,7 +447,8 @@ describe("hazır cevaplar ve şablon durumu", () => {
         created_at: "2026-12-07T20:10:00.000Z",
       },
     ]);
-    expect(states).toHaveLength(5);
+    // Beş sipariş şablonu + telefon doğrulama şablonu.
+    expect(states).toHaveLength(6);
     const byName = new Map(states.map((state) => [state.name, state]));
     expect(templateStateLabel(byName.get("musteri_siparis_yolda")!)).toEqual({
       label: "Onaylı",
