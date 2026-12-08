@@ -84,10 +84,10 @@ export const updateFooterContent = createServerFn({ method: "POST" })
         detail: { ...data },
       },
       async () => {
-        const { error } = await context.supabase
-          .from("site_settings")
-          .update(data)
-          .eq("id", "global");
+        // Yazma sunucu anahtarıyla: kullanıcının kendi oturumu site ayarlarına
+        // doğrudan yazamaz (assertFounder iki adımlı doğrulamayı burada denetler).
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("site_settings").update(data).eq("id", "global");
         if (error) throw new Error(error.message);
         return { ok: true };
       },
@@ -111,10 +111,10 @@ export const updateFounderContact = createServerFn({ method: "POST" })
         detail: { ...data },
       },
       async () => {
-        const { error } = await context.supabase
-          .from("site_settings")
-          .update(data)
-          .eq("id", "global");
+        // Yazma sunucu anahtarıyla: kullanıcının kendi oturumu site ayarlarına
+        // doğrudan yazamaz (assertFounder iki adımlı doğrulamayı burada denetler).
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("site_settings").update(data).eq("id", "global");
         if (error) throw new Error(error.message);
         return { ok: true };
       },
@@ -349,10 +349,10 @@ export const updateSiteSettings = createServerFn({ method: "POST" })
         detail: { ...data },
       },
       async () => {
-        const { error } = await context.supabase
-          .from("site_settings")
-          .update(data)
-          .eq("id", "global");
+        // Yazma sunucu anahtarıyla: kullanıcının kendi oturumu site ayarlarına
+        // doğrudan yazamaz (assertFounder iki adımlı doğrulamayı burada denetler).
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("site_settings").update(data).eq("id", "global");
         if (error) throw new Error(error.message);
         return { ok: true };
       },
@@ -376,7 +376,8 @@ export const updateTypography = createServerFn({ method: "POST" })
         detail: { scaleRatio: data.scaleRatio, fontFamily: data.fontFamily },
       },
       async () => {
-        const { error } = await context.supabase
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin
           .from("site_settings")
           .update({ typography: data as unknown as NonNullable<Json> })
           .eq("id", "global");
@@ -424,7 +425,7 @@ export const listAdminData = createServerFn({ method: "GET" })
         supabaseAdmin
           .from("orders")
           .select(
-            "id, status, payment_status, total, recipient_name, phone, street, district, city, created_at, restaurants(name)",
+            "id, restaurant_id, status, payment_status, total, recipient_name, phone, street, district, city, created_at, restaurants(name)",
           )
           .order("created_at", { ascending: false })
           .limit(50),
@@ -441,12 +442,12 @@ export const listAdminData = createServerFn({ method: "GET" })
       if (access.isOwner) {
         return { businesses: visibleBusinesses, orders: orders.data ?? [] };
       }
-      const allowedNames = new Set(visibleBusinesses.map((business) => business.name));
-      const visibleOrders = (orders.data ?? []).filter((order) => {
-        const restaurantName = (order as { restaurants?: { name?: string } | null }).restaurants
-          ?.name;
-        return Boolean(restaurantName && allowedNames.has(restaurantName));
-      });
+      // Ada göre değil kimliğe göre süzülür: başka bölgede aynı adlı bir işletme
+      // varsa onun siparişleri bölge yöneticisine görünmesin.
+      const allowedIds = new Set(visibleBusinesses.map((business) => business.id));
+      const visibleOrders = (orders.data ?? []).filter((order) =>
+        allowedIds.has(order.restaurant_id),
+      );
       return { businesses: visibleBusinesses, orders: visibleOrders };
     }),
   );
@@ -917,11 +918,26 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     }),
   );
 
+/** Ürünün bağlandığı kategori aynı işletmeye ait olmalı. */
+async function assertCategoryBelongsTo(categoryId: string, restaurantId: string): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("menu_categories")
+    .select("restaurant_id")
+    .eq("id", categoryId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || data.restaurant_id !== restaurantId) {
+    throw new Error("Kategori bu işletmeye ait değil");
+  }
+}
+
 export const saveMenuCategory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => menuCategorySchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { assertPanelAccess, assertRestaurantInScope } = await import("./founder.server");
+    const { assertPanelAccess, assertRestaurantInScope, assertMenuRowInScope } =
+      await import("./founder.server");
     const { audited } = await import("./audit.server");
     const access = await assertPanelAccess(
       context.supabase,
@@ -930,6 +946,9 @@ export const saveMenuCategory = createServerFn({ method: "POST" })
     );
     const { id, ...values } = data;
     await assertRestaurantInScope(access, values.restaurant_id);
+    // Güncellemede mevcut kaydın işletmesi de yetki alanında olmalı; aksi halde
+    // kendi işletmesinin kimliğini gönderen biri başka işletmenin kategorisini taşıyabilirdi.
+    if (id) await assertMenuRowInScope(access, "menu_categories", id);
     return audited(
       {
         actorId: context.userId,
@@ -983,7 +1002,8 @@ export const saveMenuItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => menuItemSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { assertPanelAccess, assertRestaurantInScope } = await import("./founder.server");
+    const { assertPanelAccess, assertRestaurantInScope, assertMenuRowInScope } =
+      await import("./founder.server");
     const { audited } = await import("./audit.server");
     const access = await assertPanelAccess(
       context.supabase,
@@ -992,6 +1012,11 @@ export const saveMenuItem = createServerFn({ method: "POST" })
     );
     const { id, image, ...values } = data;
     await assertRestaurantInScope(access, values.restaurant_id);
+    // Güncellemede mevcut ürünün işletmesi de yetki alanında olmalı.
+    if (id) await assertMenuRowInScope(access, "menu_items", id);
+    if (values.category_id) {
+      await assertCategoryBelongsTo(values.category_id, values.restaurant_id);
+    }
     // Fotoğraf yüklendiyse önce depoya koy, sonra image_url'i onunla değiştir.
     // Yükleme service-role ile yapılır; kurucu/sayfa yöneticisi işletme adına
     // görsel ekleyebilsin diye vendor'ın kendi kovası (product-images) kullanılır.

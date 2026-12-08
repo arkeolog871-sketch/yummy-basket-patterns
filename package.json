@@ -25,7 +25,6 @@
     "ios:open": "cap open ios"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.71",
     "@capacitor/core": "^8.5.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -71,7 +70,6 @@
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-start": "1.168.60",
     "@tanstack/router-plugin": "1.168.42",
-    "ai": "^7.0.107",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -129,5 +127,12 @@
     "overrides": {
       "entities": "4.5.0"
     }
+  },
+  "overrides": {
+    "js-yaml": "^4.3.3",
+    "seroval": "~1.6.12",
+    "seroval-plugins": "~1.6.12",
+    "source-map-js": "^1.2.4",
+    "zod": "^4.6.7"
   }
 }

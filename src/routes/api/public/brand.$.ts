@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { contentTypeForBrandPath } from "@/lib/upload-limits";
+import { contentTypeForBrandPath, isPublishedBrandPath } from "@/lib/upload-limits";
 
 const SAFE_BRAND_PATH =
   /^(logo|favicon|banner|hero|ads)\/[A-Za-z0-9-]{1,80}\.(png|jpg|jpeg|webp|gif|avif|bmp|svg|ico|mp4|mov|webm)$/i;
@@ -46,6 +46,17 @@ export const Route = createFileRoute("/api/public/brand/$")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        // Kova özel; yalnız sitede şu an kullanılan logo/favicon/banner verilir.
+        // Değiştirilmiş eski dosyalar ve panelde yüklenip yayınlanmamış dosyalar
+        // dışarıya açılmaz.
+        const { data: settings } = await supabaseAdmin
+          .from("site_settings")
+          .select("logo_url, favicon_url, banner_url")
+          .eq("id", "global")
+          .maybeSingle();
+        if (!isPublishedBrandPath(path, settings)) {
+          return new Response("Not found", { status: 404 });
+        }
         const { data, error } = await supabaseAdmin.storage.from("branding").download(path);
         if (error || !data) return new Response("Not found", { status: 404 });
 

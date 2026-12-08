@@ -1,5 +1,6 @@
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { EMAIL_IN_TEXT } from "./error-noise";
+import { maskIpAddress } from "./trusted-ip";
 
 const MESSAGE_LIMIT = 500;
 const STACK_LIMIT = 4_000;
@@ -7,8 +8,9 @@ const STACK_LIMIT = 4_000;
 function clientMeta(): { ip: string | null; userAgent: string | null } {
   try {
     return {
-      ip: getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? null,
-      userAgent: getRequestHeader("user-agent") ?? null,
+      // Yalnız Cloudflare başlığı (uydurulamaz) ve maskeli; tarayıcı bilgisi kısaltılır.
+      ip: maskIpAddress(getRequestHeader("cf-connecting-ip")),
+      userAgent: getRequestHeader("user-agent")?.slice(0, 200) ?? null,
     };
   } catch {
     return { ip: null, userAgent: null };

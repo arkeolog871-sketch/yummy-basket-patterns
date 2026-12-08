@@ -124,3 +124,22 @@ export function contentTypeForBrandPath(
   if (ext === "heif") return "image/heif";
   return fallback;
 }
+
+/**
+ * Marka dosyası (branding kovası) dışarıya verilebilir mi: yalnız site
+ * ayarlarında şu an kullanılan logo/favicon/banner adresleri.
+ */
+export function isPublishedBrandPath(
+  path: string,
+  settings: {
+    logo_url?: string | null;
+    favicon_url?: string | null;
+    banner_url?: string | null;
+  } | null,
+): boolean {
+  if (!settings) return false;
+  const wanted = `/api/public/brand/${path}`;
+  return [settings.logo_url, settings.favicon_url, settings.banner_url].some(
+    (value) => value?.trim() === wanted,
+  );
+}
