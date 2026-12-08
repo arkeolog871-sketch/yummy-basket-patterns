@@ -123,9 +123,11 @@ describe("WhatsApp doğrudan sipariş (pilot)", () => {
     const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
     expect(checkout).toContain("whatsappUpdates && !isWhatsAppDirect(cart.restaurant.id)");
     // Pilot: uygulamada sipariş oluşturulmaz; düğme WhatsApp'ı sipariş
-    // detaylarıyla aynı sekmede (uygulamada yerel köprüyle) hemen açar.
+    // detaylarıyla hemen açar ve ana sayfaya atmadan onay ekranında kalır.
     expect(checkout).toContain("sendViaWhatsApp();");
-    expect(checkout).toContain("window.location.assign(href)");
+    expect(checkout).toContain("openWhatsAppHref(href);");
+    expect(checkout).toContain("WhatsApp'ı aç");
+    expect(checkout).not.toContain("openExternalUrl(href)");
     expect(checkout).toContain("unitPrice: line.price");
     const handler = checkout.slice(
       checkout.indexOf("const sendViaWhatsApp"),

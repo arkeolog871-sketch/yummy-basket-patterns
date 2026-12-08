@@ -16,6 +16,7 @@ import { adValidUntilLabel, type AdPageData } from "@/lib/ad-page";
 import { isWithinHours } from "@/lib/hours";
 import { hasDirections, locationLabel, openDirections, openExternalUrl } from "@/lib/maps";
 import { openTelHref, toTelHref, toWhatsAppHref } from "@/lib/phone";
+import { openWhatsAppHref } from "@/lib/open-contact";
 import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
 
 type Action = { key: string; icon: ReactNode; label: string; run: () => void };
@@ -55,7 +56,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
           key: "whatsapp",
           icon: <MessageCircle className="size-4" />,
           label: "WhatsApp",
-          run: guard(() => openLink(waHref)),
+          run: guard(() => openWhatsAppHref(waHref) || openLink(waHref)),
         }
       : null,
     business && canDirect
@@ -220,7 +221,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
             ) : waHref ? (
               <button
                 type="button"
-                onClick={() => openLink(waHref)}
+                onClick={() => openWhatsAppHref(waHref) || openLink(waHref)}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground"
               >
                 <MessageCircle className="size-4" /> WhatsApp'tan yaz

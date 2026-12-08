@@ -93,6 +93,31 @@ function googleMapsSearchUrl(query: string): string {
 
 type NativeMapsBridge = { openMaps?: (url: string) => void };
 
+/**
+ * Android uygulamasının yerel köprüsü (SilvanNative.openMaps) yalnız Google
+ * harita adreslerini kabul ediyor (MainActivity.isExternalMapsUrl); başka bir
+ * adresi hata vermeden yok sayıyor. wa.me gibi adresler köprüye verilince
+ * hiçbir şey açılmıyor, kod ise açıldı sanıyordu. Köprü yalnız bu adreslerde
+ * kullanılır; diğerleri sayfa içi gezinmeyle WebView'in dış uygulama
+ * yönlendirmesine bırakılır.
+ */
+export function isNativeMapsBridgeUrl(https: string): boolean {
+  try {
+    const url = new URL(https);
+    if (url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    return (
+      host === "www.google.com" ||
+      host === "maps.google.com" ||
+      host === "maps.app.goo.gl" ||
+      host.endsWith(".google.com") ||
+      host.endsWith(".google.com.tr")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function nativeMapsBridge(): NativeMapsBridge | null {
   if (typeof window === "undefined") return null;
   const native = (window as Window & { SilvanNative?: NativeMapsBridge }).SilvanNative;
@@ -166,7 +191,7 @@ export function openExternalUrl(raw: string, queryFallback = ""): boolean {
     const https = toSafeHttpsMapsUrl(raw, queryFallback);
     if (!https || !/^https:\/\//i.test(https)) return false;
 
-    const native = nativeMapsBridge();
+    const native = isNativeMapsBridgeUrl(https) ? nativeMapsBridge() : null;
     if (native?.openMaps) {
       try {
         native.openMaps(https);
