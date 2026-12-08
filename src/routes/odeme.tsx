@@ -19,6 +19,7 @@ import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerific
 import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
 import { isWhatsAppDirect, orderToBusinessMessage, whatsappChatLink } from "@/lib/order-contact";
 import { openWhatsAppHref } from "@/lib/open-contact";
+import { trackContact } from "@/lib/contact-track";
 import { MessageCircle } from "lucide-react";
 
 class PhoneVerificationNeeded extends Error {
@@ -207,6 +208,14 @@ function CheckoutPage() {
     // WhatsApp tıklamanın içinde, beklemeden açılır (tarayıcı engellemez).
     // Sayfa ana sayfaya atmaz: sepet boşalır ve "WhatsApp'ı tekrar aç"
     // düğmeli onay ekranı kalır; WhatsApp açılmazsa müşteri oradan açar.
+    // Sipariş uygulamada oluşmaz; kurucu raporu için dokunuş ve sepet
+    // (ürün ve adet; fiyatı sunucu menüden alır) arka planda kaydedilir.
+    trackContact({
+      restaurantId: cart.restaurant.id,
+      kind: "whatsapp_order",
+      source: "checkout",
+      items: cart.lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity })),
+    });
     openWhatsAppHref(href);
     setSentHref({ href, businessName: cart.restaurant.name });
     cart.clear();

@@ -298,7 +298,7 @@ describe("gelen kutusu", () => {
 
   it("gelen kutusu yalnız kurucuda (bölge yöneticisi görmüyor)", () => {
     const tabs = FOUNDER_SECTIONS.find((section) => section.id === "siparisler")?.tabs ?? [];
-    expect(tabs.map((item) => item.id)).toEqual(["siparisler", "whatsapp"]);
+    expect(tabs.map((item) => item.id)).toEqual(["siparisler", "yonlendirmeler", "whatsapp"]);
     const manager = visibleFounderSections(false).flatMap((section) =>
       section.tabs.map((item) => item.id),
     );

@@ -824,6 +824,48 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_events: {
+        Row: {
+          created_at: string
+          id: string
+          item_count: number | null
+          items: Json | null
+          items_total: number | null
+          kind: string
+          restaurant_id: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          item_count?: number | null
+          items?: Json | null
+          items_total?: number | null
+          kind: string
+          restaurant_id: string
+          source: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_count?: number | null
+          items?: Json | null
+          items_total?: number | null
+          kind?: string
+          restaurant_id?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_events_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_reports: {
         Row: {
           created_at: string

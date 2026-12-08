@@ -24,6 +24,7 @@ import {
   whatsappChatLink,
 } from "@/lib/order-contact";
 import { openTelLink, openWhatsAppLink } from "@/lib/open-contact";
+import { trackContact } from "@/lib/contact-track";
 
 const CANCEL_WINDOW_MS = 4 * 60 * 1000;
 
@@ -143,6 +144,7 @@ function OrderDetailPage() {
         businessName={order.restaurants?.name ?? "İşletme"}
         phone={order.business_phone}
         orderId={order.id}
+        restaurantId={order.restaurant_id}
       />
 
       {cancellable ? (
@@ -247,10 +249,12 @@ function BusinessContactCard({
   businessName,
   phone,
   orderId,
+  restaurantId,
 }: {
   businessName: string;
   phone: string | null;
   orderId: string;
+  restaurantId: string;
 }) {
   const links = contactLinks(phone, customerToBusinessText({ businessName, orderId }));
   if (!links.telHref && !links.whatsappHref) return null;
@@ -267,7 +271,13 @@ function BusinessContactCard({
       <div className="mt-3 flex flex-wrap gap-2">
         {links.telHref ? (
           <Button asChild variant="outline" size="sm" className="rounded-full">
-            <a href={links.telHref} onClick={(event) => openTelLink(event, links.telHref!)}>
+            <a
+              href={links.telHref}
+              onClick={(event) => {
+                trackContact({ restaurantId, kind: "call", source: "order_page" });
+                openTelLink(event, links.telHref!);
+              }}
+            >
               <Phone className="mr-1.5 size-4" aria-hidden /> Ara
             </a>
           </Button>
@@ -278,7 +288,10 @@ function BusinessContactCard({
               href={links.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(event) => openWhatsAppLink(event, links.whatsappHref!)}
+              onClick={(event) => {
+                trackContact({ restaurantId, kind: "whatsapp_chat", source: "order_page" });
+                openWhatsAppLink(event, links.whatsappHref!);
+              }}
             >
               <MessageCircle className="mr-1.5 size-4" aria-hidden /> WhatsApp'tan yaz
             </a>

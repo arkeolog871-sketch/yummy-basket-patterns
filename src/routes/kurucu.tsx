@@ -93,6 +93,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { ContactReportPanel } from "@/components/founder/ContactReportPanel";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
 import { SellerIdentityCard } from "@/components/business/SellerIdentityCard";
@@ -624,6 +625,12 @@ function FounderDashboard({
             onDone={() => void queryClient.invalidateQueries({ queryKey: ["admin-data"] })}
           />
         </TabsContent>
+
+        {isOwner ? (
+          <TabsContent value="yonlendirmeler" className="mt-6">
+            <ContactReportPanel />
+          </TabsContent>
+        ) : null}
 
         {isOwner ? (
           <TabsContent value="whatsapp" className="mt-6">

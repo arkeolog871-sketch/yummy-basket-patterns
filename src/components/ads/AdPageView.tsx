@@ -17,6 +17,7 @@ import { isWithinHours } from "@/lib/hours";
 import { hasDirections, locationLabel, openDirections, openExternalUrl } from "@/lib/maps";
 import { openTelHref, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import { openWhatsAppHref } from "@/lib/open-contact";
+import { trackContact } from "@/lib/contact-track";
 import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
 
 type Action = { key: string; icon: ReactNode; label: string; run: () => void };
@@ -38,6 +39,16 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
   const waHref = toWhatsAppHref(ad.whatsapp);
   const canDirect = business ? hasDirections(business) : false;
   const until = adValidUntilLabel(ad.end_date);
+  // Reklam bir işletmeye bağlıysa "Ara" / "WhatsApp" dokunuşu o işletmenin
+  // yönlendirme sayısına yazılır (kurucu raporu).
+  const callAd = (href: string) => {
+    trackContact({ restaurantId: business?.id, kind: "call", source: "ad_page" });
+    openTelHref(href);
+  };
+  const whatsappAd = (href: string) => {
+    trackContact({ restaurantId: business?.id, kind: "whatsapp_chat", source: "ad_page" });
+    if (!openWhatsAppHref(href)) openLink(href);
+  };
   const guard = (fn: () => void) => () => {
     if (!preview) fn();
   };
@@ -48,7 +59,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
           key: "ara",
           icon: <Phone className="size-4" />,
           label: "Ara",
-          run: guard(() => openTelHref(telHref)),
+          run: guard(() => callAd(telHref)),
         }
       : null,
     waHref
@@ -56,7 +67,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
           key: "whatsapp",
           icon: <MessageCircle className="size-4" />,
           label: "WhatsApp",
-          run: guard(() => openWhatsAppHref(waHref) || openLink(waHref)),
+          run: guard(() => whatsappAd(waHref)),
         }
       : null,
     business && canDirect
@@ -196,7 +207,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
               <button
                 type="button"
                 aria-label="Ara"
-                onClick={() => openTelHref(telHref)}
+                onClick={() => callAd(telHref)}
                 className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary"
               >
                 <Phone className="size-5" />
@@ -213,7 +224,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
             ) : telHref ? (
               <button
                 type="button"
-                onClick={() => openTelHref(telHref)}
+                onClick={() => callAd(telHref)}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground"
               >
                 <Phone className="size-4" /> Ara
@@ -221,7 +232,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
             ) : waHref ? (
               <button
                 type="button"
-                onClick={() => openWhatsAppHref(waHref) || openLink(waHref)}
+                onClick={() => whatsappAd(waHref)}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground"
               >
                 <MessageCircle className="size-4" /> WhatsApp'tan yaz

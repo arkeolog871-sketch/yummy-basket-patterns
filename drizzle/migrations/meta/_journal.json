@@ -64,6 +64,13 @@
       "when": 1796710066534,
       "tag": "0008_add_whatsapp_phone_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796761710908,
+      "tag": "0009_add_contact_events",
+      "breakpoints": true
     }
   ]
 }
