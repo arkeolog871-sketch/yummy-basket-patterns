@@ -158,9 +158,9 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
     {
       key: "bildirimsiz",
       icon: <MessageCircleOff className="size-4" />,
-      title: "işletme WhatsApp bildirimi almıyor",
+      title: "işletmenin cep numarası yok",
       count: businesses.withoutWhatsApp.length,
-      hint: "Yeni sipariş bu işletmelere haber verilmez; ayarı açın",
+      hint: "Siparişi WhatsApp'a gidemez, uygulamadan alınır; cep numarası ekleyin",
       action: () => setDetail("withoutWhatsApp"),
     },
     {

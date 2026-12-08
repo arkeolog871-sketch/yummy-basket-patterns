@@ -78,6 +78,13 @@
       "when": 1796762816372,
       "tag": "0010_add_contact_event_user",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796765723407,
+      "tag": "0011_add_application_seller_identity",
+      "breakpoints": true
     }
   ]
 }

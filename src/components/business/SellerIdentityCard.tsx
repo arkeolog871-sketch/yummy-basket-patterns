@@ -11,8 +11,9 @@ import {
   SELLER_TYPES,
   SELLER_TYPE_KEYS,
   isSellerType,
+  sellerIdentityInput,
+  type SellerIdentityFormState,
   type SellerIdentityInput,
-  type SellerType,
 } from "@/lib/seller-identity";
 import {
   getBusinessSellerIdentity,
@@ -20,14 +21,6 @@ import {
   saveBusinessSellerIdentity,
   saveVendorSellerIdentity,
 } from "@/lib/seller-identity.functions";
-
-type FormState = {
-  legal_entity_type: SellerType | "";
-  legal_name: string;
-  tax_office: string;
-  tax_no: string;
-  mersis_no: string;
-};
 
 type Row = {
   legal_entity_type: string | null;
@@ -37,23 +30,13 @@ type Row = {
   mersis_no: string | null;
 };
 
-function toForm(row: Row): FormState {
+function toForm(row: Row): SellerIdentityFormState {
   return {
     legal_entity_type: isSellerType(row.legal_entity_type) ? row.legal_entity_type : "",
     legal_name: row.legal_name ?? "",
     tax_office: row.tax_office ?? "",
     tax_no: row.tax_no ?? "",
     mersis_no: row.mersis_no ?? "",
-  };
-}
-
-function toInput(form: FormState): SellerIdentityInput {
-  return {
-    legal_entity_type: form.legal_entity_type || null,
-    legal_name: form.legal_name || null,
-    tax_office: form.tax_office || null,
-    tax_no: form.tax_no || null,
-    mersis_no: form.mersis_no || null,
   };
 }
 
@@ -83,7 +66,7 @@ export function SellerIdentityCard({
         ? fetchBusiness({ data: { restaurantId } })
         : fetchVendor(),
   });
-  const [form, setForm] = useState<FormState | null>(null);
+  const [form, setForm] = useState<SellerIdentityFormState | null>(null);
   useEffect(() => {
     if (identity.data) setForm(toForm(identity.data));
   }, [identity.data]);
@@ -106,10 +89,6 @@ export function SellerIdentityCard({
     ) : null;
   }
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
-    setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
-  const type = form.legal_entity_type;
-  const hasTax = type === "sahis" || type === "sirket" || type === "esnaf_muafiyeti";
   const idPrefix = `seller-${variant}`;
 
   return (
@@ -147,81 +126,108 @@ export function SellerIdentityCard({
       </div>
 
       <div className="mt-3 space-y-3">
-        <div className="space-y-1">
-          <Label htmlFor={`${idPrefix}-type`}>Vergi durumu</Label>
-          <select
-            id={`${idPrefix}-type`}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-            value={type}
-            onChange={(event) =>
-              set("legal_entity_type", isSellerType(event.target.value) ? event.target.value : "")
-            }
-          >
-            <option value="">Seçilmedi</option>
-            {SELLER_TYPE_KEYS.map((key) => (
-              <option key={key} value={key}>
-                {SELLER_TYPES[key]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor={`${idPrefix}-legal-name`}>Resmî unvan</Label>
-          <Input
-            id={`${idPrefix}-legal-name`}
-            placeholder="Vergi levhasındaki tam ad, ör. Ahmet Yılmaz - Yılmaz Kasabı"
-            value={form.legal_name}
-            onChange={(event) => set("legal_name", event.target.value)}
-          />
-        </div>
-        {hasTax ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor={`${idPrefix}-tax-office`}>Vergi dairesi</Label>
-              <Input
-                id={`${idPrefix}-tax-office`}
-                placeholder="ör. Silvan"
-                value={form.tax_office}
-                onChange={(event) => set("tax_office", event.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor={`${idPrefix}-tax-no`}>
-                {type === "sirket" ? "Vergi numarası" : "Vergi / TC kimlik numarası"}
-              </Label>
-              <Input
-                id={`${idPrefix}-tax-no`}
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder={type === "sirket" ? "10 hane" : "10 veya 11 hane"}
-                value={form.tax_no}
-                onChange={(event) => set("tax_no", event.target.value)}
-              />
-            </div>
-          </div>
-        ) : null}
-        {type === "sirket" ? (
-          <div className="space-y-1">
-            <Label htmlFor={`${idPrefix}-mersis`}>MERSİS numarası</Label>
-            <Input
-              id={`${idPrefix}-mersis`}
-              inputMode="numeric"
-              placeholder="16 hane"
-              value={form.mersis_no}
-              onChange={(event) => set("mersis_no", event.target.value)}
-            />
-          </div>
-        ) : null}
+        <SellerIdentityFields value={form} onChange={(next) => setForm(next)} idPrefix={idPrefix} />
         <Button
           type="button"
           variant={variant === "vendor" ? "default" : "outline"}
           className="rounded-full"
           disabled={mutation.isPending}
-          onClick={() => mutation.mutate(toInput(form))}
+          onClick={() => mutation.mutate(sellerIdentityInput(form))}
         >
           {mutation.isPending ? "Kaydediliyor…" : "Resmî bilgileri kaydet"}
         </Button>
       </div>
     </section>
+  );
+}
+
+/**
+ * Resmî satıcı bilgisi alanları (hepsi isteğe bağlı). Önce yalnız "Vergi
+ * durumu" görünür; vergi kaydı olan bir tür seçilince unvan ve vergi alanları
+ * açılır, şirkette MERSİS de. Hem işletme/kurucu panelindeki kartta hem
+ * başvuru formunda kullanılır.
+ */
+export function SellerIdentityFields({
+  value,
+  onChange,
+  idPrefix,
+}: {
+  value: SellerIdentityFormState;
+  onChange: (next: SellerIdentityFormState) => void;
+  idPrefix: string;
+}) {
+  const form = value;
+  const set = <K extends keyof SellerIdentityFormState>(key: K, next: SellerIdentityFormState[K]) =>
+    onChange({ ...form, [key]: next });
+  const type = form.legal_entity_type;
+  const hasTax = type === "sahis" || type === "sirket" || type === "esnaf_muafiyeti";
+  return (
+    <>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-type`}>Vergi durumu</Label>
+        <select
+          id={`${idPrefix}-type`}
+          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          value={type}
+          onChange={(event) =>
+            set("legal_entity_type", isSellerType(event.target.value) ? event.target.value : "")
+          }
+        >
+          <option value="">Seçilmedi</option>
+          {SELLER_TYPE_KEYS.map((key) => (
+            <option key={key} value={key}>
+              {SELLER_TYPES[key]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-legal-name`}>Resmî unvan</Label>
+        <Input
+          id={`${idPrefix}-legal-name`}
+          placeholder="Vergi levhasındaki tam ad, ör. Ahmet Yılmaz - Yılmaz Kasabı"
+          value={form.legal_name}
+          onChange={(event) => set("legal_name", event.target.value)}
+        />
+      </div>
+      {hasTax ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor={`${idPrefix}-tax-office`}>Vergi dairesi</Label>
+            <Input
+              id={`${idPrefix}-tax-office`}
+              placeholder="ör. Silvan"
+              value={form.tax_office}
+              onChange={(event) => set("tax_office", event.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${idPrefix}-tax-no`}>
+              {type === "sirket" ? "Vergi numarası" : "Vergi / TC kimlik numarası"}
+            </Label>
+            <Input
+              id={`${idPrefix}-tax-no`}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder={type === "sirket" ? "10 hane" : "10 veya 11 hane"}
+              value={form.tax_no}
+              onChange={(event) => set("tax_no", event.target.value)}
+            />
+          </div>
+        </div>
+      ) : null}
+      {type === "sirket" ? (
+        <div className="space-y-1">
+          <Label htmlFor={`${idPrefix}-mersis`}>MERSİS numarası</Label>
+          <Input
+            id={`${idPrefix}-mersis`}
+            inputMode="numeric"
+            placeholder="16 hane"
+            value={form.mersis_no}
+            onChange={(event) => set("mersis_no", event.target.value)}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }

@@ -8,6 +8,8 @@ import {
   reviewBusinessApplication,
 } from "@/lib/business-applications.functions";
 import { toPublicErrorMessage } from "@/lib/public-error";
+import { optimisticUpdate, patchRow } from "@/lib/optimistic";
+import { SELLER_TYPES, isSellerType } from "@/lib/seller-identity";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +38,7 @@ export function ApplicationsPanel({ onApproved }: { onApproved?: () => void }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
 
+  type ApplicationRow = NonNullable<typeof applications.data>[number];
   const applications = useQuery({
     queryKey: ["business-applications"],
     queryFn: () => fetchApplications(),
@@ -50,6 +53,18 @@ export function ApplicationsPanel({ onApproved }: { onApproved?: () => void }) {
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; action: "approve" | "reject"; note: string }) =>
       review({ data: { id: input.id, action: input.action, note: input.note || null } }),
+    // Tıklanır tıklanmaz başvuru "Bekleyenler"den düşer; sunucu işi (işletme
+    // ve hesap açma, e-posta) arka planda sürer. Hata olursa geri gelir.
+    onMutate: async (variables) => ({
+      rollback: await optimisticUpdate(
+        queryClient,
+        ["business-applications"],
+        (rows: ApplicationRow[] | undefined) =>
+          patchRow(rows, variables.id, {
+            status: variables.action === "approve" ? "approved" : "rejected",
+          }),
+      ),
+    }),
     onSuccess: (result, variables) => {
       const verificationSent =
         "verificationSent" in result ? Boolean(result.verificationSent) : false;
@@ -60,10 +75,16 @@ export function ApplicationsPanel({ onApproved }: { onApproved?: () => void }) {
             ? "Başvuru onaylandı ve işletme yayına alındı; işletme e-postasına doğrulama kodu gönderildi"
             : "Başvuru onaylandı ve işletme yayına alındı",
       );
-      void queryClient.invalidateQueries({ queryKey: ["business-applications"] });
       onApproved?.();
     },
-    onError: (error: Error) => toast.error(toPublicErrorMessage(error, "İşlem yapılamadı.")),
+    onError: (error: Error, _variables, context) => {
+      context?.rollback();
+      toast.error(toPublicErrorMessage(error, "İşlem yapılamadı."));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["business-applications"] });
+      void queryClient.invalidateQueries({ queryKey: ["founder-overview"] });
+    },
   });
 
   return (
@@ -146,6 +167,16 @@ export function ApplicationsPanel({ onApproved }: { onApproved?: () => void }) {
                 <Field label="E-posta" value={row.contact_email ?? ""} />
                 <Field label="Telefon" value={row.contact_phone ?? ""} />
                 <Field label="Yetkili ad soyad" value={row.contact_person ?? ""} />
+                <Field
+                  label="Vergi durumu"
+                  value={
+                    isSellerType(row.legal_entity_type)
+                      ? SELLER_TYPES[row.legal_entity_type]
+                      : "Belirtilmedi"
+                  }
+                />
+                {row.legal_name ? <Field label="Resmî unvan" value={row.legal_name} /> : null}
+                {row.tax_office ? <Field label="Vergi dairesi" value={row.tax_office} /> : null}
                 <Field
                   label="Çalışma saatleri"
                   value={`${row.opens_at ?? "—"} - ${row.closes_at ?? "—"}`}

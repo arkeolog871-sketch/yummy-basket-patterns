@@ -414,6 +414,9 @@ export type Database = {
           founder_note: string | null
           id: string
           is_open_manual: boolean
+          legal_entity_type: string | null
+          legal_name: string | null
+          mersis_no: string | null
           latitude: number | null
           longitude: number | null
           maps_url: string | null
@@ -427,6 +430,8 @@ export type Database = {
           sector: string
           slug: string
           status: string
+          tax_no: string | null
+          tax_office: string | null
           tagline: string
           updated_at: string
         }
@@ -449,6 +454,9 @@ export type Database = {
           founder_note?: string | null
           id?: string
           is_open_manual?: boolean
+          legal_entity_type?: string | null
+          legal_name?: string | null
+          mersis_no?: string | null
           latitude?: number | null
           longitude?: number | null
           maps_url?: string | null
@@ -462,6 +470,8 @@ export type Database = {
           sector?: string
           slug: string
           status?: string
+          tax_no?: string | null
+          tax_office?: string | null
           tagline: string
           updated_at?: string
         }
@@ -483,6 +493,9 @@ export type Database = {
           founder_note?: string | null
           id?: string
           is_open_manual?: boolean
+          legal_entity_type?: string | null
+          legal_name?: string | null
+          mersis_no?: string | null
           latitude?: number | null
           longitude?: number | null
           maps_url?: string | null
@@ -496,6 +509,8 @@ export type Database = {
           sector?: string
           slug?: string
           status?: string
+          tax_no?: string | null
+          tax_office?: string | null
           tagline?: string
           updated_at?: string
         }

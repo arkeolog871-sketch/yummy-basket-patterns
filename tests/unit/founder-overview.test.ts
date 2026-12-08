@@ -95,13 +95,15 @@ describe("kurucu özeti harekete geçiriyor", () => {
 
 describe("kurucu özeti WhatsApp kapsamını doğru sayıyor", () => {
   /**
-   * Sipariş bildiriminin tek kanalı WhatsApp: ayarı açık ama telefonu geçersiz
-   * işletme de bildirim alamaz, "açık" sayılmamalı.
+   * WhatsApp'tan doğrudan sipariş: siparişin işletmeye gitmesi için cep
+   * numarası yeterli, 0850 bildirim ayarı sayılmaz (ayarı açtığı halde sayaç
+   * düşmüyor şikâyeti). Sabit hatlı işletme WhatsApp kapsamında sayılmaz.
    */
-  it("ayar açık olsa da geçersiz numaralı işletme WhatsApp kapsamında sayılmıyor", () => {
+  it("WhatsApp kapsamı yalnız cep numarasına bakar", () => {
     expect(functions).toContain(
-      "(row) => !row.whatsapp_order_alerts || !toWhatsAppId(row.contact_phone)",
+      "const withoutWhatsApp = active.filter((row) => !toWhatsAppId(row.contact_phone));",
     );
+    expect(functions).not.toContain("!row.whatsapp_order_alerts ||");
     expect(functions).not.toMatch(/fcm_tokens|push_subscriptions/);
   });
 });

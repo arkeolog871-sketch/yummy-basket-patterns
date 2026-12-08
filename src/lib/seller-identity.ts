@@ -105,3 +105,30 @@ export function normalizeSellerIdentity(identity: SellerIdentity): SellerIdentit
 export function publicTaxNo(type: string | null | undefined, taxNo: string | null | undefined) {
   return type === "sirket" && taxNo ? taxNo : null;
 }
+
+/** Formdaki alanlar (boş metin = girilmedi). */
+export type SellerIdentityFormState = {
+  legal_entity_type: SellerType | "";
+  legal_name: string;
+  tax_office: string;
+  tax_no: string;
+  mersis_no: string;
+};
+
+export const EMPTY_SELLER_IDENTITY: SellerIdentityFormState = {
+  legal_entity_type: "",
+  legal_name: "",
+  tax_office: "",
+  tax_no: "",
+  mersis_no: "",
+};
+
+export function sellerIdentityInput(form: SellerIdentityFormState): SellerIdentityInput {
+  return {
+    legal_entity_type: form.legal_entity_type || null,
+    legal_name: form.legal_name || null,
+    tax_office: form.tax_office || null,
+    tax_no: form.tax_no || null,
+    mersis_no: form.mersis_no || null,
+  };
+}

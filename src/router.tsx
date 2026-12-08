@@ -1,10 +1,18 @@
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { APP_SCROLL_ID } from "./lib/app-scroll";
 
 export const getRouter = () => {
-  const queryClient = new QueryClient({
+  const queryClient: QueryClient = new QueryClient({
+    // Kurucu panelinde herhangi bir işlem bitince "Bugün" rozetleri ve bekleyen
+    // işler hemen yenilensin (60 sn'lik önbelleği beklemesin). Sorgu yalnız
+    // kurucu panelinde var; başka sayfalarda bu çağrı bir şey yapmaz.
+    mutationCache: new MutationCache({
+      onSettled: () => {
+        void queryClient.invalidateQueries({ queryKey: ["founder-overview"] });
+      },
+    }),
     defaultOptions: {
       // Menü/kategori/restoran listesi gibi veriler saniyeler içinde değişmiyor;
       // her sayfa geçişinde/yeniden yüklemede ağdan tekrar çekmek yerine bir süre
