@@ -32,13 +32,17 @@ describe("ad soyad zorunluluğu", () => {
 
   it("auth sayfası: e-posta doğrulandıktan sonra, yalnızca müşteri hesaplarında, ad soyad eksikse zorunlu adım gösteriliyor", () => {
     const authPage = read("src/routes/auth.tsx");
-    expect(authPage).toContain("const [needsFullName, setNeedsFullName] = useState(false);");
+    // Ad soyad ve cep telefonu birlikte: profil tamamlama adımı.
+    expect(authPage).toContain("const [needsProfile, setNeedsProfile] = useState(false);");
     expect(authPage).toContain(
       "const isCustomerAccount = !access.isVendor && !access.isFounder && !access.isPageManager;",
     );
-    expect(authPage).toContain("setNeedsFullName(true);");
+    expect(authPage).toContain("if (!isProfileComplete(profileQuery.data)) {");
     // Vendor/kurucu akışını bu adımdan muaf tutar.
-    expect(authPage).toMatch(/if \(isCustomerAccount\) \{[\s\S]*setNeedsFullName\(true\)/);
+    expect(authPage).toMatch(/if \(isCustomerAccount\) \{[\s\S]*setNeedsProfile\(true\)/);
+    expect(authPage).toContain(
+      "<ProfileCompletionForm userId={user.id} profile={profileQuery.data} />",
+    );
   });
 
   it("completeFullName yalnızca full_name yazar, telefonu etkilemez", () => {
@@ -69,6 +73,7 @@ describe("ad soyad zorunluluğu", () => {
     expect(gate).toContain(
       "const isCustomerAccount = !access.isVendor && !access.isFounder && !access.isPageManager;",
     );
-    expect(gate).toContain("completeFullName");
+    expect(gate).toContain("isProfileComplete(profileQuery.data)");
+    expect(gate).toContain("<ProfileCompletionForm");
   });
 });

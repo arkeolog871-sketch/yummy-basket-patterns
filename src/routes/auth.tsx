@@ -7,7 +7,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { useServerFn } from "@tanstack/react-start";
 import { registerWithEmailCode } from "@/lib/otp.functions";
-import { getMyProfile, completeFullName } from "@/lib/profile.functions";
+import { getMyProfile } from "@/lib/profile.functions";
+import { ProfileCompletionForm } from "@/components/auth/ProfileCompletionForm";
+import {
+  hasProfilePhone,
+  isProfileComplete,
+  PROFILE_PHONE_MESSAGE,
+} from "@/lib/profile-completion";
 import { reportAppError } from "@/lib/errors.functions";
 import { humanizeAuthError, signupErrorMessage } from "@/lib/auth-error";
 import { registerSchema } from "@/lib/otp-schemas";
@@ -28,7 +34,6 @@ import {
 } from "@/lib/google-oauth";
 import { useNativeGoogleSignIn } from "@/hooks/useNativeGoogleSignIn";
 import { isAndroidNativeShell } from "@/lib/native-shell";
-import { hasCompleteFullName } from "@/lib/name-validation";
 import {
   hasNativeIosAuth,
   isIosNativeApp,
@@ -108,7 +113,6 @@ function AuthPage() {
   const register = useServerFn(registerWithEmailCode);
   const reportError = useServerFn(reportAppError);
   const fetchProfile = useServerFn(getMyProfile);
-  const saveFullName = useServerFn(completeFullName);
   const queryClient = useQueryClient();
 
   /**
@@ -182,10 +186,9 @@ function AuthPage() {
     startAtCode: boolean;
   } | null>(null);
   // Kayıt yöntemi ne olursa olsun (şifre, e-posta kodu, Google, Apple) ad
-  // soyad zorunlu: Google/Apple hesabı paylaşmayabiliyor, bu durumda e-posta
-  // doğrulandıktan sonra burada tamamlanması istenir.
-  const [needsFullName, setNeedsFullName] = useState(false);
-  const [fullNameInput, setFullNameInput] = useState("");
+  // soyad ve cep telefonu zorunlu: Google/Apple ikisini de paylaşmıyor, eski
+  // hesaplarda telefon yok. E-posta doğrulandıktan sonra burada tamamlanır.
+  const [needsProfile, setNeedsProfile] = useState(false);
   // Kayıt kapısının son adımı: anasayfaya geçmeden önce bildirim/konum izni
   // bir kez istenir (bkz. OnboardingPermissions). "Devam et" ile kapanınca
   // localStorage'a yazılır, bir daha hiç çıkmaz.
@@ -318,12 +321,12 @@ function AuthPage() {
     // hesapları için.
     if (isCustomerAccount) {
       if (profileQuery.isLoading) return;
-      if (!hasCompleteFullName(profileQuery.data?.full_name)) {
-        setNeedsFullName(true);
+      if (!isProfileComplete(profileQuery.data)) {
+        setNeedsProfile(true);
         return;
       }
     }
-    setNeedsFullName(false);
+    setNeedsProfile(false);
 
     // Yalnızca müşteri hesaplarında, hesap başına bir kez: anasayfaya
     // geçmeden önce bildirim/konum izni açıkça istenir.
@@ -376,32 +379,6 @@ function AuthPage() {
 
   const vendorPortal = portal === "vendor";
 
-  async function submitFullName(event: React.FormEvent) {
-    event.preventDefault();
-    const trimmed = fullNameInput.trim();
-    if (trimmed.length < 2) {
-      toast.error("Ad soyad girin.");
-      return;
-    }
-    // Sunucu (checkFullName) tek kelimeyi reddediyor; burada erken
-    // yakalamak bir ağ turu beklemeden net bir mesaj gösterir. YAŞANDI:
-    // yalnızca "İsmail" yazılıp gönderildi, sunucu reddetti ama ekranda
-    // tam olarak neden reddedildiği belirsizdi.
-    if (!trimmed.includes(" ")) {
-      toast.error('Ad ve soyadınızı birlikte yazın (ör. "Ahmet Yılmaz").');
-      return;
-    }
-    setBusy(true);
-    try {
-      await saveFullName({ data: { full_name: trimmed } });
-      await queryClient.invalidateQueries({ queryKey: ["my-profile-gate", user?.id ?? "anon"] });
-    } catch (error) {
-      toast.error(toPublicErrorMessage(error, "Ad soyad kaydedilemedi."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function finishPermissions() {
     if (user) markOnboardingPermissionsSeen(user.id);
     setPermissionsAcknowledged(true);
@@ -413,8 +390,8 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        if (phone.trim() && phone.replace(/\D/g, "").length < 10) {
-          throw new Error("Telefon numarası en az 10 haneli olmalı.");
+        if (!hasProfilePhone(phone)) {
+          throw new Error(PROFILE_PHONE_MESSAGE);
         }
         const input = {
           email: email.trim(),
@@ -736,30 +713,9 @@ function AuthPage() {
             }}
           />
         </div>
-      ) : needsFullName ? (
-        <div className="mt-6 space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
-          <p className="text-sm text-muted-foreground">
-            Hesabınızı tamamlamak için <strong>ad soyadınızı</strong> girin. Bu, Google/Apple ile
-            girişte paylaşılmamış olabilir; sipariş ve teslimat için gereklidir.
-          </p>
-          <form onSubmit={(event) => void submitFullName(event)} className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="complete-full-name">Ad soyad</Label>
-              <Input
-                id="complete-full-name"
-                autoComplete="name"
-                placeholder="Ad Soyad (ör. Ahmet Yılmaz)"
-                value={fullNameInput}
-                onChange={(event) => setFullNameInput(event.target.value)}
-                required
-                autoFocus
-                className="rounded-xl"
-              />
-            </div>
-            <Button type="submit" disabled={busy} className="w-full rounded-full" size="lg">
-              {busy ? "Kaydediliyor…" : "Devam et"}
-            </Button>
-          </form>
+      ) : needsProfile && user ? (
+        <div className="mt-6">
+          <ProfileCompletionForm userId={user.id} profile={profileQuery.data} />
         </div>
       ) : mode === "signin" && method === "code" ? (
         <div className="mt-6 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
@@ -793,7 +749,7 @@ function AuthPage() {
           ) : null}
           {mode === "signup" ? (
             <div className="space-y-2">
-              <Label htmlFor="phone">Telefon numarası (opsiyonel)</Label>
+              <Label htmlFor="phone">Cep telefonu</Label>
               <Input
                 id="phone"
                 name="tel"
@@ -803,10 +759,11 @@ function AuthPage() {
                 placeholder="05xx xxx xx xx"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
+                required
                 className="rounded-xl"
               />
               <p className="text-xs text-muted-foreground">
-                Sipariş verirken kurye iletişimi için adres adımında istenir.
+                WhatsApp kullandığınız numara; siparişleriniz işletmeye WhatsApp'tan gider.
               </p>
             </div>
           ) : null}

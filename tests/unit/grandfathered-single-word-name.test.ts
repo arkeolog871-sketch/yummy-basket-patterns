@@ -28,13 +28,14 @@ describe("ad soyad tamamlama: eski tek kelimelik kayıtlar da kilitli kalıyor",
     expect(hasCompleteFullName("İsmail Simpil")).toBe(true);
   });
 
-  it("/auth'un needsFullName kontrolü artık hasCompleteFullName kullanıyor", () => {
-    expect(authPage).toContain("if (!hasCompleteFullName(profileQuery.data?.full_name)) {");
+  it("/auth'un tamamlama kontrolü hasCompleteFullName'i (profil kuralı içinde) kullanıyor", () => {
+    expect(authPage).toContain("if (!isProfileComplete(profileQuery.data)) {");
+    expect(read("src/lib/profile-completion.ts")).toContain(
+      "return hasCompleteFullName(profile?.full_name) && hasProfilePhone(profile?.phone);",
+    );
   });
 
-  it("HomeAuthGate'in hazır olma koşulu artık hasCompleteFullName kullanıyor", () => {
-    expect(gate).toContain(
-      "!isCustomerAccount || hasCompleteFullName(profileQuery.data?.full_name)",
-    );
+  it("HomeAuthGate'in hazır olma koşulu da aynı profil kuralını kullanıyor", () => {
+    expect(gate).toContain("!isCustomerAccount || isProfileComplete(profileQuery.data)");
   });
 });

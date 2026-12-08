@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { checkFullName } from "@/lib/name-validation";
+import { isTurkishMobile } from "@/lib/phone";
+import { PROFILE_PHONE_MESSAGE } from "@/lib/profile-completion";
 
 /** iOS otomatik büyük harfi e-posta eşleşmesini bozmasın. */
 const authEmail = z
@@ -36,11 +38,10 @@ export const registerSchema = z.object({
       const result = checkFullName(value);
       if (!result.ok) ctx.addIssue({ code: "custom", message: result.reason });
     }),
+  // Kayıtta cep telefonu zorunlu (bkz. profile-completion.ts).
   phone: z
     .string()
     .trim()
-    .min(10, "Telefon numarası en az 10 haneli olmalı")
     .max(20)
-    .optional()
-    .or(z.literal("")),
+    .refine((value) => isTurkishMobile(value), PROFILE_PHONE_MESSAGE),
 });

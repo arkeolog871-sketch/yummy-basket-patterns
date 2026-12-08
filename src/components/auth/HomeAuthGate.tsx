@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { getMyProfile } from "@/lib/profile.functions";
 import { rememberPostLoginIntent } from "@/lib/post-login-intent";
-import { hasCompleteFullName } from "@/lib/name-validation";
+import { isProfileComplete } from "@/lib/profile-completion";
 
 // Müşterinin gezinebildiği, kayıt zorunluluğu olan yollar. Yasal sayfalar,
 // işletme başvurusu, indirme/tanıtım sayfaları ve /kurucu, /vendor/dashboard
@@ -33,7 +33,7 @@ export function isGatedPath(pathname: string): boolean {
  * Kayıt olmadan anasayfaya (ve diğer müşteri sayfalarına) erişimi engeller.
  * Hazır olma koşulu /auth sayfasının giriş-sonrası yönlendirme koşuluyla
  * birebir aynı: hesap var, e-posta doğrulanmış, müşteri hesabıysa ad soyad
- * tamamlanmış. Bu üçü sağlanmadan kullanıcı hiç bu sayfayı görmez — /auth'a
+ * tamamlanmış (ad soyad + cep telefonu). Bu üçü sağlanmadan kullanıcı hiç bu sayfayı görmez — /auth'a
  * yönlendirilir, oradaki akış tamamlanınca buraya geri döner.
  */
 export function HomeAuthGate({ children }: { children: ReactNode }) {
@@ -59,7 +59,7 @@ export function HomeAuthGate({ children }: { children: ReactNode }) {
   const ready =
     !gated ||
     (Boolean(user?.email_confirmed_at) &&
-      (!isCustomerAccount || hasCompleteFullName(profileQuery.data?.full_name)));
+      (!isCustomerAccount || isProfileComplete(profileQuery.data)));
 
   useEffect(() => {
     if (!gated || loading || ready) return;
