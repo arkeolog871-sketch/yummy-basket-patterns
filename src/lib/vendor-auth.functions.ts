@@ -243,7 +243,8 @@ export const changeVendorPassword = createServerFn({ method: "POST" })
     const { createServerPublicClient } = await import("./vendor-auth.server");
     const { audited } = await import("./audit.server");
 
-    await assertVendor(context.supabase, context.userId);
+    // Şifre değişikliği telefon doğrulamasından bağımsız.
+    await assertVendor(context.supabase, context.userId, { allowUnverifiedPhone: true });
     const email = (context.claims as { email?: string } | null)?.email ?? null;
     if (!email) throw new Error("Hesabınıza bağlı e-posta bulunamadı.");
 

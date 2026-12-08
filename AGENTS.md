@@ -64,3 +64,20 @@ kanalı WhatsApp Cloud API (0850 885 43 98): `src/lib/whatsapp*.ts`,
   hâlâ var ama web tarafı onları çağırmıyor. Eski "iOS bildirim kaydı" işi
   (build 36) artık gerekmiyor; bir sonraki yerel sürümde istenirse bu
   parçalar ve bildirim izni metinleri sökülebilir, önce sahibine sor.
+
+## Telefon doğrulaması: WhatsApp kodu (8 Aralık 2026, sahibin kararı)
+
+Kurucu paneli → Siparişler → WhatsApp → "Telefon doğrulaması" anahtarı açıkken:
+müşteri ilk siparişinde siparişteki telefonu, işletme başvurusunda iletişim
+telefonunu, işletmeler panele girerken işletme telefonunu WhatsApp'a gelen 6
+haneli kodla bir kez doğrular (`src/lib/phone-verification*.ts`). Kod Meta'da
+"Kimlik doğrulama" kategorisindeki `telefon_dogrulama` şablonuyla gider; şablon
+onaylı değilse anahtar açılamaz.
+
+- WhatsApp'ı olmayan müşteri sipariş veremez; kurucu numarayı panelden elle
+  doğrulayabilir (`verified_phones.user_id = null`). Sabit hat kabul edilmez.
+- İşletme yetkisi (`assertVendor`) telefon doğrulamasını içerir; doğrulama
+  ekranının kendi işlemleri `allowUnverifiedPhone: true` ile geçer. İşletme
+  telefonu değişince doğrulama düşer (`phone_verified_number` eşleşmez).
+- Kod düz metin saklanmaz ve gelen kutusuna yazılmaz. SMS ile doğrulama ekleme;
+  bildirim/iletişim kanalı yalnız WhatsApp (yukarıdaki karar).

@@ -29,6 +29,7 @@ import {
   sendWhatsAppReply,
 } from "@/lib/whatsapp.functions";
 import { QuickReplyChips } from "@/components/founder/WhatsAppQuickReplies";
+import { PhoneVerificationPanel } from "@/components/founder/PhoneVerificationPanel";
 
 const TEMPLATE_LABELS: Record<string, string> = {
   isletme_yeni_siparis: "İşletmeye yeni sipariş",
@@ -36,6 +37,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   musteri_siparis_yolda: "Sipariş yolda",
   musteri_siparis_hazir_gel_al: "Gel-al hazır",
   musteri_siparis_iptal: "Sipariş iptal",
+  telefon_dogrulama: "Telefon doğrulama kodu",
 };
 
 function StatusMark({ message }: { message: WhatsAppMessageRow }) {
@@ -358,6 +360,7 @@ export function WhatsAppInboxPanel() {
       </div>
       <SetupNotice />
       <TemplateStatusCard />
+      <PhoneVerificationPanel />
       {conversations.isError ? (
         <p className="text-sm text-destructive">Mesajlar yüklenemedi.</p>
       ) : null}

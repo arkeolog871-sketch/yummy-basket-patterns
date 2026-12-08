@@ -15,6 +15,14 @@ import { formatPrice } from "@/lib/format";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerification";
+import { PHONE_VERIFICATION_REQUIRED_CODE } from "@/lib/phone-verification";
+
+class PhoneVerificationNeeded extends Error {
+  constructor(readonly phone: string) {
+    super("Telefon doğrulaması gerekiyor");
+  }
+}
 
 export const Route = createFileRoute("/odeme")({
   head: () => ({
@@ -60,6 +68,9 @@ function CheckoutPage() {
     }
   }, []);
   const submittingRef = useRef(false);
+  // İlk siparişte telefon WhatsApp koduyla doğrulanır; doğrulanınca sipariş
+  // kendiliğinden tekrar gönderilir.
+  const [verifyPhone, setVerifyPhone] = useState<string | null>(null);
   const idempotencyKeyRef = useRef(
     typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`,
   );
@@ -100,7 +111,12 @@ function CheckoutPage() {
           whatsapp_updates: whatsappUpdates,
         },
       });
-      if (!result.ok) throw new Error(result.error);
+      if (!result.ok) {
+        if (result.code === PHONE_VERIFICATION_REQUIRED_CODE) {
+          throw new PhoneVerificationNeeded(address.phone);
+        }
+        throw new Error(result.error);
+      }
       // Ön bilgilendirmenin onay anındaki kopyası siparişe kalıcı olarak eklenir.
       await savePreInfo({
         data: {
@@ -129,7 +145,13 @@ function CheckoutPage() {
       toast.success("Siparişiniz alındı!");
       navigate({ to: "/siparis/$id", params: { id: result.id } });
     },
-    onError: (error) => toast.error(toPublicErrorMessage(error, "Sipariş oluşturulamadı.")),
+    onError: (error) => {
+      if (error instanceof PhoneVerificationNeeded) {
+        setVerifyPhone(error.phone);
+        return;
+      }
+      toast.error(toPublicErrorMessage(error, "Sipariş oluşturulamadı."));
+    },
     onSettled: () => {
       submittingRef.current = false;
     },
@@ -329,6 +351,20 @@ function CheckoutPage() {
         >
           {place.isPending ? "Sipariş gönderiliyor…" : "Siparişi onayla · Ödeme yükümlülüğü doğar"}
         </Button>
+        {verifyPhone ? (
+          <PhoneVerificationDialog
+            open
+            phone={verifyPhone}
+            onOpenChange={(open) => {
+              if (!open) setVerifyPhone(null);
+            }}
+            onVerified={() => {
+              setVerifyPhone(null);
+              toast.success("Telefonunuz doğrulandı.");
+              place.mutate();
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );

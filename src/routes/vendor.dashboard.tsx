@@ -22,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { AccessDenied } from "@/components/auth/AccessDenied";
 import { VendorWhatsAppAlerts } from "@/components/vendor/VendorWhatsAppAlerts";
+import { VendorPhoneGate } from "@/components/vendor/VendorPhoneGate";
 import { EmptyState } from "@/components/vendor/EmptyState";
 import { ProductPanel } from "@/components/vendor/ProductPanel";
 import { ProductImportPanel } from "@/components/products/ProductImportPanel";
@@ -135,7 +136,11 @@ function VendorGate() {
     );
   }
 
-  return <VendorDashboard />;
+  return (
+    <VendorPhoneGate switcher={(name) => <VendorRestaurantSwitcher currentName={name} />}>
+      <VendorDashboard />
+    </VendorPhoneGate>
+  );
 }
 
 function VendorDashboard() {

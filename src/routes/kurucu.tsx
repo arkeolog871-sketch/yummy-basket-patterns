@@ -94,6 +94,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
+import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
 import {
   PHONE_FORMAT_MESSAGE,
   WHATSAPP_MOBILE_MESSAGE,
@@ -809,6 +810,7 @@ type BusinessRow = {
   opens_at?: string | null;
   closes_at?: string | null;
   is_open_manual?: boolean | null;
+  phone_verified_number?: string | null;
 };
 
 /** Bölge yöneticisinin yetkili olduğu şehir/ilçe çifti (sunucudaki PanelRegion ile aynı). */
@@ -987,6 +989,7 @@ function BusinessPanel({
   const { catalog } = useBusinessCategoryCatalog();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(blankBusiness);
+  const businessQueryClient = useQueryClient();
   const [pickedCover, setPickedCover] = useState<PickedImage | null>(null);
   const [search, setSearch] = useState("");
   const editTarget =
@@ -1526,6 +1529,16 @@ function BusinessPanel({
             >
               {WHATSAPP_MOBILE_MESSAGE}
             </p>
+          ) : null}
+          {isOwner && editTarget ? (
+            <BusinessPhoneVerificationRow
+              restaurantId={editTarget.id}
+              contactPhone={editTarget.contact_phone ?? ""}
+              verifiedNumber={editTarget.phone_verified_number ?? null}
+              onChanged={() =>
+                void businessQueryClient.invalidateQueries({ queryKey: ["admin-data"] })
+              }
+            />
           ) : null}
           <div className="space-y-3 rounded-2xl border border-border p-3">
             <p className="text-xs font-medium text-muted-foreground">
