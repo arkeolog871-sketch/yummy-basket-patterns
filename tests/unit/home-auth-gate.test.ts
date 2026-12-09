@@ -45,9 +45,8 @@ describe("HomeAuthGate: anasayfa kayıt duvarı", () => {
   it("hazır olma koşulu /auth sayfasının giriş-sonrası yönlendirme koşuluyla aynı: hesap + doğrulanmış e-posta + (müşteriyse) ad soyad", () => {
     const gate = read("src/components/auth/HomeAuthGate.tsx");
     expect(gate).toContain("Boolean(user?.email_confirmed_at)");
-    expect(gate).toContain(
-      "!isCustomerAccount || hasCompleteFullName(profileQuery.data?.full_name)",
-    );
+    // Müşteride ad soyad + cep telefonu (profile-completion.ts).
+    expect(gate).toContain("!isCustomerAccount || isProfileComplete(profileQuery.data)");
   });
 
   it("hazır değilse niyet (gidilecek yol) hatırlanıp /auth'a yönlendiriliyor", () => {

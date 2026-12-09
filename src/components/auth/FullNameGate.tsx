@@ -1,19 +1,16 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
-import { getMyProfile, completeFullName } from "@/lib/profile.functions";
-import { toPublicErrorMessage } from "@/lib/public-error";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { getMyProfile } from "@/lib/profile.functions";
+import { isProfileComplete } from "@/lib/profile-completion";
+import { ProfileCompletionForm } from "@/components/auth/ProfileCompletionForm";
 
 /**
  * E-postası doğrulanmış müşteri hesaplarında (vendor/kurucu/bölge yöneticisi
- * hariç) profilde ad soyad yoksa, çocuk içerik yerine zorunlu bir "ad soyad
- * girin" formu gösterir.
+ * hariç) profilde ad soyad ya da cep telefonu yoksa, çocuk içerik yerine
+ * zorunlu profil tamamlama formu gösterir.
  *
  * YAŞANDI: bu kontrol önce yalnızca /auth sayfasının kendi akışına
  * eklenmişti. İşletme başvuru sayfasının (isletme-basvuru.tsx) ayrı,
@@ -26,11 +23,7 @@ import { Label } from "@/components/ui/label";
 export function FullNameGate({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const access = useAccess();
-  const queryClient = useQueryClient();
   const fetchProfile = useServerFn(getMyProfile);
-  const saveFullName = useServerFn(completeFullName);
-  const [fullNameInput, setFullNameInput] = useState("");
-  const [busy, setBusy] = useState(false);
 
   const isCustomerAccount = !access.isVendor && !access.isFounder && !access.isPageManager;
   const profileQuery = useQuery({
@@ -46,53 +39,13 @@ export function FullNameGate({ children }: { children: ReactNode }) {
   if (isCustomerAccount && profileQuery.isLoading) {
     return <p className="mx-auto max-w-md px-4 py-16 text-sm text-muted-foreground">Yükleniyor…</p>;
   }
-  if (!isCustomerAccount || profileQuery.data?.full_name?.trim()) {
+  if (!isCustomerAccount || isProfileComplete(profileQuery.data)) {
     return <>{children}</>;
-  }
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const trimmed = fullNameInput.trim();
-    if (trimmed.length < 2) {
-      toast.error("Ad soyad girin.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await saveFullName({ data: { full_name: trimmed } });
-      await queryClient.invalidateQueries({ queryKey: ["my-profile-gate", user?.id ?? "anon"] });
-    } catch (error) {
-      toast.error(toPublicErrorMessage(error, "Ad soyad kaydedilemedi."));
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-16">
-      <div className="space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
-        <p className="text-sm text-muted-foreground">
-          Hesabınızı tamamlamak için <strong>ad soyadınızı</strong> girin. Bu, Google/Apple ile
-          girişte paylaşılmamış olabilir; devam etmek için gereklidir.
-        </p>
-        <form onSubmit={(event) => void submit(event)} className="space-y-3">
-          <div className="space-y-2">
-            <Label htmlFor="gate-full-name">Ad soyad</Label>
-            <Input
-              id="gate-full-name"
-              autoComplete="name"
-              value={fullNameInput}
-              onChange={(event) => setFullNameInput(event.target.value)}
-              required
-              autoFocus
-              className="rounded-xl"
-            />
-          </div>
-          <Button type="submit" disabled={busy} className="w-full rounded-full" size="lg">
-            {busy ? "Kaydediliyor…" : "Devam et"}
-          </Button>
-        </form>
-      </div>
+      <ProfileCompletionForm userId={user.id} profile={profileQuery.data} idPrefix="gate" />
     </div>
   );
 }

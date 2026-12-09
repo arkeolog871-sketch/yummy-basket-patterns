@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkFullName } from "@/lib/name-validation";
 import { runServerFn } from "./public-error";
 import { writeOwnProfile } from "./own-profile-write";
+import { isTurkishMobile } from "./phone";
+import { PROFILE_PHONE_MESSAGE } from "./profile-completion";
 
 const profileSchema = z.object({
   // Boş/null bırakmaya izin verilir (kullanıcı adını silebilir — bir sonraki
@@ -33,18 +35,29 @@ export const getMyProfile = createServerFn({ method: "GET" })
   .handler(async ({ context }) =>
     runServerFn(async () => {
       const { isEmailVerified } = await import("./otp.server");
-      const [profile, emailVerified] = await Promise.all([
+      const [profile, emailVerified, address] = await Promise.all([
         context.supabase
           .from("profiles")
           .select("full_name, phone, phone_verified")
           .eq("id", context.userId)
           .maybeSingle(),
         isEmailVerified(context.userId),
+        // Profilde telefon yoksa tamamlama formunu kayıtlı adresteki numarayla
+        // doldurmak için (kullanıcı tekrar yazmasın).
+        context.supabase
+          .from("addresses")
+          .select("phone")
+          .eq("user_id", context.userId)
+          .order("is_default", { ascending: false })
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
       ]);
       if (profile.error) throw new Error(profile.error.message);
       return {
         full_name: profile.data?.full_name ?? null,
         phone: profile.data?.phone ?? null,
+        phone_suggestion: address.data?.phone ?? null,
         phone_verified: profile.data?.phone_verified ?? false,
         email: (context.claims as { email?: string } | null)?.email ?? null,
         email_verified: emailVerified,
@@ -94,6 +107,38 @@ export const updateMyProfile = createServerFn({ method: "POST" })
         full_name: data.full_name,
         phone: data.phone,
       });
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    }),
+  );
+
+const completeProfileSchema = z
+  .object({
+    full_name: fullNameSchema.shape.full_name.optional(),
+    phone: z
+      .string()
+      .trim()
+      .max(30)
+      .refine((value) => isTurkishMobile(value), PROFILE_PHONE_MESSAGE)
+      .optional(),
+  })
+  .refine((value) => value.full_name !== undefined || value.phone !== undefined, {
+    message: "Ad soyad veya telefon girin",
+  });
+
+/**
+ * Giriş sonrası zorunlu profil tamamlama adımı: eksik olan ad soyad ve/veya
+ * cep telefonunu yazar (verilmeyen alana dokunmaz).
+ */
+export const completeProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => completeProfileSchema.parse(input))
+  .handler(async ({ data, context }) =>
+    runServerFn(async () => {
+      const fields: { full_name?: string; phone?: string } = {};
+      if (data.full_name !== undefined) fields.full_name = data.full_name;
+      if (data.phone !== undefined) fields.phone = data.phone;
+      const { error } = await writeOwnProfile(context.supabase, context.userId, fields);
       if (error) throw new Error(error.message);
       return { ok: true };
     }),

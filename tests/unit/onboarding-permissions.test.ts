@@ -21,7 +21,7 @@ describe("kayıt kapısı: tek seferlik izinler adımı", () => {
   });
 
   it("izinler adımı yalnızca müşteri hesabında, ad soyad tamamlandıktan SONRA ve hesap başına bir kez gösteriliyor", () => {
-    const fullNameIdx = authPage.indexOf("setNeedsFullName(false);");
+    const fullNameIdx = authPage.indexOf("setNeedsProfile(false);");
     const permissionsIdx = authPage.indexOf("setNeedsPermissions(true);");
     const navigateIdx = authPage.indexOf("Rolün varsayılan hedefi");
     expect(fullNameIdx).toBeGreaterThan(-1);

@@ -28,13 +28,15 @@ describe("ad soyad tamamlama: tek kelime erken ve net şekilde reddediliyor", ()
   });
 
   it("istemci aynı kuralı ağ turu beklemeden, açık bir mesajla erkenden uyguluyor", () => {
-    const start = authPage.indexOf("async function submitFullName");
-    const body = authPage.slice(start, authPage.indexOf("async function handleSubmit"));
-    expect(body).toContain('!trimmed.includes(" ")');
+    // Tamamlama formu /auth ve FullNameGate'te ortak bileşen.
+    const body = read("src/components/auth/ProfileCompletionForm.tsx");
+    expect(body).toContain('!trimmedName.includes(" ")');
     expect(body).toContain("Ad ve soyadınızı birlikte yazın");
   });
 
   it("giriş alanında örnek biçim ipucu (placeholder) var", () => {
-    expect(authPage).toContain('placeholder="Ad Soyad (ör. Ahmet Yılmaz)"');
+    expect(read("src/components/auth/ProfileCompletionForm.tsx")).toContain(
+      'placeholder="Ad Soyad (ör. Ahmet Yılmaz)"',
+    );
   });
 });
