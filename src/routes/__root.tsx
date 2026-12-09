@@ -9,7 +9,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -28,7 +28,7 @@ import { OpenInAppPrompt } from "@/components/app/OpenInAppPrompt";
 import { LegalConsentGate } from "@/components/legal/LegalConsentGate";
 import { ErrorCollector } from "@/components/system/ErrorCollector";
 import { AppErrorBoundary } from "@/components/system/AppErrorBoundary";
-import { publicEnvInlineScript } from "@/lib/public-env";
+import { getPublicSupabaseEnv, publicEnvInlineScript } from "@/lib/public-env";
 import { markNativeShell, nativeShellMarkerInlineScript } from "@/lib/native-shell";
 import { installIosFullScreen, iosShellMarkerInlineScript } from "@/lib/ios-full-screen";
 import { textPrefsInlineScript } from "@/lib/text-prefs";
@@ -36,6 +36,16 @@ import { APP_SCROLL_ID } from "@/lib/app-scroll";
 import { TextPrefsProvider } from "@/hooks/useTextPrefs";
 import { installMapsSchemeGuard } from "@/lib/maps";
 import { installTelSchemeGuard } from "@/lib/ios";
+import { clearUserScopedQueries, installQueryPersistence } from "@/lib/query-persist";
+
+function supabasePreconnect(): Array<{ rel: string; href: string; crossOrigin: "anonymous" }> {
+  try {
+    const origin = new URL(getPublicSupabaseEnv().VITE_SUPABASE_URL).origin;
+    return [{ rel: "preconnect", href: origin, crossOrigin: "anonymous" }];
+  } catch {
+    return [];
+  }
+}
 
 function NotFoundComponent() {
   return (
@@ -132,6 +142,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://maps.googleapis.com" },
+      // Açılıştaki ayar/kategori sorguları doğrudan veritabanına gidiyor;
+      // bağlantı (DNS + TLS) sayfa yüklenirken önceden açılsın.
+      ...supabasePreconnect(),
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
@@ -241,9 +254,15 @@ function RootComponent() {
     pathname === "/android" ||
     pathname === "/iphone";
 
+  // Son bilinen yetki/profil/ayar/işletme listesi telefondan hemen yüklenir;
+  // sayfa sunucuyu beklemeden çizilir, veriler arka planda tazelenir (bkz.
+  // query-persist.ts). Bağlanma sonrası, boyamadan önce çalışır.
+  useLayoutEffect(() => installQueryPersistence(queryClient), [queryClient]);
+
   useEffect(() => {
     try {
       const { data } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_OUT") clearUserScopedQueries();
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
         router.invalidate();
         if (event !== "SIGNED_OUT") queryClient.invalidateQueries();

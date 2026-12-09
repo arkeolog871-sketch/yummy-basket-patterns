@@ -29,9 +29,10 @@ describe("sunucu yanıtına gömülen işletme verisi: oturum ipucu olmadan asla
 
   it("sunucu tarafı kontrol createIsomorphicFn ile yapılıyor (dinamik import değil — bundler istemciye sızdırmayı derleme zamanında reddeder)", () => {
     expect(sessionHint).toContain('from "@tanstack/react-start"');
-    expect(sessionHint).toContain('from "@tanstack/react-start/server"');
     expect(sessionHint).toContain("export const skipEagerServerFetch = createIsomorphicFn()");
-    expect(sessionHint).toMatch(/\.server\(\(\) => \{[\s\S]*getCookie\(SESSION_HINT_COOKIE\)/);
+    // Hız: liste sunucuda hiç çekilmiyor (kayıt duvarı zaten SSR'da
+    // "Yükleniyor…" basıyor); ilk yanıt veritabanını beklemiyor.
+    expect(sessionHint).toContain(".server(() => true)");
     // İstemci tarafında ipucuna bakmaya gerek yok: veri zaten yalnızca
     // tarayıcıya gidiyor, HTML'e gömülmüyor.
     expect(sessionHint).toContain(".client(() => false)");

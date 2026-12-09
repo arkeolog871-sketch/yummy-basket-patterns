@@ -1,5 +1,4 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
-import { getCookie } from "@tanstack/react-start/server";
 
 /**
  * Bu uygulamada oturum yalnızca tarayıcıda (localStorage) tutulur; sunucu
@@ -30,17 +29,16 @@ export function writeSessionHintCookie(hasSession: boolean): void {
 }
 
 /**
- * Yalnızca bir route loader'ında kullanılmak için: sunucuda çalışırken
- * oturum ipucu yoksa true döner (loader toplu veriyi çekmeden geçer).
- * İstemci tarafında (SPA içi gezinme) her zaman false — veri zaten yalnızca
- * tarayıcıya gidiyor, HTML'e gömülmüyor, ipucuna bakmaya gerek yok.
+ * Yalnızca bir route loader'ında kullanılmak için: sunucuda HER ZAMAN true
+ * (loader toplu veriyi çekmeden geçer); istemcide (SPA içi gezinme) false.
+ *
+ * Eskiden oturum ipucu varsa liste sunucuda çekilip HTML'e gömülüyordu. Ama
+ * sayfa HomeAuthGate'in arkasında: sunucu oturumu bilmediği için zaten
+ * "Yükleniyor…" basıyor, gömülen liste hiç çizilmiyordu; tek etkisi her
+ * açılışta ilk yanıtı veritabanı sorgusu kadar geciktirmekti. Liste artık
+ * yalnız tarayıcıda yüklenir ve telefonda saklanan son liste (query-persist)
+ * sayesinde tekrar açılışta anında görünür.
  */
 export const skipEagerServerFetch = createIsomorphicFn()
-  .server(() => {
-    try {
-      return getCookie(SESSION_HINT_COOKIE) !== "1";
-    } catch {
-      return false;
-    }
-  })
+  .server(() => true)
   .client(() => false);
