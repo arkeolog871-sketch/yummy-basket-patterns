@@ -197,3 +197,45 @@ describe("Rehber: WhatsApp Business için numaralar", () => {
     expect(read("src/routes/kurucu.tsx")).toContain("<ContactDirectoryPanel />");
   });
 });
+
+describe("Rehber: uygulamada indirme (Android WebView dosya indirmez)", () => {
+  it("imzalı bağlantı 10 dakika geçerli, değiştirilirse reddedilir", async () => {
+    const { signDirectoryToken, verifyDirectoryToken, DIRECTORY_TOKEN_TTL_MS } =
+      await import("@/lib/contact-directory.server");
+    const key = Buffer.from("test-key");
+    const now = 1_800_000_000_000;
+    const token = signDirectoryToken({ u: "user-1", a: "customers", f: "vcf", c: true }, now, key);
+    expect(verifyDirectoryToken(token, now + 1000, key)).toEqual({
+      u: "user-1",
+      a: "customers",
+      f: "vcf",
+      c: true,
+      e: now + DIRECTORY_TOKEN_TTL_MS,
+    });
+    expect(verifyDirectoryToken(token, now + DIRECTORY_TOKEN_TTL_MS + 1, key)).toBeNull();
+    expect(verifyDirectoryToken(token, now, Buffer.from("other-key"))).toBeNull();
+    const [body, signature] = token.split(".");
+    const forged = Buffer.from(
+      JSON.stringify({ u: "attacker", a: "customers", f: "vcf", c: false, e: now + 60_000 }),
+    ).toString("base64url");
+    expect(verifyDirectoryToken(`${forged}.${signature}`, now, key)).toBeNull();
+    expect(verifyDirectoryToken(`${body}`, now, key)).toBeNull();
+  });
+
+  it("indirme adresi kurucu rolünü yeniden denetler; uygulamada tarayıcıda açılır", () => {
+    const route = read("src/routes/api/public/directory-file.ts");
+    expect(route).toContain("verifyDirectoryToken(token)");
+    expect(route).toContain("if (!(await isOwnerAccount(payload.u)))");
+    expect(route).toContain('"cache-control": "no-store"');
+    const fns = read("src/lib/contact-directory.functions.ts");
+    expect(fns.slice(fns.indexOf("export const createDirectoryDownload"))).toContain(
+      "await assertFounder(",
+    );
+    const panel = read("src/components/founder/ContactDirectoryPanel.tsx");
+    // Uygulamanın kendi alan adı değil: Android uygulaması onu kendi içinde açardı.
+    expect(panel).toContain(
+      'const EXTERNAL_DOWNLOAD_ORIGIN = "https://silvancebimde.lovable.app";',
+    );
+    expect(panel).toContain("if (!isNativeShell()) {");
+  });
+});
