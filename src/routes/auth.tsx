@@ -13,6 +13,7 @@ import {
   hasProfilePhone,
   isProfileComplete,
   PROFILE_PHONE_MESSAGE,
+  PROFILE_PHONE_REQUIRED,
 } from "@/lib/profile-completion";
 import { reportAppError } from "@/lib/errors.functions";
 import { humanizeAuthError, signupErrorMessage } from "@/lib/auth-error";
@@ -390,7 +391,7 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        if (!hasProfilePhone(phone)) {
+        if ((PROFILE_PHONE_REQUIRED || phone.trim()) && !hasProfilePhone(phone)) {
           throw new Error(PROFILE_PHONE_MESSAGE);
         }
         const input = {
@@ -749,7 +750,9 @@ function AuthPage() {
           ) : null}
           {mode === "signup" ? (
             <div className="space-y-2">
-              <Label htmlFor="phone">Cep telefonu</Label>
+              <Label htmlFor="phone">
+                {PROFILE_PHONE_REQUIRED ? "Cep telefonu" : "Cep telefonu (isteğe bağlı)"}
+              </Label>
               <Input
                 id="phone"
                 name="tel"
@@ -759,7 +762,7 @@ function AuthPage() {
                 placeholder="05xx xxx xx xx"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                required
+                required={PROFILE_PHONE_REQUIRED}
                 className="rounded-xl"
               />
               <p className="text-xs text-muted-foreground">
