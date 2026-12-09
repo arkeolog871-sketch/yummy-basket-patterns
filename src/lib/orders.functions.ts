@@ -98,7 +98,9 @@ async function placeOrder(
 
   const { data: restaurant, error: restaurantError } = await supabase
     .from("restaurants")
-    .select("id, delivery_fee, min_order, is_active, opens_at, closes_at, is_open_manual")
+    .select(
+      "id, delivery_fee, min_order, is_active, opens_at, closes_at, is_open_manual, contact_phone",
+    )
     .eq("id", data.restaurant_id)
     .maybeSingle();
   if (restaurantError) {
@@ -111,6 +113,10 @@ async function placeOrder(
     throw new Error(restaurantError.message);
   }
   if (!restaurant || !restaurant.is_active) throw new Error("Restoran şu anda sipariş almıyor.");
+  // Cep telefonu olmayan (sabit hatlı) işletme siparişi telefonla alır:
+  // 0850 bildirim hattı kapalıyken uygulamadaki sipariş işletmeye ulaşmaz.
+  const { canOrderViaWhatsApp, PHONE_ORDER_ONLY_MESSAGE } = await import("./order-contact");
+  if (!canOrderViaWhatsApp(restaurant.contact_phone)) throw new Error(PHONE_ORDER_ONLY_MESSAGE);
 
   const { isBusinessOpen, closedReason } = await import("./hours");
   if (!isBusinessOpen(restaurant)) throw new Error(closedReason(restaurant));

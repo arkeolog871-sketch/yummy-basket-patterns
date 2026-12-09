@@ -86,9 +86,11 @@ onaylı değilse anahtar açılamaz.
 
 Ödeme sayfasındaki "Siparişi WhatsApp'tan gönder" müşterinin kendi WhatsApp'ını
 işletmenin cep numarasına sipariş özetiyle açar; sipariş uygulamada oluşmaz.
-İşletmenin cep telefonu yoksa (sabit hat) sipariş eskisi gibi uygulamada oluşur
-ve o siparişte 0850 bildirimleri çalışır (`canOrderViaWhatsApp`,
-`src/lib/order-contact.ts`).
+İşletmenin cep telefonu yoksa (sabit hat) sipariş telefonla alınır: ödeme
+sayfası "İşletmeyi ara" ekranı gösterir, `placeOrder` bu işletmelere uygulamada
+sipariş kabul etmez (`canOrderViaWhatsApp`, `PHONE_ORDER_ONLY_MESSAGE`,
+`src/lib/order-contact.ts`; sahibin kararı, 9 Aralık 2026). Sebep: 0850 hattı
+pasif, uygulamada oluşan sipariş işletmeye haber vermeden panelde kalıyordu.
 
 - Düğmeye basılması, "Ara" ve "WhatsApp'tan yaz" dokunuşları `contact_events`
   tablosuna müşterinin hesabıyla yazılır (`src/lib/contact-events*.ts`); kurucu
@@ -110,3 +112,10 @@ WhatsApp bölümü (bildirim, telefon doğrulaması) bu yüzden şu an çalışm
   kurucu paneli → Kullanıcılar → Rehber'den .vcf/.csv olarak alınır
   (`src/lib/contact-directory*.ts`). Ticari ileti izni sütunu korunmalı.
 - Kod ve tablolar silinmedi; hattı yeniden açmadan önce sahibine sor.
+
+## Kurumsal iletişim bilgisi (9 Aralık 2026, sahibin kararı)
+
+Uygulamada görünen iletişim: silvancebimde@gmail.com ve 0850 885 43 98
+(`site_settings.founder_contact_*`, `platform_identity.email/phone`, yedek değer
+`DEFAULT_FOUNDER_CONTACT`). Kurucunun kişisel e-postasını veya cep telefonunu
+koda, yasal metinlere ya da görünür alanlara yazma.

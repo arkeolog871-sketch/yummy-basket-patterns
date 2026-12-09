@@ -62,7 +62,12 @@ export function businessToCustomerText(input: {
 // WhatsApp'ından gönderir. Simpil Çiftliği'nde denendi, sonra herkese açıldı.
 //
 // İşletmenin WhatsApp kullanabilen bir cep telefonu yoksa (sabit hat) sipariş
-// eskisi gibi uygulamada oluşur; o siparişlerde 0850 bildirimleri çalışır.
+// telefonla alınır: ödeme sayfası "İşletmeyi ara" ekranı gösterir, sunucu bu
+// işletmelere uygulamada sipariş kabul etmez (0850 bildirim hattı kapalı,
+// sipariş işletmeye ulaşmazdı). Kurucu kararı, 9 Aralık 2026.
+
+export const PHONE_ORDER_ONLY_MESSAGE =
+  "Bu işletme siparişleri telefonla alıyor. Lütfen işletmeyi arayın.";
 
 /** İşletmeye WhatsApp'tan sipariş gönderilebilir mi (cep telefonu var mı)? */
 export function canOrderViaWhatsApp(phone: string | null | undefined): boolean {

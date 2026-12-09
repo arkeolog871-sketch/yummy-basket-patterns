@@ -62,9 +62,10 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 };
 
 export const DEFAULT_FOUNDER_CONTACT: FounderContactInfo = {
-  founder_contact_phone: "0546 696 31 33",
-  // Adres kodda tutulmaz; kurucu panelindeki iletişim ayarından (site_settings) gelir.
-  founder_contact_email: "",
+  founder_contact_phone: "0850 885 43 98",
+  // Kurumsal iletişim (kişisel bilgiler kodda tutulmaz). Asıl değer kurucu
+  // panelindeki iletişim ayarından (site_settings) gelir; bu yalnız yedektir.
+  founder_contact_email: "silvancebimde@gmail.com",
 };
 
 export const DEFAULT_FOOTER: FooterContent = {

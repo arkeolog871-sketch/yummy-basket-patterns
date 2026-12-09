@@ -27,6 +27,7 @@ import { getMyReview, submitReview, deleteMyReview } from "@/lib/reviews.functio
 import { reportContent } from "@/lib/compliance.functions";
 import { LocationButton } from "@/components/business/LocationButton";
 import { CallButton } from "@/components/business/CallButton";
+import { canOrderViaWhatsApp } from "@/lib/order-contact";
 import { BusinessMap } from "@/components/business/BusinessMap";
 import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
 import { groupByCategory } from "@/lib/menu-groups";
@@ -295,6 +296,14 @@ function RestaurantDetail() {
           whatsapp
           restaurantId={restaurant.id}
         />
+        {restaurant.contact_phone && !canOrderViaWhatsApp(restaurant.contact_phone) ? (
+          <p
+            className="mt-2 px-1 text-sm text-muted-foreground"
+            data-testid="business-phone-orders"
+          >
+            Bu işletme siparişleri telefonla alıyor. Sepetinizi hazırlayıp arayabilirsiniz.
+          </p>
+        ) : null}
 
         {isOnsiteOnly ? (
           <div className="mt-4 rounded-3xl border border-border bg-warm px-4 py-3 text-sm text-warm-foreground">
