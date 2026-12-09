@@ -1,17 +1,34 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, Store, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import { isNativeShell } from "@/lib/native-shell";
+import { isAndroidNativeShell, isNativeShell } from "@/lib/native-shell";
 import {
   buildCsv,
   buildVcf,
   type DirectoryAudience,
   type DirectoryEntry,
 } from "@/lib/contact-directory";
-import { getContactDirectory } from "@/lib/contact-directory.functions";
+import { createDirectoryDownload, getContactDirectory } from "@/lib/contact-directory.functions";
+
+/**
+ * Uygulamada dosya telefonun tarayıcısında indirilir: Android WebView dosya
+ * indirmiyor. Adres uygulamanın kendi alan adından farklı olmalı ki Android
+ * uygulaması onu kendi içinde açmayıp tarayıcıya versin (Lovable adresi aynı
+ * siteye yönlenir). Bağlantı 10 dakika geçerli ve imzalı.
+ */
+const EXTERNAL_DOWNLOAD_ORIGIN = "https://silvancebimde.lovable.app";
+
+function openInPhoneBrowser(url: string) {
+  if (isAndroidNativeShell()) {
+    window.location.href = url;
+    return;
+  }
+  window.open(url, "_blank");
+}
 
 function download(content: string, fileName: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -34,14 +51,40 @@ function DirectoryCard({
   title,
   icon,
   entries,
+  onlyConsented = false,
   children,
 }: {
   audience: DirectoryAudience;
   title: string;
   icon: ReactNode;
   entries: DirectoryEntry[];
+  onlyConsented?: boolean;
   children?: ReactNode;
 }) {
+  const createLink = useServerFn(createDirectoryDownload);
+  const [preparing, setPreparing] = useState<"vcf" | "csv" | null>(null);
+
+  async function save(format: "vcf" | "csv") {
+    if (!isNativeShell()) {
+      if (format === "vcf") {
+        download(buildVcf(entries, audience), `${FILE_NAMES[audience]}.vcf`, "text/vcard");
+      } else {
+        download(buildCsv(entries, audience), `${FILE_NAMES[audience]}.csv`, "text/csv");
+      }
+      return;
+    }
+    setPreparing(format);
+    try {
+      const { path } = await createLink({ data: { audience, format, onlyConsented } });
+      openInPhoneBrowser(`${EXTERNAL_DOWNLOAD_ORIGIN}${path}`);
+      toast.success("Dosya telefonun tarayıcısında iniyor; inince dosyaya dokunun.");
+    } catch (error) {
+      toast.error(toPublicErrorMessage(error, "İndirme bağlantısı hazırlanamadı."));
+    } finally {
+      setPreparing(null);
+    }
+  }
+
   return (
     <div className="rounded-2xl border bg-card p-5" data-testid={`directory-${audience}`}>
       <div className="flex items-center gap-2">
@@ -53,22 +96,20 @@ function DirectoryCard({
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           className="rounded-full"
-          disabled={entries.length === 0}
-          onClick={() =>
-            download(buildVcf(entries, audience), `${FILE_NAMES[audience]}.vcf`, "text/vcard")
-          }
+          disabled={entries.length === 0 || preparing !== null}
+          onClick={() => void save("vcf")}
         >
-          <Download className="size-4" /> Rehber dosyası (.vcf)
+          <Download className="size-4" />{" "}
+          {preparing === "vcf" ? "Hazırlanıyor…" : "Rehber dosyası (.vcf)"}
         </Button>
         <Button
           variant="outline"
           className="rounded-full"
-          disabled={entries.length === 0}
-          onClick={() =>
-            download(buildCsv(entries, audience), `${FILE_NAMES[audience]}.csv`, "text/csv")
-          }
+          disabled={entries.length === 0 || preparing !== null}
+          onClick={() => void save("csv")}
         >
-          <Download className="size-4" /> Excel / Google Kişiler (.csv)
+          <Download className="size-4" />{" "}
+          {preparing === "csv" ? "Hazırlanıyor…" : "Excel / Google Kişiler (.csv)"}
         </Button>
       </div>
     </div>
@@ -120,8 +161,8 @@ export function ContactDirectoryPanel() {
         </ol>
         {isNativeShell() ? (
           <p className="mt-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-            Uygulamanın içinden dosya inmezse paneli telefonun tarayıcısında (Chrome/Safari)
-            uygulamamcebimde.online/kurucu adresinden açıp indirin.
+            Uygulamada düğmeye basınca dosya telefonun tarayıcısında (Chrome/Safari) iner; inen
+            dosyaya dokunun. İndirme bağlantısı 10 dakika geçerlidir.
           </p>
         ) : null}
       </div>
@@ -161,6 +202,7 @@ export function ContactDirectoryPanel() {
             title="Müşteriler"
             icon={<Users className="size-5" aria-hidden />}
             entries={customers}
+            onlyConsented={onlyConsented}
           >
             <label className="mt-3 flex items-start gap-2 text-sm">
               <input

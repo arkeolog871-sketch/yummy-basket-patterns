@@ -42,6 +42,7 @@ import { Route as SiparisIdRouteImport } from './routes/siparis.$id'
 import { Route as VendorDashboardRouteImport } from './routes/vendor.dashboard'
 import { Route as YasalIndexRouteImport } from './routes/yasal.index'
 import { Route as YasalSlugRouteImport } from './routes/yasal.$slug'
+import { Route as ApiPublicDirectoryFileRouteImport } from './routes/api/public/directory-file'
 import { Route as ApiSyncProductsRouteImport } from './routes/api/sync/products'
 import { Route as ApiV1BannersRouteImport } from './routes/api/v1/banners'
 import { Route as ApiPublicBrandSplatRouteImport } from './routes/api/public/brand.$'
@@ -220,6 +221,11 @@ const YasalSlugRoute = YasalSlugRouteImport.update({
   path: '/yasal/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDirectoryFileRoute = ApiPublicDirectoryFileRouteImport.update({
+  id: '/api/public/directory-file',
+  path: '/api/public/directory-file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSyncProductsRoute = ApiSyncProductsRouteImport.update({
   id: '/api/sync/products',
   path: '/api/sync/products',
@@ -307,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/yasal/$slug': typeof YasalSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/yasal/': typeof YasalIndexRoute
+  '/api/public/directory-file': typeof ApiPublicDirectoryFileRoute
   '/api/sync/products': typeof ApiSyncProductsRoute
   '/api/v1/banners': typeof ApiV1BannersRouteWithChildren
   '/api/public/brand/$': typeof ApiPublicBrandSplatRoute
@@ -352,6 +359,7 @@ export interface FileRoutesByTo {
   '/yasal/$slug': typeof YasalSlugRoute
   '/admin': typeof AdminIndexRoute
   '/yasal': typeof YasalIndexRoute
+  '/api/public/directory-file': typeof ApiPublicDirectoryFileRoute
   '/api/sync/products': typeof ApiSyncProductsRoute
   '/api/v1/banners': typeof ApiV1BannersRouteWithChildren
   '/api/public/brand/$': typeof ApiPublicBrandSplatRoute
@@ -398,6 +406,7 @@ export interface FileRoutesById {
   '/yasal/$slug': typeof YasalSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/yasal/': typeof YasalIndexRoute
+  '/api/public/directory-file': typeof ApiPublicDirectoryFileRoute
   '/api/sync/products': typeof ApiSyncProductsRoute
   '/api/v1/banners': typeof ApiV1BannersRouteWithChildren
   '/api/public/brand/$': typeof ApiPublicBrandSplatRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/yasal/$slug'
     | '/admin/'
     | '/yasal/'
+    | '/api/public/directory-file'
     | '/api/sync/products'
     | '/api/v1/banners'
     | '/api/public/brand/$'
@@ -490,6 +500,7 @@ export interface FileRouteTypes {
     | '/yasal/$slug'
     | '/admin'
     | '/yasal'
+    | '/api/public/directory-file'
     | '/api/sync/products'
     | '/api/v1/banners'
     | '/api/public/brand/$'
@@ -535,6 +546,7 @@ export interface FileRouteTypes {
     | '/yasal/$slug'
     | '/admin/'
     | '/yasal/'
+    | '/api/public/directory-file'
     | '/api/sync/products'
     | '/api/v1/banners'
     | '/api/public/brand/$'
@@ -581,6 +593,7 @@ export interface RootRouteChildren {
   YasalSlugRoute: typeof YasalSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
   YasalIndexRoute: typeof YasalIndexRoute
+  ApiPublicDirectoryFileRoute: typeof ApiPublicDirectoryFileRoute
   ApiSyncProductsRoute: typeof ApiSyncProductsRoute
   ApiV1BannersRoute: typeof ApiV1BannersRouteWithChildren
   ApiPublicBrandSplatRoute: typeof ApiPublicBrandSplatRoute
@@ -825,6 +838,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YasalSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/directory-file': {
+      id: '/api/public/directory-file'
+      path: '/api/public/directory-file'
+      fullPath: '/api/public/directory-file'
+      preLoaderRoute: typeof ApiPublicDirectoryFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/sync/products': {
       id: '/api/sync/products'
       path: '/api/sync/products'
@@ -944,6 +964,7 @@ const rootRouteChildren: RootRouteChildren = {
   YasalSlugRoute: YasalSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
   YasalIndexRoute: YasalIndexRoute,
+  ApiPublicDirectoryFileRoute: ApiPublicDirectoryFileRoute,
   ApiSyncProductsRoute: ApiSyncProductsRoute,
   ApiV1BannersRoute: ApiV1BannersRouteWithChildren,
   ApiPublicBrandSplatRoute: ApiPublicBrandSplatRoute,
