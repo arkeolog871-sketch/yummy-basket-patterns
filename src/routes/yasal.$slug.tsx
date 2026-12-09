@@ -6,8 +6,8 @@ export const Route = createFileRoute("/yasal/$slug")({
   loader: async ({ params, context }) => {
     const doc = legalDocBySlug(params.slug);
     if (!doc) throw notFound();
-    await preloadPlatformIdentity(context.queryClient);
-    return { id: doc.id, title: doc.title, description: doc.description };
+    const identity = await preloadPlatformIdentity(context.queryClient);
+    return { id: doc.id, title: doc.title, description: doc.description, ...identity };
   },
   head: ({ loaderData }) => ({
     meta: [

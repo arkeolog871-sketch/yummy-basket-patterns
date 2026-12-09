@@ -1,4 +1,5 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useLoaderData } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getPlatformIdentity } from "@/lib/compliance.functions";
 import {
@@ -14,29 +15,50 @@ import {
 
 const PLATFORM_IDENTITY_KEY = ["platform-identity"] as const;
 
+type PlatformIdentityResult = Awaited<ReturnType<typeof getPlatformIdentity>>;
+
+export type PlatformIdentityLoaderData = {
+  platformIdentity?: PlatformIdentityResult;
+  platformIdentityAt?: number;
+};
+
 /**
  * Yasal sayfaların yükleyicisi (loader): kimlik bilgisi sayfa sunucuda
  * çizilmeden önce alınır. Yoksa ilk HTML'de (Google'ın ve tarayıcının ilk
  * gördüğü) ad, adres, telefon bir an "Eksik" görünüyordu.
+ *
+ * Sonuç DÖNDÜRÜLÜR: sunucudan istemciye yükleyici verisi taşınır, sorgu
+ * önbelleği taşınmaz. Döndürülmeyince istemci ilk çizimde bilgiyi "Eksik"
+ * sanıyor, sunucu dolu metni basmış oluyordu: React #418 (canlıda /kvkk'te her
+ * açılışta ölçüldü) ve sayfanın baştan kurulması.
  */
-export async function preloadPlatformIdentity(queryClient: QueryClient): Promise<void> {
+export async function preloadPlatformIdentity(
+  queryClient: QueryClient,
+): Promise<PlatformIdentityLoaderData> {
   try {
-    await queryClient.ensureQueryData({
+    const platformIdentity = await queryClient.ensureQueryData({
       queryKey: PLATFORM_IDENTITY_KEY,
       queryFn: () => getPlatformIdentity(),
       staleTime: 5 * 60_000,
     });
+    return { platformIdentity, platformIdentityAt: Date.now() };
   } catch {
     // Okunamazsa sayfa yine açılır; bilgi istemcide yeniden denenir.
+    return {};
   }
 }
 
 export function usePlatformIdentity() {
   const fetchIdentity = useServerFn(getPlatformIdentity);
+  // Yasal sayfada yükleyicinin getirdiği bilgi ilk çizimde kullanılır
+  // (sunucu HTML'iyle aynı metin); başka sayfalarda yükleyici verisi yok.
+  const loaderData = useLoaderData({ strict: false }) as PlatformIdentityLoaderData | undefined;
   return useQuery({
     queryKey: PLATFORM_IDENTITY_KEY,
     queryFn: () => fetchIdentity(),
     staleTime: 5 * 60_000,
+    initialData: () => loaderData?.platformIdentity,
+    initialDataUpdatedAt: () => loaderData?.platformIdentityAt,
   });
 }
 

@@ -95,3 +95,15 @@ describe("açılış hızı: son bilinen veriler telefonda", () => {
     stop();
   });
 });
+
+describe("yasal sayfalar: kimlik bilgisi istemciye taşınır (React #418)", () => {
+  it("yükleyici kimlik bilgisini döndürür, sayfa ilk çizimde onu kullanır", () => {
+    const legal = read("src/components/legal/LegalDocument.tsx");
+    expect(legal).toContain("return { platformIdentity, platformIdentityAt: Date.now() };");
+    expect(legal).toContain("initialData: () => loaderData?.platformIdentity,");
+    expect(read("src/routes/kvkk.tsx")).toContain(
+      "loader: ({ context }) => preloadPlatformIdentity(context.queryClient),",
+    );
+    expect(read("src/routes/yasal.$slug.tsx")).toContain("...identity };");
+  });
+});
