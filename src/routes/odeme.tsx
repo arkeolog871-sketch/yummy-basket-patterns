@@ -444,9 +444,10 @@ function CheckoutPage() {
           <span>Ön bilgilendirme ve mesafeli satış sözleşmesini okudum, onaylıyorum.</span>
         </label>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          Siparişi onayladığınızda toplam tutarı ödeme yükümlülüğü doğar. Ödemeyi kurye teslim
-          sırasında nakit veya kredi kartıyla yaparsınız; sipariş, seçtiğiniz işletme tarafından
-          hazırlanır. İptal, cayma hakkı ve iade koşulları için{" "}
+          {direct
+            ? "Sipariş özetiniz WhatsApp'ta işletmeye hazır mesaj olarak açılır; sipariş, mesajı gönderip işletme onayladığında kesinleşir. Fiyat, teslimat ve ödeme ayrıntılarını işletmeyle WhatsApp'tan netleştirirsiniz; ödemeyi teslimatta işletmeye yaparsınız. "
+            : "Siparişi onayladığınızda toplam tutarı ödeme yükümlülüğü doğar. Ödemeyi kurye teslim sırasında nakit veya kredi kartıyla yaparsınız; sipariş, seçtiğiniz işletme tarafından hazırlanır. "}
+          İptal, cayma hakkı ve iade koşulları için{" "}
           <Link to="/iptal-ve-iade" className="underline underline-offset-4">
             İptal ve İade Politikası
           </Link>{" "}
