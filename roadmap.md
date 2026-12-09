@@ -1,5 +1,12 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Seçilen güvenlik bulguları (9 Aralık 2026)
+
+- [x] Harita tarayıcı anahtarını yalnız kayıtlı alan adıyla eşleşen isteklere döndür; aksi halde mevcut OpenStreetMap seçeneğini kullan.
+- [x] Kurucu giriş raporunun hız sınırı dalının dışarıya bilgi sızdırmadığını doğrula.
+- [x] Reklam sayaçlarında IP/reklam bazlı tekilleştirmeyi ve anonim doğrudan çağrı yasağını doğrula.
+- [x] İşletme profili kaydında bekleyen başvuruların özel telefonlarını sorgulamayı kaldır.
+
 ## Seçilen güvenlik bulguları (8 Aralık 2026)
 
 - [x] Seçilen 27 bulguyu mevcut kod ve veritabanı ile doğrula.
@@ -7,8 +14,8 @@
 - [x] 113 birim testi ve 8 izole PostgreSQL erişim/yorum kontrolünü çalıştır; kapalı marka dosyası için önizlemede 404 doğrula.
 - [x] 15 bulguyu düzeltildi, amaçlanan 9 işlemi gerekçeleriyle göz ardı edildi olarak güncelle; başka bulguya dokunma.
 - [ ] Harita anahtarının Google tarafındaki alan adı/API kısıtlarını doğrula (engel: harici Google Cloud ayarlarına erişim yok; uygulamadaki referrer alanı boş).
-- [ ] Reklam sayaçlarına ziyaret bazlı tekrar engeli ekle (engel: sayım tanımı değişeceği için kullanıcı onayı).
-- [ ] İşletme telefon değişimini kurucu onayıyla uygula (engel: yeni onay akışı için kullanıcı kararı; bekleyen başvuru numarası sorgulama hâlâ mevcut).
+- [x] Reklam sayaçlarına IP/reklam bazlı tekrar engeli ekle; anonim doğrudan sayaç çağrısını kapat.
+- [ ] İşletme telefon değişimini kurucu onayıyla uygula (engel: yeni onay akışı için kullanıcı kararı).
 - [ ] Giriş/kayıt akışını tarayıcıda uçtan uca doğrula (engel: önceden mevcut product-import.functions → otp.server → legal-audit.server istemci içe aktarma hatası; seçili güvenlik kapsamı dışında).
 
 - [x] page_manager_roles tablosu + RLS + yardımcı fonksiyonlar (migration)

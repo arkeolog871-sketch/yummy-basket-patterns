@@ -107,8 +107,8 @@ export function MapsPanel() {
           />
           <span className="mt-1 block text-xs text-muted-foreground">
             Bu listeyi Google Cloud Console → Kimlik bilgileri → anahtarınız → “Uygulama
-            kısıtlamaları: HTTP yönlendirenler” alanına aynen yapıştırın. Burada tutulması yalnızca
-            kayıt amaçlıdır.
+            kısıtlamaları: HTTP yönlendirenler” alanına aynen yapıştırın. Uygulama da anahtarı
+            yalnız bu kurallarla eşleşen sayfalara verir; liste boşsa açık harita kullanılır.
           </span>
         </label>
 

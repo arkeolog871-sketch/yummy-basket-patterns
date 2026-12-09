@@ -43,19 +43,18 @@ export const saveVendorProfile = createServerFn({ method: "POST" })
       const values = normalizeVendorProfile(data);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-      // Telefon, işletme girişinde kimlik olarak da kullanılıyor: başka bir
-      // işletmenin ya da bekleyen bir başvurunun numarası alınamaz.
+      // Telefon, işletme girişinde kimlik olarak da kullanılıyor: yayınlanan
+      // başka bir işletmenin numarası alınamaz. Bekleyen başvuruların özel
+      // telefonlarını burada sorgulamıyoruz; aksi halde kopya hatası, bir
+      // numaranın başvuruda olup olmadığını ele veriyor. Başvuru onayında
+      // mevcut işletmelerle çakışma denetimi ayrıca yapılır.
       const { isPhoneTaken, DUPLICATE_BUSINESS_PHONE_ERROR } = await import("./business-phone");
-      const [others, applications] = await Promise.all([
-        supabaseAdmin.from("restaurants").select("contact_phone").neq("id", restaurantId),
-        supabaseAdmin.from("business_applications").select("contact_phone").eq("status", "pending"),
-      ]);
+      const others = await supabaseAdmin
+        .from("restaurants")
+        .select("contact_phone")
+        .neq("id", restaurantId);
       if (others.error) throw new Error(others.error.message);
-      if (applications.error) throw new Error(applications.error.message);
-      const phones = [
-        ...(others.data ?? []).map((row) => row.contact_phone),
-        ...(applications.data ?? []).map((row) => row.contact_phone),
-      ];
+      const phones = (others.data ?? []).map((row) => row.contact_phone);
       if (isPhoneTaken(values.contact_phone, phones)) {
         throw new Error(DUPLICATE_BUSINESS_PHONE_ERROR);
       }

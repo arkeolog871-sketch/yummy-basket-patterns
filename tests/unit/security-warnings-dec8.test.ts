@@ -35,4 +35,13 @@ describe("başvuru telefonu", () => {
     );
     expect(handler.indexOf('"business-application-submit"')).toBeGreaterThan(-1);
   });
+
+  it("işletme profili kaydı bekleyen başvuruların özel telefonlarını okumaz", () => {
+    const source = read("src/lib/vendor-profile.functions.ts");
+    const handler = source.slice(source.indexOf("export const saveVendorProfile"));
+    expect(handler).not.toContain('from("business_applications")');
+    expect(handler).toContain('.from("restaurants")');
+    expect(handler).toContain('.neq("id", restaurantId)');
+    expect(handler).toContain("isPhoneTaken(values.contact_phone, phones)");
+  });
 });

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isMapsReferrerAllowed } from "./maps-access";
 
 const mapsSchema = z.object({
   api_key: z.string().trim().max(200),
@@ -8,22 +9,31 @@ const mapsSchema = z.object({
 });
 
 /**
- * Tarayıcı haritası için anahtar; asıl koruma Google Cloud Console'daki HTTP
- * yönlendirici (referrer) kısıtlaması. Girişsiz herkese açık olmak zorunda
- * (anonim ziyaretçiler de haritayı görür), bu yüzden en azından toplu
- * kazımayı (scraping) zorlaştırmak için IP başına ayrıca sınırlanır — genel
- * server-fn limitine (dakikada 180) ek bir katman.
+ * Tarayıcı anahtarı yalnız kurucunun kaydettiği alan adından gelen sayfaya
+ * döner. Kural listesi boşsa ya da referrer eşleşmiyorsa anahtar verilmez;
+ * harita bileşenleri mevcut OpenStreetMap seçeneğiyle çalışmaya devam eder.
+ * Anahtarın Google Cloud tarafındaki HTTP referrer ve API kısıtlamaları da
+ * korunmalıdır: meşru sayfadaki tarayıcı anahtarı doğası gereği görünürdür.
  */
 export const getMapsBrowserConfig = createServerFn({ method: "GET" }).handler(async () => {
   const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
   await enforceSensitiveRateLimit("maps-browser-config", 60, 60 * 1000);
+  const { getRequestHeader } = await import("@tanstack/react-start/server");
+  const fetchSite = getRequestHeader("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin") return { apiKey: null };
+  const referrer = getRequestHeader("referer") ?? getRequestHeader("origin");
+
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("maps_config")
-    .select("api_key")
+    .select("api_key, allowed_referrers")
     .eq("id", "global")
     .maybeSingle();
-  return { apiKey: data?.api_key ?? null };
+  return {
+    apiKey: isMapsReferrerAllowed(referrer, data?.allowed_referrers)
+      ? (data?.api_key ?? null)
+      : null,
+  };
 });
 
 /** Kurucu panelinde maskeli gösterim için: anahtar var mı, izinli adresler neler. */
