@@ -63,7 +63,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 
 export const DEFAULT_FOUNDER_CONTACT: FounderContactInfo = {
   founder_contact_phone: "0546 696 31 33",
-  founder_contact_email: "arkeolog871@gmail.com",
+  // Adres kodda tutulmaz; kurucu panelindeki iletişim ayarından (site_settings) gelir.
+  founder_contact_email: "",
 };
 
 export const DEFAULT_FOOTER: FooterContent = {

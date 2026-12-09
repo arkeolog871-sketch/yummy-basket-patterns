@@ -85,6 +85,13 @@
       "when": 1796765723407,
       "tag": "0011_add_application_seller_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796843961594,
+      "tag": "0012_revoke_anon_writes_and_ad_tracking",
+      "breakpoints": true
     }
   ]
 }
