@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { reportAppError } from "@/lib/errors.functions";
 import { isBotUserAgent, isForeignClientError } from "@/lib/error-noise";
 import { isBenignMapRuntimeError } from "@/lib/map-errors";
+import { isStaleChunkError, reloadForStaleChunk } from "@/lib/stale-chunk-reload";
 
 /** Tarayıcıda oluşan çalışma zamanı hatalarını sistem hata kaydına gönderir. */
 export function ErrorCollector() {
@@ -19,6 +20,10 @@ export function ErrorCollector() {
       // adımı (_leaflet_pos): harita zaten ekrandan gitmiş, kullanıcı bir şey
       // görmüyor. map-errors bunu zararsız sayıyordu ama kayda yine düşüyordu.
       if (isBenignMapRuntimeError(text, stack)) return;
+      // Yeni sürüm yayınlandıktan sonra eski dosya bulunamadı: sayfa kendini
+      // yenileyip yeni sürüme geçer, hata değil. Yenileme yapılamadıysa
+      // (30 sn içinde ikinci kez) gerçekten kaydedilir.
+      if (isStaleChunkError(text) && reloadForStaleChunk()) return;
       seen.add(text);
       void report({
         data: {
