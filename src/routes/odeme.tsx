@@ -21,7 +21,8 @@ import { canOrderViaWhatsApp, orderToBusinessMessage, whatsappChatLink } from "@
 import { openWhatsAppHref } from "@/lib/open-contact";
 import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { trackContact } from "@/lib/contact-track";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Phone } from "lucide-react";
+import { CallButton } from "@/components/business/CallButton";
 
 class PhoneVerificationNeeded extends Error {
   constructor(readonly phone: string) {
@@ -166,8 +167,10 @@ function CheckoutPage() {
   // WhatsApp doğrudan sipariş (bütün işletmeler): uygulamada sipariş
   // oluşturulmaz; düğmeye basınca sepet, adres ve not mesaja çevrilir ve
   // WhatsApp işletmenin numarasına beklemeden açılır. Numara sayfa açılırken
-  // alınır. İşletmenin cep telefonu yoksa (sabit hat) sipariş eskisi gibi
-  // uygulamada oluşur.
+  // alınır. İşletmenin cep telefonu yoksa (sabit hat) uygulamada sipariş
+  // oluşturulmaz: 0850 bildirim hattı kapalı olduğu için işletmeye haber
+  // gitmez, sipariş kaçar. Bunun yerine "İşletmeyi ara" ekranı gösterilir
+  // (sunucu da bu işletmelere sipariş kabul etmez, bkz. placeOrder).
   const [sentHref, setSentHref] = useState<{ href: string; businessName: string } | null>(null);
   const fetchDirectContact = useServerFn(getDirectOrderContact);
   const directContact = useQuery({
@@ -178,6 +181,7 @@ function CheckoutPage() {
   });
   const contactPending = Boolean(cart.restaurant?.id) && directContact.isPending;
   const direct = directContact.isSuccess && canOrderViaWhatsApp(directContact.data.phone);
+  const phoneOrderOnly = directContact.isSuccess && !direct;
   const sendViaWhatsApp = () => {
     const address = addresses.find((item) => item.id === selectedId);
     if (!address || !cart.restaurant) {
@@ -260,6 +264,49 @@ function CheckoutPage() {
         <h1 className="text-3xl">Sepetiniz boş</h1>
         <Button asChild className="mt-6 rounded-full">
           <Link to="/restoranlar">Restoranları keşfet</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (phoneOrderOnly) {
+    return (
+      <div className="mx-auto w-full max-w-lg px-4 py-10" data-testid="checkout-phone-only">
+        <Phone className="size-10 text-primary" aria-hidden />
+        <h1 className="mt-4 text-2xl">Bu işletme siparişleri telefonla alıyor</h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          {cart.restaurant.name} uygulama üzerinden sipariş almıyor. İşletmeyi arayıp aşağıdaki
+          sepetinizi söylemeniz yeterli; ödemeyi teslimatta işletmeye yaparsınız.
+        </p>
+        <div className="mt-5 space-y-2 rounded-3xl border border-border/70 bg-card p-4 text-sm shadow-card">
+          {cart.lines.map((line) => (
+            <div key={line.menuItemId} className="flex justify-between gap-3">
+              <span>
+                {line.quantity} × {line.name}
+              </span>
+              <span className="tabular-nums">{formatPrice(line.price * line.quantity)}</span>
+            </div>
+          ))}
+          <div className="flex justify-between border-t border-border pt-2 font-semibold">
+            <span>Toplam (yaklaşık)</span>
+            <span className="tabular-nums">{formatPrice(cart.total)}</span>
+          </div>
+        </div>
+        {directContact.data?.phone ? (
+          <CallButton
+            phone={directContact.data.phone}
+            businessName={cart.restaurant.name}
+            restaurantId={cart.restaurant.id}
+            source="checkout"
+            className="mt-5"
+          />
+        ) : (
+          <p className="mt-5 rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+            Bu işletmenin telefon numarası şu an kayıtlı değil. Lütfen daha sonra tekrar deneyin.
+          </p>
+        )}
+        <Button asChild variant="ghost" className="mt-4 w-full rounded-full">
+          <Link to="/">Ana sayfaya dön</Link>
         </Button>
       </div>
     );

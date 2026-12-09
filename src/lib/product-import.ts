@@ -382,7 +382,7 @@ export function missingRequiredFields(
  * "panel" — hedef başka bir işletme; kurucu/bölge yöneticisi kontrolü yapılacak.
  *
  * Buradaki tek kural şu: vendor_assignments kaydının tutmaması TEK BAŞINA
- * "yetkisiz" demek DEĞİLDİR. Kurucunun da (arkeolog871@gmail.com örneğinde
+ * "yetkisiz" demek DEĞİLDİR. Kurucunun da (örneğin
  * "Simpil çiftliği") kendi işletmesi olabiliyor; eşleşmeyince hemen reddedersek
  * kurucu başka bir markete ürün listesi yükleyemez. Gerçek bir işletme hesabı
  * "panel" yolunda zaten elenir.

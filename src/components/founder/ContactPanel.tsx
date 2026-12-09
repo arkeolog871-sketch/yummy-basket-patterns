@@ -60,7 +60,7 @@ export function ContactPanel() {
             className="mt-1.5 rounded-xl"
             inputMode="tel"
           />
-          <span className="mt-1 block text-xs text-muted-foreground">Örn: 0546 696 31 33</span>
+          <span className="mt-1 block text-xs text-muted-foreground">Örn: 0850 885 43 98</span>
         </label>
         <label className="block">
           <span className="text-sm font-semibold">E-posta</span>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { whatsappChatLink } from "@/lib/order-contact";
 import { openWhatsAppLink } from "@/lib/open-contact";
 import { trackContact } from "@/lib/contact-track";
+import type { ContactEventSource } from "@/lib/contact-events";
 
 export function CallButton({
   phone,
@@ -13,6 +14,7 @@ export function CallButton({
   className,
   whatsapp = false,
   restaurantId,
+  source = "business_page",
 }: {
   phone: string | null | undefined;
   businessName: string;
@@ -21,6 +23,8 @@ export function CallButton({
   whatsapp?: boolean;
   /** Verilirse "Ara" / "WhatsApp" dokunuşları kurucu raporuna kaydedilir. */
   restaurantId?: string;
+  /** Dokunuşun kurucu raporunda hangi sayfadan geldiği. */
+  source?: ContactEventSource;
 }) {
   const telefonNumarasi = toTelNumber(phone);
   if (!telefonNumarasi || !phone) return null;
@@ -32,7 +36,7 @@ export function CallButton({
 
   function handleCall(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
-    trackContact({ restaurantId, kind: "call", source: "business_page" });
+    trackContact({ restaurantId, kind: "call", source });
     openTelHref(telHref);
   }
 
@@ -84,7 +88,7 @@ export function CallButton({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(event) => {
-                trackContact({ restaurantId, kind: "whatsapp_chat", source: "business_page" });
+                trackContact({ restaurantId, kind: "whatsapp_chat", source });
                 openWhatsAppLink(event, waHref);
               }}
               className="touch-manipulation"

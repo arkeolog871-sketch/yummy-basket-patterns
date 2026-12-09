@@ -140,8 +140,11 @@ describe("kayıt düğmelere bağlı", () => {
 
   it("işletme, sipariş ve reklam sayfasındaki Ara / WhatsApp dokunuşları kaydedilir", () => {
     const call = read("src/components/business/CallButton.tsx");
-    expect(call).toContain('kind: "call", source: "business_page"');
-    expect(call).toContain('kind: "whatsapp_chat", source: "business_page"');
+    expect(call).toContain('source = "business_page"');
+    expect(call).toContain('kind: "call", source }');
+    expect(call).toContain('kind: "whatsapp_chat", source }');
+    // Sabit hatlı işletmede ödeme sayfasındaki "Ara" da kaydedilir.
+    expect(read("src/routes/odeme.tsx")).toContain('source="checkout"');
     expect(read("src/routes/restoran.$slug.tsx")).toContain("restaurantId={restaurant.id}");
     const order = read("src/routes/siparis.$id.tsx");
     expect(order).toContain('kind: "call", source: "order_page"');

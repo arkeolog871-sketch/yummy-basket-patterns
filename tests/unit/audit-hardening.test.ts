@@ -21,7 +21,22 @@ describe("güvenlik sıkılaştırması (tarama sonrası)", () => {
     expect(migration).not.toMatch(/REVOKE[^;]*SELECT/);
   });
 
-  it("kurucunun e-posta adresi kodda gömülü değil", () => {
-    expect(DEFAULT_FOUNDER_CONTACT.founder_contact_email).toBe("");
+  it("kodda yalnız kurumsal iletişim bilgisi var", () => {
+    expect(DEFAULT_FOUNDER_CONTACT).toEqual({
+      founder_contact_phone: "0850 885 43 98",
+      founder_contact_email: "silvancebimde@gmail.com",
+    });
+  });
+});
+
+describe("sabit hatlı işletmeler siparişi telefonla alır", () => {
+  it("sunucu uygulama içi siparişi reddeder, ödeme sayfası arama ekranı gösterir", () => {
+    const orders = readFileSync("src/lib/orders.functions.ts", "utf8");
+    expect(orders).toMatch(
+      /if \(!canOrderViaWhatsApp\(restaurant\.contact_phone\)\) throw new Error\(PHONE_ORDER_ONLY_MESSAGE\)/,
+    );
+    const checkout = readFileSync("src/routes/odeme.tsx", "utf8");
+    expect(checkout).toContain("const phoneOrderOnly = directContact.isSuccess && !direct;");
+    expect(checkout).toContain('data-testid="checkout-phone-only"');
   });
 });

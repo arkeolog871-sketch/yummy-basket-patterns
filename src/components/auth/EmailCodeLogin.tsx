@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { persistVerifiedSession } from "@/lib/auth-session";
 import { TERMS_ACCEPTANCE_REQUIRED } from "@/lib/legal";
 import { toPublicErrorMessage } from "@/lib/public-error";
+import { EmailTypoHint } from "@/components/auth/EmailTypoHint";
 
 type Props = {
   /** Yeni kullanıcı oluşturulmasına izin verilsin mi (kurucu girişinde kapalı). */
@@ -155,6 +156,7 @@ export function EmailCodeLogin({
           required
           className="rounded-xl"
         />
+        {sent ? null : <EmailTypoHint email={email} onAccept={setEmail} />}
       </div>
 
       {sent ? (
