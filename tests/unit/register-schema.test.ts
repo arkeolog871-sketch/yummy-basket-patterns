@@ -30,15 +30,12 @@ describe("user registration validation", () => {
     expect(() => registerSchema.parse({ ...valid, password: "12345" })).toThrow(/en az 6/);
   });
 
-  it("rejects empty name; phone is required and must be a mobile number", () => {
+  it("rejects empty name; a given phone must be a mobile number", () => {
     expect(() => registerSchema.parse({ ...valid, fullName: " " })).toThrow();
     expect(() => registerSchema.parse({ ...valid, phone: "123" })).toThrow(/Cep telefonu/);
-    expect(() => registerSchema.parse({ ...valid, phone: "" })).toThrow(/Cep telefonu/);
     expect(() => registerSchema.parse({ ...valid, phone: "0412 711 22 00" })).toThrow(
       /Cep telefonu/,
     );
-    const { phone: _phone, ...withoutPhone } = valid;
-    expect(() => registerSchema.parse(withoutPhone)).toThrow();
   });
 
   it("rejects missing fields", () => {

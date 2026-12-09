@@ -9,6 +9,13 @@ import { isTurkishMobile } from "./phone";
  * ve duyurular WhatsApp'tan yürüyor, sabit hatta WhatsApp çalışmaz.
  */
 
+/**
+ * Telefon zorunluluğu şimdilik askıda (9 Aralık 2026, sahibin kararı): kayıtta
+ * telefon isteğe bağlı, giriş sonrası telefon sorulmaz. Girilen numara yine
+ * cep numarası olmalı. Yeniden açmak için `true` yapılır.
+ */
+export const PROFILE_PHONE_REQUIRED: boolean = false;
+
 export const PROFILE_PHONE_MESSAGE =
   "Cep telefonu numaranızı girin (05xx xxx xx xx). Sipariş ve duyurular WhatsApp'tan yürür.";
 
@@ -19,5 +26,8 @@ export function hasProfilePhone(phone: string | null | undefined): boolean {
 export function isProfileComplete(
   profile: { full_name?: string | null; phone?: string | null } | null | undefined,
 ): boolean {
-  return hasCompleteFullName(profile?.full_name) && hasProfilePhone(profile?.phone);
+  return (
+    hasCompleteFullName(profile?.full_name) &&
+    (!PROFILE_PHONE_REQUIRED || hasProfilePhone(profile?.phone))
+  );
 }

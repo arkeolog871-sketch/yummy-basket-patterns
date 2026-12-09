@@ -31,7 +31,7 @@ describe("ad soyad tamamlama: eski tek kelimelik kayıtlar da kilitli kalıyor",
   it("/auth'un tamamlama kontrolü hasCompleteFullName'i (profil kuralı içinde) kullanıyor", () => {
     expect(authPage).toContain("if (!isProfileComplete(profileQuery.data)) {");
     expect(read("src/lib/profile-completion.ts")).toContain(
-      "return hasCompleteFullName(profile?.full_name) && hasProfilePhone(profile?.phone);",
+      "hasCompleteFullName(profile?.full_name) &&",
     );
   });
 

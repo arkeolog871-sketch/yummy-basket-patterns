@@ -4,7 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { completeProfile } from "@/lib/profile.functions";
 import { hasCompleteFullName } from "@/lib/name-validation";
-import { hasProfilePhone, PROFILE_PHONE_MESSAGE } from "@/lib/profile-completion";
+import {
+  hasProfilePhone,
+  PROFILE_PHONE_MESSAGE,
+  PROFILE_PHONE_REQUIRED,
+} from "@/lib/profile-completion";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +37,7 @@ export function ProfileCompletionForm({
   const queryClient = useQueryClient();
   const save = useServerFn(completeProfile);
   const needsName = !hasCompleteFullName(profile?.full_name);
-  const needsPhone = !hasProfilePhone(profile?.phone);
+  const needsPhone = PROFILE_PHONE_REQUIRED && !hasProfilePhone(profile?.phone);
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [phone, setPhone] = useState(
     profile?.phone ||
