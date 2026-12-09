@@ -1,19 +1,22 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
+import { isStaleChunkError, reloadForStaleChunk } from "@/lib/stale-chunk-reload";
 
 type Props = { children: ReactNode; fallback?: ReactNode };
-type State = { hasError: boolean };
+type State = { hasError: boolean; staleChunk?: boolean };
 
 /** Ayar/Supabase hatalarının tüm ağacı indirmesini önler. */
 export class AppErrorBoundary extends Component<Props, State> {
   override state: State = { hasError: false };
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): State {
+    return { hasError: true, staleChunk: isStaleChunkError(error) };
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(error);
+    // Yeni sürüm yayınlandıktan sonra eski dosya bulunamadı: bir kez yenile.
+    if (isStaleChunkError(error) && reloadForStaleChunk()) return;
     reportLovableError(error, {
       boundary: "app_error_boundary",
       componentStack: info.componentStack ?? "",
@@ -22,6 +25,13 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   override render() {
     if (!this.state.hasError) return this.props.children;
+    if (this.state.staleChunk) {
+      return (
+        <p className="mx-auto max-w-lg px-4 py-16 text-center text-sm text-muted-foreground">
+          Uygulama güncelleniyor…
+        </p>
+      );
+    }
     if (this.props.fallback) return this.props.fallback;
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">

@@ -37,6 +37,11 @@ import { TextPrefsProvider } from "@/hooks/useTextPrefs";
 import { installMapsSchemeGuard } from "@/lib/maps";
 import { installTelSchemeGuard } from "@/lib/ios";
 import { clearUserScopedQueries, installQueryPersistence } from "@/lib/query-persist";
+import {
+  installStaleChunkReload,
+  isStaleChunkError,
+  reloadForStaleChunk,
+} from "@/lib/stale-chunk-reload";
 
 function supabasePreconnect(): Array<{ rel: string; href: string; crossOrigin: "anonymous" }> {
   try {
@@ -72,9 +77,21 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  // Yeni sürüm yayınlandıktan sonra eski sayfa dosyası bulunamadı: sayfa bir
+  // kez yenilenip yeni sürüme geçer (bkz. stale-chunk-reload.ts).
+  const staleChunk = isStaleChunkError(error);
   useEffect(() => {
+    if (staleChunk && reloadForStaleChunk()) return;
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+  }, [error, staleChunk]);
+
+  if (staleChunk) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <p className="text-sm text-muted-foreground">Uygulama güncelleniyor…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -273,6 +290,8 @@ function RootComponent() {
       return undefined;
     }
   }, [router, queryClient]);
+
+  useEffect(() => installStaleChunkReload(), []);
 
   useEffect(() => {
     const stopMaps = installMapsSchemeGuard();
