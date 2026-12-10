@@ -24,6 +24,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppRealtimeBridge } from "@/hooks/useAppRealtime";
 import { GoogleOAuthRelayBridge } from "@/components/auth/GoogleOAuthRelayBridge";
 import { HomeAuthGate } from "@/components/auth/HomeAuthGate";
+import { RegistrationWelcomeSheet } from "@/components/auth/RegistrationWelcomeSheet";
 import { OpenInAppPrompt } from "@/components/app/OpenInAppPrompt";
 import { LegalConsentGate } from "@/components/legal/LegalConsentGate";
 import { ErrorCollector } from "@/components/system/ErrorCollector";
@@ -258,6 +259,7 @@ function AppChrome() {
         {framed ? null : <Footer />}
       </div>
       {framed ? null : <IosHomeScreenGuide />}
+      <RegistrationWelcomeSheet />
     </div>
   );
 }
