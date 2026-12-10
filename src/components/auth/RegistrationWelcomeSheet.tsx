@@ -75,14 +75,16 @@ export function RegistrationWelcomeSheet() {
           </Drawer.Close>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 sm:px-6">
-            <div className="pr-14 text-center">
-              <img
-                src="/logo-mark-transparent.png"
-                alt=""
-                width={80}
-                height={80}
-                className="mx-auto size-20 object-contain"
-              />
+            <div className="text-center">
+              <div className="mx-auto flex size-24 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
+                <img
+                  src="/logo-mark-transparent.png"
+                  alt=""
+                  width={80}
+                  height={80}
+                  className="size-20 object-contain"
+                />
+              </div>
               <Drawer.Title className="mt-2 text-2xl font-semibold">Hoş geldiniz</Drawer.Title>
               <Drawer.Description className="mt-2 text-sm leading-6 text-muted-foreground">
                 Google veya Apple hesabınızla kaydolun.
