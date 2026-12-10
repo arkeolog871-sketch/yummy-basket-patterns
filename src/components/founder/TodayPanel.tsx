@@ -4,13 +4,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  MessageCircleOff,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
   FileText,
   MessageCircle,
-  PackageOpen,
   Phone,
   Plus,
   Star,
@@ -21,10 +19,6 @@ import { getContactPressCounts } from "@/lib/contact-events.functions";
 import type { ContactPressCount, ContactPressPeriod } from "@/lib/contact-events";
 import type { FounderSectionId } from "@/lib/founder-nav";
 import { FeaturedBusinessesDialog } from "@/components/founder/FeaturedBusinessesDialog";
-import {
-  OverviewDetailDialog,
-  type OverviewMetric,
-} from "@/components/founder/OverviewDetailDialog";
 
 type Open = (next: { section: FounderSectionId; tab?: string | null }) => void;
 
@@ -170,7 +164,6 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
     queryFn: () => fetchOverview(),
     refetchInterval: 60000,
   });
-  const [detail, setDetail] = useState<OverviewMetric | null>(null);
   const [featuredOpen, setFeaturedOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -186,7 +179,7 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
     );
   }
 
-  const { queue, businesses, orders, today } = data;
+  const { queue, orders, today } = data;
   const tasks: Task[] = [
     {
       key: "basvurular",
@@ -220,22 +213,8 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
       hint: "İnceleyin, çözüldüyse kapatın",
       action: () => void navigate({ to: "/sistem-hatalari" }),
     },
-    {
-      key: "bildirimsiz",
-      icon: <MessageCircleOff className="size-4" />,
-      title: "işletmenin cep numarası yok",
-      count: businesses.withoutWhatsApp.length,
-      hint: "Siparişi WhatsApp'a gidemez, uygulamadan alınır; cep numarası ekleyin",
-      action: () => setDetail("withoutWhatsApp"),
-    },
-    {
-      key: "vitrin",
-      icon: <PackageOpen className="size-4" />,
-      title: "işletmenin vitrini boş",
-      count: businesses.emptyCatalog.length,
-      hint: "Müşteri bu işletmelerde boş sayfa görüyor",
-      action: () => setDetail("emptyCatalog"),
-    },
+    // "Vitrini boş" ve "cep numarası yok" sahibin isteğiyle (10 Aralık 2026)
+    // buradan İşletmeler bölümüne taşındı (bkz. BusinessGapsBar).
   ].filter((task) => task.count > 0);
 
   return (
@@ -302,7 +281,6 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
         </div>
       </section>
 
-      <OverviewDetailDialog metric={detail} onClose={() => setDetail(null)} />
       <FeaturedBusinessesDialog open={featuredOpen} onOpenChange={setFeaturedOpen} />
     </div>
   );

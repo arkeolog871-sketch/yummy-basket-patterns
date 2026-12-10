@@ -63,8 +63,8 @@ describe("kurucu özeti harekete geçiriyor", () => {
   });
 
   it("Bekleyen işler'de olanlar Genel durum'da tekrar edilmiyor", () => {
-    // Açık sipariş, vitrini boş ve bildirim alamayan işletme yapılacak iş olarak
-    // Bugün > Bekleyen işler'de; burada yalnız dört genel sayı kalıyor.
+    // Açık sipariş Bugün > Bekleyen işler'de; vitrini boş ve cep numarası
+    // olmayan işletmeler İşletmeler bölümünde. Burada yalnız dört genel sayı.
     const metrics = [...panel.matchAll(/metric: "(\w+)"/g)].map((match) => match[1]);
     expect(metrics).toEqual(["users", "whatsapp", "businesses", "orders"]);
     expect(panel).not.toContain("Açık sipariş");
