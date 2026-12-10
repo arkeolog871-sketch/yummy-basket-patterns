@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { removeRestaurantImage } from "../../src/lib/vendor-media.server";
+import { THUMB_WIDTHS, thumbStoragePath } from "../../src/lib/media-thumbs";
+
+/** Orijinal ve ondan türetilen kart kopyaları (aynı doğrulanmış yol). */
+const withThumbs = (path: string) => [
+  path,
+  ...Object.values(THUMB_WIDTHS).map((width) => thumbStoragePath(path, width)),
+];
 
 const { remove, from } = vi.hoisted(() => {
   const remove = vi.fn().mockResolvedValue({ data: [], error: null });
@@ -21,7 +28,7 @@ describe("privileged restaurant image deletion", () => {
     const path = `${ownRestaurant}/${file}`;
     await removeRestaurantImage("business-images", ownRestaurant, path);
     expect(from).toHaveBeenCalledWith("business-images");
-    expect(remove).toHaveBeenCalledExactlyOnceWith([path]);
+    expect(remove).toHaveBeenCalledExactlyOnceWith(withThumbs(path));
   });
 
   it("never deletes another restaurant's image referenced by an owned gallery row", async () => {
@@ -51,6 +58,6 @@ describe("privileged restaurant image deletion", () => {
     expect(remove).not.toHaveBeenCalled();
     await removeRestaurantImage("product-images", ownRestaurant, `${ownRestaurant}/${file}`);
     expect(from).toHaveBeenCalledExactlyOnceWith("product-images");
-    expect(remove).toHaveBeenCalledExactlyOnceWith([`${ownRestaurant}/${file}`]);
+    expect(remove).toHaveBeenCalledExactlyOnceWith(withThumbs(`${ownRestaurant}/${file}`));
   });
 });

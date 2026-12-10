@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { thumbnailUrl } from "@/lib/media-thumbs";
 
 type Business = {
   id: string;
@@ -48,7 +49,7 @@ function Row({
     <li className="flex items-center gap-3 border-b border-border/60 px-3 py-2.5 last:border-0">
       {business.cover_image_url ? (
         <img
-          src={business.cover_image_url}
+          src={thumbnailUrl(business.cover_image_url, "card")}
           alt=""
           loading="lazy"
           width={44}

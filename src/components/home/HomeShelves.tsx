@@ -8,6 +8,7 @@ import { CATEGORY_ICONS, FALLBACK_CATEGORY_ICON } from "@/lib/category-icons";
 import { categoryChipText } from "@/lib/category-colors";
 import { isWithinHours } from "@/lib/hours";
 import { isOnsiteOnlyBusiness, type HomeShelf } from "@/lib/home-shelves";
+import { thumbnailUrl } from "@/lib/media-thumbs";
 
 /**
  * Ana sayfa vitrini: kategori yuvarlakları, öne çıkanlar şeridi ve kategori
@@ -36,7 +37,7 @@ function Cover({
   if (business.cover_image_url) {
     return (
       <img
-        src={business.cover_image_url}
+        src={thumbnailUrl(business.cover_image_url, "card")}
         alt=""
         loading="lazy"
         width={640}
@@ -223,7 +224,7 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
                   <div className="flex min-w-0 items-center gap-2.5">
                     {business.logo_url ? (
                       <img
-                        src={business.logo_url}
+                        src={thumbnailUrl(business.logo_url, "logo")}
                         alt=""
                         loading="lazy"
                         width={40}
@@ -284,7 +285,7 @@ function ShelfCard({ business, color }: { business: RestaurantSummary; color: st
         </span>
         {business.logo_url ? (
           <img
-            src={business.logo_url}
+            src={thumbnailUrl(business.logo_url, "logo")}
             alt=""
             loading="lazy"
             width={36}

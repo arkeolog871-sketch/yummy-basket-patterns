@@ -41,6 +41,7 @@ import { useAppCategories } from "@/hooks/useTaxonomy";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { thumbnailUrl } from "@/lib/media-thumbs";
 
 export const Route = createFileRoute("/restoran/$slug")({
   loader: async ({ context, params }) => {
@@ -233,7 +234,7 @@ function RestaurantDetail() {
           <div className="mt-3 flex items-center gap-3">
             {restaurant.logo_url ? (
               <img
-                src={restaurant.logo_url}
+                src={thumbnailUrl(restaurant.logo_url, "logo")}
                 alt={`${restaurant.name} logosu`}
                 width={56}
                 height={56}
