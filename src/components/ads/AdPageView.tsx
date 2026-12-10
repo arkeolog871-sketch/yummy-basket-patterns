@@ -19,6 +19,7 @@ import { openTelHref, toTelHref, toWhatsAppHref } from "@/lib/phone";
 import { openWhatsAppHref } from "@/lib/open-contact";
 import { trackContact } from "@/lib/contact-track";
 import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
+import { thumbnailUrl } from "@/lib/media-thumbs";
 
 type Action = { key: string; icon: ReactNode; label: string; run: () => void };
 
@@ -144,7 +145,11 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
           >
             {business.cover_image_url || business.logo_url ? (
               <img
-                src={(business.logo_url || business.cover_image_url) as string}
+                src={
+                  business.logo_url
+                    ? thumbnailUrl(business.logo_url, "logo")
+                    : thumbnailUrl(business.cover_image_url as string, "card")
+                }
                 alt=""
                 width={48}
                 height={48}

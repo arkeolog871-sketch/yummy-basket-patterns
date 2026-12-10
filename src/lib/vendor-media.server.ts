@@ -272,5 +272,8 @@ export async function removeRestaurantImage(
 ) {
   if (!path || !SAFE_MEDIA_PATH.test(path) || !path.startsWith(`${restaurantId}/`)) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin.storage.from(bucket).remove([path]);
+  const { THUMB_WIDTHS, thumbStoragePath } = await import("./media-thumbs");
+  // Kartların küçük kopyaları da (varsa) aynı yoldan türetilip silinir.
+  const thumbs = Object.values(THUMB_WIDTHS).map((width) => thumbStoragePath(path, width));
+  await supabaseAdmin.storage.from(bucket).remove([path, ...thumbs]);
 }

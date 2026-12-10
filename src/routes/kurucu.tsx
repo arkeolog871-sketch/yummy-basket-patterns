@@ -53,6 +53,10 @@ import { AppearancePanel } from "@/components/founder/AppearancePanel";
 import { TypographyPanel } from "@/components/founder/TypographyPanel";
 import { BrandingPanel } from "@/components/founder/BrandingPanel";
 import { MediaCleanupPanel } from "@/components/founder/MediaCleanupPanel";
+import {
+  ThumbnailBackfillCard,
+  useAutoThumbnailBackfill,
+} from "@/components/founder/ThumbnailBackfill";
 import { FooterContentPanel } from "@/components/founder/FooterContentPanel";
 import { ContactPanel } from "@/components/founder/ContactPanel";
 import { AdsPanel } from "@/components/founder/AdsPanel";
@@ -365,6 +369,8 @@ function FounderDashboard({
   regions: Array<{ city: string; district: string }>;
 }) {
   const queryClient = useQueryClient();
+  // Yeni kapak/logoların kart kopyaları (yalnız sahip; sunucu da kurucu ister).
+  useAutoThumbnailBackfill(isOwner);
   const fetchAdminData = useServerFn(listAdminData);
   const fetchUsers = useServerFn(listUsers);
   const fetchOverview = useServerFn(getFounderOverview);
@@ -500,6 +506,7 @@ function FounderDashboard({
         {isOwner ? (
           <TabsContent value="gorseller" className="mt-6 space-y-6">
             <BrandingPanel />
+            <ThumbnailBackfillCard />
             <MediaCleanupPanel />
           </TabsContent>
         ) : null}

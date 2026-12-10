@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/format";
 import { deliverySummary } from "@/lib/delivery";
 import { LocationButton } from "@/components/business/LocationButton";
 import { isWithinHours, hoursLabel } from "@/lib/hours";
+import { thumbnailUrl } from "@/lib/media-thumbs";
 
 export type RestaurantSummary = {
   id: string;
@@ -69,7 +70,7 @@ export function RestaurantCard({
       <div className="relative aspect-video overflow-hidden">
         {restaurant.cover_image_url ? (
           <img
-            src={restaurant.cover_image_url}
+            src={thumbnailUrl(restaurant.cover_image_url, "card")}
             alt={`${restaurant.name} yemekleri`}
             loading="lazy"
             width={1280}
@@ -142,7 +143,7 @@ export function RestaurantCard({
           >
             {restaurant.logo_url ? (
               <img
-                src={restaurant.logo_url}
+                src={thumbnailUrl(restaurant.logo_url, "logo")}
                 alt={`${restaurant.name} logosu`}
                 loading="lazy"
                 width={40}

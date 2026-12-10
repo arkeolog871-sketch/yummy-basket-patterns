@@ -2,6 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MEDIA_MAX_DIMENSION, MAX_DIMENSION, type MediaUse } from "./image-resize";
+import {
+  THUMB_PREFIX,
+  THUMB_WIDTHS,
+  isThumbWidth,
+  parseMediaUrl,
+  thumbStoragePath,
+  type ThumbKind,
+} from "./media-thumbs";
 
 export type ResizableMediaFile = {
   bucket: "business-images" | "product-images" | "banners";
@@ -68,6 +76,8 @@ export const listResizableMedia = createServerFn({ method: "GET" })
       if (error) throw new Error(error.message);
       let out: ResizableMediaFile[] = [];
       for (const entry of data ?? []) {
+        // Kartların küçük kopyaları ayrıca yönetiliyor (bkz. media-thumbs.ts).
+        if (!prefix && entry.name === THUMB_PREFIX) continue;
         const path = prefix ? `${prefix}/${entry.name}` : entry.name;
         if (entry.id === null) {
           out = out.concat(await listAll(bucket, path));
@@ -131,4 +141,101 @@ export const reprocessMediaFile = createServerFn({ method: "POST" })
         return { ok: true };
       },
     );
+  });
+
+export type MissingThumbnail = {
+  bucket: "business-images";
+  path: string;
+  /** Orijinalin adresi (tarayıcı buradan indirip küçültür). */
+  url: string;
+  width: number;
+};
+
+/**
+ * Kartlarda gösterilen (yayındaki işletmelerin) kapak ve logolarından küçük
+ * kopyası olmayanlar. Kopyalar `_thumbs/<genişlik>/<işletme>/` klasörlerinde;
+ * her işletme klasörü bir kez listelenir.
+ */
+export const listMissingThumbnails = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertFounder } = await import("./founder.server");
+    await assertFounder(context.supabase, context.userId, context.claims as never);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { SAFE_MEDIA_PATH } = await import("./vendor-media.server");
+
+    const { data: rows, error } = await supabaseAdmin
+      .from("restaurants")
+      .select("logo_url, cover_image_url")
+      .eq("is_active", true)
+      .limit(5000);
+    if (error) throw new Error(error.message);
+
+    const wanted = new Map<string, MissingThumbnail>();
+    const want = (url: string | null, kind: ThumbKind) => {
+      const media = parseMediaUrl(url);
+      if (!media || media.bucket !== "business-images" || !SAFE_MEDIA_PATH.test(media.path)) return;
+      const width = THUMB_WIDTHS[kind];
+      wanted.set(`${width}:${media.path}`, {
+        bucket: "business-images",
+        path: media.path,
+        url: `/api/public/media/business-images/${media.path}`,
+        width,
+      });
+    };
+    for (const row of rows ?? []) {
+      want(row.cover_image_url, "card");
+      want(row.logo_url, "logo");
+    }
+
+    const folders = new Set(
+      [...wanted.values()].map((item) => {
+        const folder = item.path.slice(0, item.path.lastIndexOf("/"));
+        return `${THUMB_PREFIX}/${item.width}/${folder}`;
+      }),
+    );
+    const existing = new Set<string>();
+    const storage = supabaseAdmin.storage.from("business-images");
+    const queue = [...folders];
+    async function worker() {
+      for (let folder = queue.shift(); folder; folder = queue.shift()) {
+        const { data } = await storage.list(folder, { limit: 1000 });
+        for (const entry of data ?? []) existing.add(`${folder}/${entry.name}`);
+      }
+    }
+    await Promise.all(Array.from({ length: 8 }, worker));
+
+    return [...wanted.values()].filter(
+      (item) => !existing.has(thumbStoragePath(item.path, item.width)),
+    );
+  });
+
+const thumbnailSchema = z.object({
+  bucket: z.literal("business-images"),
+  path: z.string().min(1).max(300),
+  width: z.number().int().refine(isThumbWidth, "Geçersiz genişlik"),
+  contentType: z.enum(["image/jpeg", "image/png"]),
+  base64: z.string().min(16).max(700_000),
+});
+
+/** Tarayıcıda üretilen küçük kopyayı `_thumbs/<genişlik>/<yol>` altına yazar.
+ * Orijinale dokunmaz; yol sunucuda türetilir, istemciden alınmaz. */
+export const saveMediaThumbnail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => thumbnailSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertFounder } = await import("./founder.server");
+    await assertFounder(context.supabase, context.userId, context.claims as never);
+    const { SAFE_MEDIA_PATH, decodeValidatedImage } = await import("./vendor-media.server");
+    if (!SAFE_MEDIA_PATH.test(data.path)) throw new Error("Geçersiz dosya yolu");
+    const binary = decodeValidatedImage(data.base64, data.contentType, 500 * 1024);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.storage
+      .from(data.bucket)
+      .upload(thumbStoragePath(data.path, data.width), binary, {
+        contentType: data.contentType,
+        upsert: true,
+      });
+    if (error) throw new Error(error.message);
+    return { ok: true };
   });
