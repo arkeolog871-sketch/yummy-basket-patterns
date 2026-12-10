@@ -10,7 +10,6 @@ import {
   Search,
   ChevronDown,
   ChevronLeft,
-  Crown,
   Store,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -142,19 +141,13 @@ export function Header() {
           aria-label={`${settings.brand_name} ana sayfa`}
         >
           {settings.logo_url ? (
-            // Amblem YATAY (pelerinli S) ama dosya 512x512 kare: amblem
-            // genişliğin %89'unu, yüksekliğin yalnız %62'sini kaplıyor; üstte
-            // ve altta krem boşluk var. Kare kutuda ~28x20px görünüyordu.
-            // Yatay kutu + object-cover o boş şeritleri kırpar, amblem satır
-            // yüksekliğini değiştirmeden neredeyse iki kat büyür. Zemin
-            // başlıkla aynı krem olduğu için köşe yuvarlatmasına gerek yok.
-            // Varsayılan amblemin zemini saydam sürümü kullanılır: koyu
-            // temada krem kutu olarak görünmesin (bkz. brandLogoSrc).
-            <img
-              src={brandLogoSrc(settings.logo_url)}
-              alt={`${settings.brand_name} logosu`}
-              className="h-9 w-[3.25rem] object-cover min-[380px]:w-[3.5rem] sm:h-10 sm:w-16"
-            />
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm sm:size-14">
+              <img
+                src={brandLogoSrc(settings.logo_url)}
+                alt={`${settings.brand_name} logosu`}
+                className="size-10 object-contain sm:size-12"
+              />
+            </span>
           ) : (
             <span className="flex size-8 items-center justify-center rounded-2xl bg-gradient-warm text-primary-foreground shadow-glow sm:size-9">
               <UtensilsCrossed className="size-5" />
@@ -293,7 +286,9 @@ export function Header() {
                 {access.canManagePage ? (
                   <DropdownMenuItem asChild>
                     <Link to="/kurucu">
-                      <Crown className="size-4" /> Sayfa yöneticisi paneli
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary bg-background">
+                        <img src="/logo-mark-transparent.png" alt="" className="size-5 object-contain" />
+                      </span> Sayfa yöneticisi paneli
                     </Link>
                   </DropdownMenuItem>
                 ) : null}

@@ -7,7 +7,6 @@ import { toPublicErrorMessage } from "@/lib/public-error";
 import { LATITUDE_FIELD_PLACEHOLDER, LONGITUDE_FIELD_PLACEHOLDER } from "@/lib/location";
 import { parseDecimalInput } from "@/lib/decimal-input";
 import {
-  Crown,
   Plus,
   Trash2,
   Pencil,
@@ -168,6 +167,8 @@ export const Route = createFileRoute("/kurucu")({
         content: "Tüm işletme, ürün, kullanıcı ve tasarım ayarlarını tek panelden yönetin.",
       },
       { name: "robots", content: "noindex" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: FounderRoute,
@@ -265,8 +266,8 @@ function FounderShell({
   if (!hasUser) {
     return (
       <div className="mx-auto max-w-lg px-4 py-24 text-center">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-3xl bg-warm text-warm-foreground">
-          <Crown className="size-6" />
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
+          <img src="/logo-mark-transparent.png" alt="" className="size-12 object-contain" />
         </span>
         <h1 className="mt-5 text-3xl">Sayfa yöneticisi girişi gerekli</h1>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -284,7 +285,9 @@ function FounderShell({
       <header className="border-b border-border/70 bg-card/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2">
-            <img src="/founder-crown.png" alt="" className="size-9 shrink-0 rounded-full" />
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
+              <img src="/logo-mark-transparent.png" alt="" className="size-10 object-contain" />
+            </span>
             <div className="leading-tight">
               <p className="font-display text-sm font-semibold">Sayfa yöneticisi çalışma alanı</p>
               <p className="text-xs text-muted-foreground">{email}</p>
@@ -329,8 +332,8 @@ function FounderPage() {
   if (!access.canManagePage) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-3xl bg-warm text-warm-foreground">
-          <Crown className="size-6" />
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
+          <img src="/logo-mark-transparent.png" alt="" className="size-12 object-contain" />
         </span>
         <h1 className="mt-5 text-3xl">Sayfa yöneticisi profili</h1>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -426,11 +429,9 @@ function FounderDashboard({
     // Alt boşluk: telefonda altta sabit duran bölüm menüsü içeriği örtmesin.
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-10 md:pb-10">
       <div className="flex items-center gap-3">
-        <img
-          src="/founder-crown.png"
-          alt=""
-          className="size-11 shrink-0 rounded-full shadow-glow"
-        />
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
+          <img src="/logo-mark-transparent.png" alt="" className="size-14 object-contain" />
+        </span>
         <div>
           <h1 className="text-3xl">Sayfa yöneticisi paneli</h1>
           <p className="text-sm text-muted-foreground">
