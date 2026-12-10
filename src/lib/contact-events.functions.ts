@@ -172,7 +172,8 @@ export const getContactEventReport = createServerFn({ method: "GET" })
     runServerFn(async () => {
       const { assertFounder } = await import("./founder.server");
       await assertFounder(context.supabase, context.userId, context.claims as never);
-      const since = new Date(Date.now() - data.days * 24 * 60 * 60_000).toISOString();
+      const { contactCountSince } = await import("./contact-events");
+      const since = contactCountSince(data.days);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: rows, error } = await supabaseAdmin
         .from("contact_events")
@@ -210,7 +211,8 @@ export const getContactPressCounts = createServerFn({ method: "GET" })
     runServerFn(async () => {
       const { assertFounder } = await import("./founder.server");
       await assertFounder(context.supabase, context.userId, context.claims as never);
-      const since = new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString();
+      const { contactCountSince } = await import("./contact-events");
+      const since = contactCountSince(7);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: rows, error } = await supabaseAdmin
         .from("contact_events")

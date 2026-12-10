@@ -376,3 +376,17 @@ export function countContactPresses(
   });
   return { today: done(today), week: done(week) };
 }
+
+/**
+ * Sayaç başlangıcı (11 Aralık 2026, 01:00 Türkiye saati; sahibin kararı):
+ * önceki kayıtlarda kurucunun denemeleri olduğu için raporlar ve "Bugün"
+ * sayaçları bu andan sonrasını sayar. Eski kayıtlar silinmedi, yalnız
+ * sayılmıyor. Yeniden sıfırlamak için bu değeri ileri alın.
+ */
+export const CONTACT_COUNT_START = "2026-12-10T22:00:00.000Z";
+
+/** Dönemin başlangıcı: `days` gün öncesi, ama sayaç başlangıcından eski değil. */
+export function contactCountSince(days: number, now: Date = new Date()): string {
+  const periodStart = new Date(now.getTime() - days * 24 * 60 * 60_000).toISOString();
+  return periodStart > CONTACT_COUNT_START ? periodStart : CONTACT_COUNT_START;
+}

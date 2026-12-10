@@ -54,3 +54,11 @@ describe("Arama / WhatsApp basış sayıları", () => {
     expect(report.totals.whatsappOrderPeople).toBe(0);
   });
 });
+
+describe("sayaç başlangıcı", () => {
+  it("dönem başlangıcı sayaç sıfırlamasından eskiye gitmez", async () => {
+    const { contactCountSince, CONTACT_COUNT_START } = await import("@/lib/contact-events");
+    expect(contactCountSince(7, new Date("2026-12-11T10:00:00Z"))).toBe(CONTACT_COUNT_START);
+    expect(contactCountSince(1, new Date("2026-12-20T10:00:00Z"))).toBe("2026-12-19T10:00:00.000Z");
+  });
+});
