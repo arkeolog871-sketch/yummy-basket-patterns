@@ -16,7 +16,7 @@ describe("giriş sayfası: yalnız Google ve Apple", () => {
     expect(page).toContain("LEGACY_EMAIL_SIGNIN_VISIBLE && legacyOpen");
     expect(page).not.toContain("setMode(");
   });
-  it("e-posta ile giriş kapalı (sahibin kararı, 10 Aralık 2026)", () => { expect(LEGACY_EMAIL_SIGNIN_VISIBLE).toBe(false); });
+  it("e-postayla açılmış mevcut hesapların giriş yolu açık kalır (sahibin kararı, 10 Aralık 2026)", () => { expect(LEGACY_EMAIL_SIGNIN_VISIBLE).toBe(true); });
   it("en altta işletme başvuru düğmesi var", () => {
     expect(page).toContain('data-testid="auth-business-apply"');
     expect(page).toContain('to="/isletme-basvuru"');

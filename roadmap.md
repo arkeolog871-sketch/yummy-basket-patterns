@@ -87,4 +87,4 @@
 ## Giriş sayfası: yalnız Google ve Apple (10 Aralık 2026)
 - [x] /auth üstte giriş, altta kayıt; en altta işletme başvuru düğmesi
 - [x] İşletme başvurusu girişi yalnız Google/Apple, form otomatik dolar
-- [x] E-posta ile giriş bağlantısı kaldırıldı (sahibin kararı)
+- [x] E-postayla açılmış mevcut hesaplar için küçük giriş bağlantısı açık (sahibin son kararı)
