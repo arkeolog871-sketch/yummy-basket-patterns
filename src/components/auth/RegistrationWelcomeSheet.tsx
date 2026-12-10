@@ -63,19 +63,19 @@ export function RegistrationWelcomeSheet() {
           <Drawer.Handle className="mx-auto mt-3 !h-1.5 !w-11 !shrink-0 !rounded-full !bg-muted-foreground/30" />
           <Drawer.Close asChild>
             <Button
-              variant="ghost"
+              variant="default"
               type="button"
               aria-label="Kayıt penceresini kapat"
               title="Kapat"
-              className="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground transition hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="absolute right-4 top-4 z-10 flex size-12 items-center justify-center rounded-full p-0 shadow-md ring-2 ring-background focus-visible:ring-4 focus-visible:ring-ring [&_svg]:size-7"
               data-testid="registration-welcome-close"
             >
-              <X className="size-5" />
+              <X strokeWidth={3} />
             </Button>
           </Drawer.Close>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 sm:px-6">
-            <div className="pr-10 text-center">
+            <div className="pr-14 text-center">
               <img
                 src="/logo-mark-transparent.png"
                 alt=""
