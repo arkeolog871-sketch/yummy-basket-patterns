@@ -1,5 +1,9 @@
 import type { MouseEvent } from "react";
 import { Phone } from "lucide-react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
+import { contactTargetsFor } from "@/lib/contact-access";
+import { rememberPostLoginIntent } from "@/lib/post-login-intent";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/share/BrandIcons";
 import { openTelHref, toTelNumber } from "@/lib/phone";
@@ -27,17 +31,61 @@ export function CallButton({
   /** Dokunuşun kurucu raporunda hangi sayfadan geldiği. */
   source?: ContactEventSource;
 }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const telefonNumarasi = toTelNumber(phone);
   if (!telefonNumarasi || !phone) return null;
-  const telHref = `tel:${telefonNumarasi}`;
-  const waHref = whatsapp
-    ? whatsappChatLink(phone, `Merhaba ${businessName}, Silvan Cebimde'den ulaşıyorum.`)
-    : null;
+  // Giriş yapmamış ziyaretçide bağlantı oluşturulmaz; tuşlar kayıt sayfasını açar.
+  const { telHref, waHref } = contactTargetsFor(Boolean(user), {
+    telHref: `tel:${telefonNumarasi}`,
+    waHref: whatsapp
+      ? whatsappChatLink(phone, `Merhaba ${businessName}, Silvan Cebimde'den ulaşıyorum.`)
+      : null,
+  });
+
+  function goToSignUp() {
+    rememberPostLoginIntent(pathname);
+    void navigate({ to: "/auth", search: { redirect: pathname } });
+  }
+
+  if (!telHref) {
+    return (
+      <div className={cn("flex items-center gap-2", className)}>
+        <Button
+          type="button"
+          size="icon"
+          onClick={goToSignUp}
+          className="h-16 w-24 shrink-0 touch-manipulation rounded-full shadow-glow [&_svg]:size-7"
+          aria-label={`${businessName} işletmesini aramak için kayıt ol`}
+          title="Aramak için kayıt ol"
+          data-testid="business-call-signup"
+        >
+          <Phone className="size-5" aria-hidden="true" />
+        </Button>
+        {whatsapp ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            onClick={goToSignUp}
+            className="h-16 w-24 shrink-0 touch-manipulation rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-7"
+            aria-label={`${businessName} işletmesine WhatsApp'tan yazmak için kayıt ol`}
+            title="WhatsApp'tan yazmak için kayıt ol"
+            data-testid="business-whatsapp-signup"
+          >
+            <WhatsAppIcon className="size-5" />
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  const callHref = telHref;
 
   function handleCall(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
     trackContact({ restaurantId, kind: "call", source });
-    openTelHref(telHref);
+    openTelHref(callHref);
   }
 
   return (
