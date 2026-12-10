@@ -13,7 +13,8 @@ import {
 } from "@/lib/profile-completion";
 import { reportAppError } from "@/lib/errors.functions";
 import { humanizeAuthError } from "@/lib/auth-error";
-import { showExistingAccountForm } from "@/lib/registration-options";
+import { LEGACY_EMAIL_SIGNIN_VISIBLE } from "@/lib/registration-options";
+import { Store } from "lucide-react";
 import { SocialAccountButtons, AppleAccountButton } from "@/components/auth/SocialAccountButtons";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
@@ -131,8 +132,9 @@ function AuthPage() {
     toast.error(userMessage);
   }
   const [portal, setPortal] = useState<"customer" | "vendor">("customer");
-  // Yeni hesap ekranı yalnız sosyal kayıt seçeneklerini sunar.
-  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  // Giriş ve kayıt yalnız Google/Apple ile; e-posta yolu eski hesaplar için
+  // küçük bir bağlantının arkasında durur.
+  const [legacyOpen, setLegacyOpen] = useState(false);
   const [method, setMethod] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -384,7 +386,6 @@ function AuthPage() {
     event.preventDefault();
     setBusy(true);
     try {
-      if (!showExistingAccountForm(mode)) return;
         // Kayıt ve kodla giriş e-postayı kırpıp küçük harfe çeviriyor;
         // şifreyle giriş de aynı adresi aramalı.
         const { data: signed, error } = await supabase.auth.signInWithPassword({
@@ -439,7 +440,7 @@ function AuthPage() {
         reportSignInFailure(
           "ios-native-google",
           error,
-          "Google girişi tamamlanamadı. Tekrar deneyin ya da e-posta ile giriş yapın.",
+          "Google girişi tamamlanamadı. Tekrar deneyin.",
         );
         return;
       } finally {
@@ -453,7 +454,7 @@ function AuthPage() {
     // e-posta ile giriş her koşulda açık duruyor.
     if (isIosNativeApp()) {
       toast.error(
-        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın ya da e-posta ile giriş yapın.",
+        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın.",
       );
       return;
     }
@@ -473,7 +474,7 @@ function AuthPage() {
         reportSignInFailure(
           "ios-native-apple",
           error,
-          "Apple girişi tamamlanamadı. Tekrar deneyin ya da e-posta ile giriş yapın.",
+          "Apple girişi tamamlanamadı. Tekrar deneyin.",
         );
         return;
       } finally {
@@ -487,7 +488,7 @@ function AuthPage() {
     // e-posta ile giriş her koşulda açık duruyor.
     if (isIosNativeApp()) {
       toast.error(
-        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın ya da e-posta ile giriş yapın.",
+        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın.",
       );
       return;
     }
@@ -561,141 +562,32 @@ function AuthPage() {
     );
   }
 
-  return (
-    <div className="mx-auto w-full max-w-md px-4 py-16">
-      {mode === "signup" && !vendorPortal ? (
-        <div className="mb-6 flex flex-col items-center text-center">
-          <img
-            src="/logo-mark-transparent.png"
-            alt=""
-            className="size-14 object-contain"
-            width={56}
-            height={56}
+  const socialButtons = (action: "signin" | "signup") => (
+    <div>
+      <SocialAccountButtons
+        onGoogle={() => void handleGoogle()}
+        onApple={() => void handleApple()}
+        googleBusy={googleNativeBusy}
+        disabled={busy}
+        action={action}
+        hideApple
+      />
+      {isAndroidNativeApp ? null : (
+        <div className="mt-3">
+          <AppleAccountButton
+            onClick={() => void handleApple()}
+            disabled={busy || googleNativeBusy}
+            action={action}
           />
-          <p className="mt-2 text-sm text-muted-foreground">
-            Silvan'ın yerel pazarı. Devam etmek için hesabınızı oluşturun.
-          </p>
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              Yerel işletmeler
-            </span>
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              Hızlı teslimat
-            </span>
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              Güvenli hesap
-            </span>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm">
-        {(
-          [
-            ["customer", "Müşteri girişi"],
-            ["vendor", "İşletme girişi"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            data-testid={`auth-portal-${value}`}
-            onClick={() => {
-              setPortal(value);
-              if (value === "vendor") setMode("signin");
-            }}
-            className={`rounded-full px-3 py-2 transition ${
-              portal === value
-                ? "bg-card font-medium shadow-card"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {vendorPortal ? null : (
-        <div
-          className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm"
-          role="group"
-          aria-label="Giriş veya kayıt"
-        >
-          {(
-            [
-              ["signin", "Giriş yap"],
-              ["signup", "Yeni hesap aç"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              data-testid={`auth-mode-${value}`}
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-              className={`rounded-full px-3 py-2 transition ${
-                mode === value
-                  ? "bg-card font-medium shadow-card"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
         </div>
       )}
+    </div>
+  );
 
-      <h1 className="mt-6 text-3xl" data-testid="auth-heading">
-        {vendorPortal ? "İşletme girişi" : mode === "signin" ? "Giriş yap" : "Hesap oluştur"}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {vendorPortal
-          ? "İşletme telefonunuzu veya e-postanızı girin; e-postanıza 6 haneli giriş kodu gönderilir."
-          : mode === "signup"
-            ? "Google veya Apple hesabınızla kaydolun."
-            : "Mevcut hesabınıza giriş yapın."}
-      </p>
-
-      {mode === "signin" && !vendorPortal ? (
-        <div className="mt-6 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm">
-          {(
-            [
-              ["password", "Şifre ile"],
-              ["code", "E-posta kodu ile"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              data-testid={`auth-method-${value}`}
-              onClick={() => setMethod(value)}
-              className={`rounded-full px-3 py-2 transition ${
-                method === value
-                  ? "bg-card font-medium shadow-card"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {vendorPortal ? (
-        <div className="mt-8 space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
-          <VendorPhoneLogin />
-          <div className="border-t border-border/70 pt-4 text-center">
-            <p className="text-sm text-muted-foreground">İşletmeniz yok mu?</p>
-            <Link
-              to="/isletme-basvuru"
-              className="mt-2 inline-flex w-full items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-medium transition hover:bg-secondary"
-            >
-              Başvuru yapın
-            </Link>
-          </div>
-        </div>
-      ) : pendingVerification ? (
-        <div className="mt-6 space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
+  if (pendingVerification) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-10">
+        <div className="space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
           <p className="text-sm text-muted-foreground">
             Hesabınız oluşturuldu ancak <strong>e-posta doğrulanmadı</strong>.{" "}
             {pendingVerification.email} adresine gönderilen 6 haneli kodu girerek hesabınızı aktif
@@ -712,102 +604,190 @@ function AuthPage() {
             }}
           />
         </div>
-      ) : needsProfile && user ? (
-        <div className="mt-6">
-          <ProfileCompletionForm userId={user.id} profile={profileQuery.data} />
-        </div>
-      ) : mode === "signin" && method === "code" ? (
-        <div className="mt-6 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
-          <EmailCodeLogin
-            idPrefix="user-otp"
-            allowSignUp={false}
-            initialEmail={email}
-            onVerified={() => {
-              toast.success("Giriş başarılı!");
-            }}
-          />
-        </div>
-      ) : showExistingAccountForm(mode) ? (
-        <form
-          onSubmit={(event) => void handleSubmit(event)}
-          className="mt-8 space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6"
-        >
-          <div className="space-y-2">
-            <Label htmlFor="email">E-posta</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              inputMode="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              className="rounded-xl"
-            />
-            <EmailTypoHint email={email} onAccept={setEmail} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Şifre</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={6}
-              required
-              className="rounded-xl"
-            />
-          </div>
-          <Button type="submit" disabled={busy} className="w-full rounded-full" size="lg">
-            Giriş yap
-          </Button>
-        </form>
+      </div>
+    );
+  }
+
+  if (needsProfile && user) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-10">
+        <ProfileCompletionForm userId={user.id} profile={profileQuery.data} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-md px-4 py-8">
+      {inAppBrowser ? (
+        <p className="mb-4 rounded-2xl bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
+          Google ve Apple girişi WhatsApp, Instagram veya Facebook içinde çalışmaz. Bağlantıyı
+          Chrome veya Safari ile açın.
+        </p>
       ) : null}
 
-      {vendorPortal ? null : (
-        <>
-          {inAppBrowser ? (
-            <p className="mt-4 rounded-2xl bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
-              Google ve Apple girişi WhatsApp, Instagram veya Facebook içinde çalışmaz. Bağlantıyı
-              Chrome veya Safari ile açın.
-            </p>
-          ) : null}
-          {mode === "signin" ? <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />veya<span className="h-px flex-1 bg-border" />
-          </div> : null}
-          <div className="mt-6">
-            <SocialAccountButtons
-              onGoogle={() => void handleGoogle()}
-              onApple={() => void handleApple()}
-              googleBusy={googleNativeBusy}
-              disabled={busy}
-              hideApple
-            />
-            {isAndroidNativeApp ? null : (
-              <div className="mt-3"><AppleAccountButton onClick={() => void handleApple()} disabled={busy || googleNativeBusy} /></div>
-            )}
-          </div>
-        </>
-      )}
+      {/* Üst kat: giriş */}
+      <section
+        data-testid="auth-signin-section"
+        className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6"
+      >
+        <h1 className="text-2xl" data-testid="auth-heading">
+          Giriş yap
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Hesabınız varsa Google veya Apple hesabınızla girin.
+        </p>
+        <div className="mt-4">{socialButtons("signin")}</div>
+      </section>
 
-      {vendorPortal ? null : (
-        <button
-          type="button"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          data-testid="auth-toggle-mode"
-          className="mt-5 w-full text-sm text-muted-foreground underline-offset-4 hover:underline"
-        >
-          {mode === "signin"
-            ? "Hesabınız yok mu? Kayıt olun"
-            : "Zaten hesabınız var mı? Giriş yapın"}
-        </button>
-      )}
+      {/* Alt kat: kayıt */}
+      <section
+        data-testid="auth-signup-section"
+        className="mt-4 rounded-3xl border-2 border-primary/30 bg-primary/5 p-5 sm:p-6"
+      >
+        <h2 className="text-2xl">Kayıt ol</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Yeni misiniz? Google veya Apple hesabınızla saniyeler içinde kaydolun.
+        </p>
+        <div className="mt-4">{socialButtons("signup")}</div>
+      </section>
+
+      {LEGACY_EMAIL_SIGNIN_VISIBLE ? (
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            data-testid="auth-legacy-toggle"
+            aria-expanded={legacyOpen}
+            onClick={() => setLegacyOpen((open) => !open)}
+            className="text-xs text-muted-foreground underline underline-offset-4"
+          >
+            Eski hesabım e-posta veya işletme telefonuyla açıldı
+          </button>
+        </div>
+      ) : null}
+
+      {LEGACY_EMAIL_SIGNIN_VISIBLE && legacyOpen ? (
+        <div className="mt-4" data-testid="auth-legacy-panel">
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm">
+            {(
+              [
+                ["customer", "Müşteri"],
+                ["vendor", "İşletme"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                data-testid={`auth-portal-${value}`}
+                onClick={() => setPortal(value)}
+                className={`rounded-full px-3 py-2 transition ${
+                  portal === value
+                    ? "bg-card font-medium shadow-card"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {vendorPortal ? (
+            <div className="mt-4 space-y-2 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
+              <p className="text-sm text-muted-foreground">
+                İşletme telefonunuzu veya e-postanızı girin; e-postanıza 6 haneli giriş kodu
+                gönderilir.
+              </p>
+              <VendorPhoneLogin />
+            </div>
+          ) : (
+            <>
+              <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm">
+                {(
+                  [
+                    ["password", "Şifre ile"],
+                    ["code", "E-posta kodu ile"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    data-testid={`auth-method-${value}`}
+                    onClick={() => setMethod(value)}
+                    className={`rounded-full px-3 py-2 transition ${
+                      method === value
+                        ? "bg-card font-medium shadow-card"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {method === "code" ? (
+                <div className="mt-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
+                  <EmailCodeLogin
+                    idPrefix="user-otp"
+                    allowSignUp={false}
+                    initialEmail={email}
+                    onVerified={() => {
+                      toast.success("Giriş başarılı!");
+                    }}
+                  />
+                </div>
+              ) : (
+                <form
+                  onSubmit={(event) => void handleSubmit(event)}
+                  className="mt-4 space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6"
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor="email">E-posta</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      inputMode="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                      className="rounded-xl"
+                    />
+                    <EmailTypoHint email={email} onAccept={setEmail} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Şifre</Label>
+                    <Input
+                      id="password"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      minLength={6}
+                      required
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <Button type="submit" disabled={busy} className="w-full rounded-full" size="lg">
+                    Giriş yap
+                  </Button>
+                </form>
+              )}
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {/* En alt: işletme başvurusu */}
+      <Link
+        to="/isletme-basvuru"
+        data-testid="auth-business-apply"
+        className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-base font-semibold text-primary-foreground shadow-card transition hover:opacity-90"
+      >
+        <Store className="size-5" /> İşletme başvurusu yap
+      </Link>
     </div>
   );
 }

@@ -83,3 +83,8 @@
 
 - [ ] 16 hukuki belge yayından önce hukukçu onayı (engel: hukukçu incelemesi)
 - [x] Yasal Merkez: sürüm, yürürlük, hedef kitle görünür
+
+## Giriş sayfası: yalnız Google ve Apple (10 Aralık 2026)
+- [x] /auth üstte giriş, altta kayıt; en altta işletme başvuru düğmesi
+- [x] İşletme başvurusu girişi yalnız Google/Apple, form otomatik dolar
+- [x] E-posta ile giriş bağlantısı kaldırıldı (sahibin kararı)

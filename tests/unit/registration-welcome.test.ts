@@ -29,6 +29,12 @@ describe("açılış kayıt penceresi", () => {
     expect(shouldOpenRegistrationWelcome({ ...anonymousHome, pathname: "/auth" })).toBe(false);
   });
 
+  it("işletme başvurusunun kendi giriş ekranının üzerinde açılmaz", () => {
+    expect(
+      shouldOpenRegistrationWelcome({ ...anonymousHome, pathname: "/isletme-basvuru" }),
+    ).toBe(false);
+  });
+
   it("doğrudan işletme sayfasına gelen anonim ziyaretçiyi de karşılar", () => {
     expect(
       shouldOpenRegistrationWelcome({ ...anonymousHome, pathname: "/restoran/asil-bufe" }),

@@ -16,8 +16,9 @@ describe("kayıt kapısı: tek seferlik izinler adımı", () => {
   const onboarding = read("src/components/auth/OnboardingPermissions.tsx");
   const seenHelper = read("src/lib/onboarding-permissions.ts");
 
-  it("varsayılan sekme artık 'Kayıt ol' — bu sayfa artık yalnızca bir seçenek değil, zorunlu kapı", () => {
-    expect(authPage).toContain('useState<"signin" | "signup">("signup")');
+  it("sekme yok: giriş ve kayıt aynı sayfada iki ayrı bölüm (10 Aralık 2026)", () => {
+    expect(authPage).toContain('data-testid="auth-signin-section"');
+    expect(authPage).toContain('data-testid="auth-signup-section"');
   });
 
   it("izinler adımı yalnızca müşteri hesabında, ad soyad tamamlandıktan SONRA ve hesap başına bir kez gösteriliyor", () => {

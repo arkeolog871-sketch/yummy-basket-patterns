@@ -129,3 +129,4 @@ koda, yasal metinlere ya da görünür alanlara yazma.
 - Business call/WhatsApp targets come from `contactTargetsFor`; signed-out visitors get no `tel:`/WhatsApp href and the buttons open sign-up, so contact cannot be reached without an account.
 
 - Share provider button branding across registration screens, while keeping existing native OAuth handlers intact; the welcome sheet delegates to existing platform sign-in helpers.
+- `/auth` and the application gate offer only Google/Apple for sign-in and sign-up; the e-mail paths render only behind `LEGACY_EMAIL_SIGNIN_VISIBLE`, so pre-existing e-mail accounts and the store-review demo login are controlled by one flag.

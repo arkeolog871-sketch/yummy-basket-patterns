@@ -12,7 +12,11 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { APPLICATION_EMAIL_SIGNUP_ALLOWED } from "@/lib/registration-options";
+import {
+  APPLICATION_EMAIL_SIGNUP_ALLOWED,
+  LEGACY_EMAIL_SIGNIN_VISIBLE,
+} from "@/lib/registration-options";
+import { getMyProfile } from "@/lib/profile.functions";
 import { SocialAccountButtons } from "@/components/auth/SocialAccountButtons";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { FullNameGate } from "@/components/auth/FullNameGate";
@@ -84,6 +88,7 @@ function BusinessApplicationGate() {
   // Sunucu köprüyü göremez; ilk render sunucuyla aynı olmalı, yoksa hydration
   // uyuşmazlığı oluşur (bkz. auth.tsx'teki aynı düzeltme).
   const [isAndroidNativeApp, setIsAndroidNativeApp] = useState(false);
+  const [legacyOpen, setLegacyOpen] = useState(false);
   useEffect(() => {
     setIsAndroidNativeApp(Boolean(nativeOAuthBridge()));
   }, []);
@@ -103,7 +108,7 @@ function BusinessApplicationGate() {
     // e-posta ile giriş her koşulda açık duruyor.
     if (isIosNativeApp()) {
       toast.error(
-        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın ya da e-posta ile giriş yapın.",
+        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın.",
       );
       return;
     }
@@ -144,7 +149,7 @@ function BusinessApplicationGate() {
     // e-posta ile giriş her koşulda açık duruyor.
     if (isIosNativeApp()) {
       toast.error(
-        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın ya da e-posta ile giriş yapın.",
+        "Giriş şu anda başlatılamadı. Uygulamayı kapatıp yeniden açın.",
       );
       return;
     }
@@ -164,33 +169,46 @@ function BusinessApplicationGate() {
           <p className="inline-flex items-center gap-2 rounded-full bg-accent/30 px-3 py-1 text-xs font-medium text-accent-foreground">
             <Store className="size-4" /> İşletme başvurusu
           </p>
-          <h1 className="mt-3 text-2xl font-semibold">Önce kimliğinizi doğrulayın</h1>
+          <h1 className="mt-3 text-2xl font-semibold">Google veya Apple ile devam edin</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Yeni hesabınızı Google veya Apple ile oluşturun; mevcut hesabınız varsa e-posta koduyla da giriş yapabilirsiniz.
+            Başvuru hesabınıza bağlanır; e-postanız ve adınız forma otomatik yazılır.
           </p>
         </header>
 
         <div className="space-y-4 rounded-3xl border border-border bg-card p-5">
-          <EmailCodeLogin
-            idPrefix="application-otp"
-            allowSignUp={APPLICATION_EMAIL_SIGNUP_ALLOWED}
-            onVerified={() => {
-              toast.success("Doğrulama başarılı, formu doldurabilirsiniz.");
-            }}
+          <SocialAccountButtons
+            onGoogle={() => void handleGoogle()}
+            onApple={() => void handleApple()}
+            googleBusy={googleNativeBusy}
+            hideApple={isAndroidNativeApp}
           />
-          <div className="border-t border-border/70 pt-4">
-            <SocialAccountButtons
-              onGoogle={() => void handleGoogle()}
-              onApple={() => void handleApple()}
-              googleBusy={googleNativeBusy}
-              hideApple={isAndroidNativeApp}
-            />
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              {isAndroidNativeApp
-                ? "Google ile doğrulama tamamlandıktan sonra bu sayfaya geri dönüp başvurunuzu gönderebilirsiniz."
-                : "Google veya Apple ile doğrulama tamamlandıktan sonra bu sayfaya geri dönüp başvurunuzu gönderebilirsiniz."}
-            </p>
-          </div>
+          <p className="text-center text-xs text-muted-foreground">
+            Giriş tamamlanınca bu sayfaya dönüp başvurunuzu gönderebilirsiniz.
+          </p>
+          {LEGACY_EMAIL_SIGNIN_VISIBLE ? (
+            <div className="border-t border-border/70 pt-3 text-center">
+              <button
+                type="button"
+                data-testid="application-legacy-toggle"
+                aria-expanded={legacyOpen}
+                onClick={() => setLegacyOpen((open) => !open)}
+                className="text-xs text-muted-foreground underline underline-offset-4"
+              >
+                Eski hesabım e-postayla açıldı
+              </button>
+              {legacyOpen ? (
+                <div className="mt-3 text-left">
+                  <EmailCodeLogin
+                    idPrefix="application-otp"
+                    allowSignUp={APPLICATION_EMAIL_SIGNUP_ALLOWED}
+                    onVerified={() => {
+                      toast.success("Doğrulama başarılı, formu doldurabilirsiniz.");
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     );
@@ -301,6 +319,25 @@ function BusinessApplicationPage() {
       contact_phone: prev.contact_phone || user.phone || metaPhone,
     }));
   }, [user]);
+
+  // Apple adı yalnız ilk girişte paylaşır; sonrası için ad ve telefon profilden
+  // okunur. Yine yalnız boş alanlar doldurulur.
+  const fetchProfile = useServerFn(getMyProfile);
+  const profile = useQuery({
+    queryKey: ["application-profile-prefill", user?.id ?? "anon"],
+    enabled: Boolean(user),
+    queryFn: () => fetchProfile(),
+  });
+  const profileName = profile.data?.full_name ?? "";
+  const profilePhone = profile.data?.phone ?? "";
+  useEffect(() => {
+    if (!profileName && !profilePhone) return;
+    setForm((prev) => ({
+      ...prev,
+      contact_person: prev.contact_person || profileName,
+      contact_phone: prev.contact_phone || profilePhone,
+    }));
+  }, [profileName, profilePhone]);
 
   const mine = useQuery({
     queryKey: ["my-business-applications"],
