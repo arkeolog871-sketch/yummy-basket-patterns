@@ -50,7 +50,7 @@ export function CallButton({
         <Button
           asChild
           size="icon"
-          className="h-16 w-12 shrink-0 rounded-full shadow-glow [&_svg]:size-7"
+          className="h-16 w-24 shrink-0 rounded-full shadow-glow [&_svg]:size-7"
         >
           <a
             href={telHref}
@@ -67,7 +67,7 @@ export function CallButton({
             asChild
             size="icon"
             variant="outline"
-            className="h-16 w-12 shrink-0 rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-7"
+            className="h-16 w-24 shrink-0 rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-7"
           >
             <a
               href={waHref}
