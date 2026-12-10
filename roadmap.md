@@ -1,5 +1,11 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Resmî il/ilçe ve konum verisi (10 Aralık 2026)
+
+- [ ] Başvuru konumunu İçişleri Bakanlığı MİDAS ilçe sınırıyla doğrula; OpenStreetMap'i bölge kanıtı olmaktan çıkar.
+- [ ] Resmî servis yanıt vermezse veya nokta resmî sınırda bulunmazsa başvuruyu durdur ve ekranda açık uyarı göster.
+- [ ] Birim testlerini ve telefon görünümünde başvuru kontrollerini çalıştır.
+
 ## Google ve Apple ile kayıt (10 Aralık 2026)
 
 - [x] Kayıt sayfası ve açılış penceresini yalnız Google/Apple seçeneklerine çevir.

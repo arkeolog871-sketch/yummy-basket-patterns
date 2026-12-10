@@ -53,6 +53,13 @@ import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerific
 import { APPLICATION_PHONE_REQUIRED_MESSAGE } from "@/lib/phone-verification";
 import { LocationPicker } from "@/components/business/LocationPicker";
 import { reverseGeocode } from "@/lib/reverse-geocode.functions";
+import { officialRegionAtPoint } from "@/lib/official-region.functions";
+import {
+  OFFICIAL_REGION_OUTSIDE_MESSAGE,
+  OFFICIAL_REGION_PENDING_MESSAGE,
+  OFFICIAL_REGION_UNAVAILABLE_MESSAGE,
+  type OfficialRegionResult,
+} from "@/lib/official-region";
 import {
   checkApplicationRegion,
   displayRegionName,
@@ -355,6 +362,7 @@ function BusinessApplicationPage() {
   });
 
   const geocode = useServerFn(reverseGeocode);
+  const officialRegionLookup = useServerFn(officialRegionAtPoint);
   const { areas } = useServiceAreas();
   const exampleArea = areas[0];
   // İl/ilçe yalnız tanımlı bir hizmet bölgesiyse kabul edilir; hatalı alan
@@ -364,38 +372,47 @@ function BusinessApplicationPage() {
   const regionErrors = regionCheck.ok ? {} : regionCheck.errors;
   const cityError = regionTouched || form.city.trim() ? regionErrors.city : undefined;
   const districtError = regionTouched || form.district.trim() ? regionErrors.district : undefined;
-  // Konum bazlı başvuru: işaretlenen konumun ili/ilçesi bulunur, alanlara
-  // yazılır; konum başka bölgedeyse başvuru gönderilemez.
-  const [pinPlace, setPinPlace] = useState<{ city: string; district: string } | null>(null);
+  // İl/ilçe kanıtı yalnız resmî MİDAS sınır verisidir. Adres önerisi için
+  // kullanılan harita servisi bu kontrolün yerine geçmez.
+  const [pinLookup, setPinLookup] = useState<OfficialRegionResult | null>(null);
+  const pinPlace = pinLookup?.status === "found" ? pinLookup : null;
   const pinMismatch =
     !form.mobile_service && regionCheck.ok && locationMatchesRegion(pinPlace, regionCheck) === false
       ? pinPlace
       : null;
+  const pinLookupError =
+    form.mobile_service || pickedLat === null || pickedLng === null
+      ? null
+      : pinLookup?.status === "unavailable"
+        ? OFFICIAL_REGION_UNAVAILABLE_MESSAGE
+        : pinLookup?.status === "outside"
+          ? OFFICIAL_REGION_OUTSIDE_MESSAGE
+          : null;
   // useServerFn her çizimde yeni işlev verebilir; etki yalnız konum değişince çalışsın.
-  const geocodeRef = useRef(geocode);
-  geocodeRef.current = geocode;
+  const officialRegionRef = useRef(officialRegionLookup);
+  officialRegionRef.current = officialRegionLookup;
   useEffect(() => {
     if (form.mobile_service || pickedLat === null || pickedLng === null) {
-      setPinPlace(null);
+      setPinLookup(null);
       return;
     }
+    setPinLookup(null);
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void geocodeRef.current({ data: { lat: pickedLat, lng: pickedLng } })
-        .then((place) => {
+      void officialRegionRef.current({ data: { lat: pickedLat, lng: pickedLng } })
+        .then((result) => {
           if (cancelled) return;
-          if (!place || !place.city || !place.district) {
-            setPinPlace(null);
-            return;
-          }
-          setPinPlace({ city: place.city, district: place.district });
+          setPinLookup(result);
+          if (result.status !== "found") return;
           setForm((prev) => ({
             ...prev,
-            city: displayRegionName(place.city),
-            district: displayRegionName(place.district),
+            city: displayRegionName(result.city),
+            district: displayRegionName(result.district),
           }));
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!cancelled) setPinLookup({ status: "unavailable" });
+        });
     }, 900);
     return () => {
       cancelled = true;
@@ -514,6 +531,11 @@ function BusinessApplicationPage() {
           }
           if (pinMismatch) {
             toast.error(locationMismatchMessage(pinMismatch));
+            return;
+          }
+          if (!form.mobile_service && pinLookup?.status !== "found") {
+            setRegionTouched(true);
+            toast.error(pinLookupError ?? OFFICIAL_REGION_PENDING_MESSAGE);
             return;
           }
           if (!loginEmail.trim()) {
@@ -716,6 +738,23 @@ function BusinessApplicationPage() {
               {locationMismatchMessage(pinMismatch)}
             </p>
           ) : null}
+          {pinLookupError ? (
+            <p
+              role="alert"
+              data-testid="application-official-region-error"
+              className="rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+            >
+              {pinLookupError}
+            </p>
+          ) : null}
+          {!form.mobile_service && pickedLat !== null && pickedLng !== null && !pinLookup ? (
+            <p className="text-xs text-muted-foreground">{OFFICIAL_REGION_PENDING_MESSAGE}</p>
+          ) : null}
+          {pinPlace ? (
+            <p className="text-xs text-muted-foreground">
+              Konum, İçişleri Bakanlığının resmî MİDAS sınır verisiyle doğrulandı.
+            </p>
+          ) : null}
           {/* İş yeri yoksa harita pasif: işaretlenemez, konum gönderilmez. */}
           <div
             className={form.mobile_service ? "pointer-events-none select-none opacity-40" : ""}
@@ -727,13 +766,10 @@ function BusinessApplicationPage() {
               value={pickedPoint}
               onCurrentLocation={(point) => {
                 void geocode({ data: point }).then((place) => {
-                  if (!place) return;
-                  setForm((prev) => ({
-                    ...prev,
-                    address: place.address || prev.address,
-                    district: place.district ? displayRegionName(place.district) : prev.district,
-                    city: place.city ? displayRegionName(place.city) : prev.city,
-                  }));
+                  if (!place?.address) return;
+                  // Açık adres önerisi serbest metindir; il/ilçe ise yalnız
+                  // yukarıdaki resmî MİDAS kontrolünden doldurulur.
+                  setForm((prev) => ({ ...prev, address: place.address }));
                 });
               }}
               onChange={(point) =>
