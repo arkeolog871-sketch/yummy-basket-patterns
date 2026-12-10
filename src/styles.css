@@ -66,6 +66,38 @@
   --shadow-glow: var(--elevation-glow);
 }
 
+/* Provider branding is independent of the configurable marketplace palette. */
+.social-google {
+  --provider-background: #FFFFFF;
+  --provider-foreground: #1F1F1F;
+  --provider-border: #747775;
+  background: var(--provider-background);
+  color: var(--provider-foreground);
+  border-color: var(--provider-border);
+  gap: 10px;
+}
+.dark .social-google {
+  --provider-background: #131314;
+  --provider-foreground: #E3E3E3;
+  --provider-border: #8E918F;
+}
+.social-apple {
+  --provider-background: #000000;
+  --provider-foreground: #FFFFFF;
+  background: var(--provider-background);
+  color: var(--provider-foreground);
+  border-color: var(--provider-background);
+  font-family: system-ui, sans-serif;
+}
+.dark .social-apple {
+  --provider-background: #FFFFFF;
+  --provider-foreground: #000000;
+}
+.social-google:hover, .social-apple:hover {
+  background: var(--provider-background);
+  color: var(--provider-foreground);
+}
+
 :root {
   --radius: 1rem;
 

@@ -31,9 +31,6 @@ describe("telefon zorunluluğu askıda (anahtarla geri açılabilir)", () => {
   });
 
   it("form ve giriş sonrası adım anahtara bağlı", () => {
-    const page = read("src/routes/auth.tsx");
-    expect(page).toContain('"Cep telefonu (isteğe bağlı)"');
-    expect(page).toContain("required={PROFILE_PHONE_REQUIRED}");
     const form = read("src/components/auth/ProfileCompletionForm.tsx");
     expect(form).toContain(
       "const needsPhone = PROFILE_PHONE_REQUIRED && !hasProfilePhone(profile?.phone);",

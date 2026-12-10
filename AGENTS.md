@@ -127,3 +127,5 @@ koda, yasal metinlere ya da görünür alanlara yazma.
 - Opening WhatsApp from checkout must not empty the cart; only the customer's own "sent" confirmation does, since the handoff does not prove the message was sent.
 - Browser-only data that changes what a page renders (the persisted query cache) is applied only after `whenRouteTreeHydrated` fires, never from a root-layout effect alone, because page components hydrate in a later pass than the root layout and would mismatch the server HTML (React #418).
 - Business call/WhatsApp targets come from `contactTargetsFor`; signed-out visitors get no `tel:`/WhatsApp href and the buttons open sign-up, so contact cannot be reached without an account.
+
+- Share provider button branding across registration screens, while keeping existing native OAuth handlers intact; the welcome sheet delegates to existing platform sign-in helpers.

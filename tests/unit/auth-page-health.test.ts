@@ -72,11 +72,6 @@ describe("kayıt ekranı hata mesajları", () => {
     );
   });
 
-  it("form sunucuya gitmeden aynı kurallarla denetleniyor", () => {
-    const auth = read("src/routes/auth.tsx");
-    expect(auth).toContain("registerSchema.safeParse(input)");
-    expect(auth).toContain("signupErrorMessage(error)");
-  });
 
   it("şifreyle girişte e-posta kırpılıp küçük harfe çevriliyor", () => {
     expect(read("src/routes/auth.tsx")).toContain("email: email.trim().toLowerCase(),");

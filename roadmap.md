@@ -1,5 +1,11 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Google ve Apple ile kayıt (10 Aralık 2026)
+
+- [x] Kayıt sayfası ve açılış penceresini yalnız Google/Apple seçeneklerine çevir.
+- [x] İşletme başvurusunda e-posta ile yeni hesap açmayı kaldır; mevcut hesap girişini koru.
+- [x] Telefon görünümünde seçenekleri, kapatmayı ve mevcut hesap girişini doğrula.
+
 ## Günlük kullanım değerlendirmesi (10 Aralık 2026)
 
 - [x] Önizlemede açılış örtüsünün kalkmaması

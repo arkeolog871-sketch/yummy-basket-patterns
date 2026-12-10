@@ -12,6 +12,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { APPLICATION_EMAIL_SIGNUP_ALLOWED } from "@/lib/registration-options";
+import { SocialAccountButtons } from "@/components/auth/SocialAccountButtons";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { FullNameGate } from "@/components/auth/FullNameGate";
 import { startAppleOAuth, humanizeOAuthError as humanizeAppleOAuthError } from "@/lib/apple-oauth";
@@ -164,38 +166,25 @@ function BusinessApplicationGate() {
           </p>
           <h1 className="mt-3 text-2xl font-semibold">Önce kimliğinizi doğrulayın</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            E-posta kodu, Google veya Apple ile doğrulandıktan sonra başvuru formu açılır.
+            Yeni hesabınızı Google veya Apple ile oluşturun; mevcut hesabınız varsa e-posta koduyla da giriş yapabilirsiniz.
           </p>
         </header>
 
         <div className="space-y-4 rounded-3xl border border-border bg-card p-5">
           <EmailCodeLogin
             idPrefix="application-otp"
-            allowSignUp
+            allowSignUp={APPLICATION_EMAIL_SIGNUP_ALLOWED}
             onVerified={() => {
               toast.success("Doğrulama başarılı, formu doldurabilirsiniz.");
             }}
           />
           <div className="border-t border-border/70 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full rounded-full"
-              disabled={googleNativeBusy}
-              onClick={() => void handleGoogle()}
-            >
-              {googleNativeBusy ? "Google hesabı seçiliyor…" : "Google ile devam et"}
-            </Button>
-            {isAndroidNativeApp ? null : (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-3 w-full rounded-full"
-                onClick={() => void handleApple()}
-              >
-                Apple ile devam et
-              </Button>
-            )}
+            <SocialAccountButtons
+              onGoogle={() => void handleGoogle()}
+              onApple={() => void handleApple()}
+              googleBusy={googleNativeBusy}
+              hideApple={isAndroidNativeApp}
+            />
             <p className="mt-2 text-center text-xs text-muted-foreground">
               {isAndroidNativeApp
                 ? "Google ile doğrulama tamamlandıktan sonra bu sayfaya geri dönüp başvurunuzu gönderebilirsiniz."

@@ -6,18 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { useServerFn } from "@tanstack/react-start";
-import { registerWithEmailCode } from "@/lib/otp.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { ProfileCompletionForm } from "@/components/auth/ProfileCompletionForm";
 import {
-  hasProfilePhone,
   isProfileComplete,
-  PROFILE_PHONE_MESSAGE,
-  PROFILE_PHONE_REQUIRED,
 } from "@/lib/profile-completion";
 import { reportAppError } from "@/lib/errors.functions";
-import { humanizeAuthError, signupErrorMessage } from "@/lib/auth-error";
-import { registerSchema } from "@/lib/otp-schemas";
+import { humanizeAuthError } from "@/lib/auth-error";
+import { showExistingAccountForm } from "@/lib/registration-options";
+import { SocialAccountButtons, AppleAccountButton } from "@/components/auth/SocialAccountButtons";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { EmailCodeLogin } from "@/components/auth/EmailCodeLogin";
 import { VendorPhoneLogin } from "@/components/auth/VendorPhoneLogin";
@@ -112,7 +109,6 @@ function AuthPage() {
   const { user } = useAuth();
   const access = useAccess();
   const navigate = useNavigate();
-  const register = useServerFn(registerWithEmailCode);
   const reportError = useServerFn(reportAppError);
   const fetchProfile = useServerFn(getMyProfile);
   const queryClient = useQueryClient();
@@ -135,14 +131,11 @@ function AuthPage() {
     toast.error(userMessage);
   }
   const [portal, setPortal] = useState<"customer" | "vendor">("customer");
-  // Bu sayfa artık yalnızca bir seçenek değil, kayıt olmamış herkesin ilk
-  // karşılaştığı kapı (bkz. HomeAuthGate): varsayılan sekme "Kayıt ol".
+  // Yeni hesap ekranı yalnız sosyal kayıt seçeneklerini sunar.
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [method, setMethod] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   // Apple'ın Android için native bir giriş SDK'sı yok; Android uygulamasında
   // tarayıcı tabanlı akış güvenilir uygulamaya dönemiyor. Apple'ın kendi App
@@ -391,30 +384,7 @@ function AuthPage() {
     event.preventDefault();
     setBusy(true);
     try {
-      if (mode === "signup") {
-        if ((PROFILE_PHONE_REQUIRED || phone.trim()) && !hasProfilePhone(phone)) {
-          throw new Error(PROFILE_PHONE_MESSAGE);
-        }
-        const input = {
-          email: email.trim(),
-          password,
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-        };
-        // Sunucuyla aynı kurallar burada da: sunucunun doğrulama hatası
-        // istemciye okunaklı ulaşmıyor, kullanıcı yalnız "Kayıt
-        // tamamlanamadı" görüyordu (ör. ad soyad tek kelimeyken).
-        const checked = registerSchema.safeParse(input);
-        if (!checked.success) {
-          throw new Error(checked.error.issues[0]?.message ?? "Bilgileri kontrol edin.");
-        }
-        // Tek doğrulama akışı: hesap doğrulanmamış oluşturulur, 6 haneli kod gönderilir.
-        const result = await register({ data: input });
-        if (!result.ok) throw new Error(result.error);
-        setPendingVerification({ email: email.trim(), startAtCode: true });
-        // Yanıt hesap varlığını açıklamaz ve yeni bir şifre kaydedildiğini iddia etmez.
-        toast.success("Doğrulama kodu e-postanıza gönderildi. Mevcut hesapların şifresi değişmez.");
-      } else {
+      if (!showExistingAccountForm(mode)) return;
         // Kayıt ve kodla giriş e-postayı kırpıp küçük harfe çeviriyor;
         // şifreyle giriş de aynı adresi aramalı.
         const { data: signed, error } = await supabase.auth.signInWithPassword({
@@ -429,13 +399,8 @@ function AuthPage() {
           return;
         }
         toast.success("Hoş geldiniz!");
-      }
     } catch (error) {
-      toast.error(
-        mode === "signup"
-          ? signupErrorMessage(error)
-          : humanizeAuthError(error, "Giriş yapılamadı."),
-      );
+      toast.error(humanizeAuthError(error, "Giriş yapılamadı."));
     } finally {
       setBusy(false);
     }
@@ -686,7 +651,9 @@ function AuthPage() {
       <p className="mt-2 text-sm text-muted-foreground">
         {vendorPortal
           ? "İşletme telefonunuzu veya e-postanızı girin; e-postanıza 6 haneli giriş kodu gönderilir."
-          : "Sipariş vermek ve adreslerinizi kaydetmek için hesabınızı kullanın."}
+          : mode === "signup"
+            ? "Google veya Apple hesabınızla kaydolun."
+            : "Mevcut hesabınıza giriş yapın."}
       </p>
 
       {mode === "signin" && !vendorPortal ? (
@@ -760,47 +727,11 @@ function AuthPage() {
             }}
           />
         </div>
-      ) : (
+      ) : showExistingAccountForm(mode) ? (
         <form
           onSubmit={(event) => void handleSubmit(event)}
           className="mt-8 space-y-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6"
         >
-          {mode === "signup" ? (
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Ad soyad</Label>
-              <Input
-                id="fullName"
-                name="name"
-                autoComplete="name"
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                required
-                className="rounded-xl"
-              />
-            </div>
-          ) : null}
-          {mode === "signup" ? (
-            <div className="space-y-2">
-              <Label htmlFor="phone">
-                {PROFILE_PHONE_REQUIRED ? "Cep telefonu" : "Cep telefonu (isteğe bağlı)"}
-              </Label>
-              <Input
-                id="phone"
-                name="tel"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="05xx xxx xx xx"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                required={PROFILE_PHONE_REQUIRED}
-                className="rounded-xl"
-              />
-              <p className="text-xs text-muted-foreground">
-                WhatsApp kullandığınız numara; siparişleriniz işletmeye WhatsApp'tan gider.
-              </p>
-            </div>
-          ) : null}
           <div className="space-y-2">
             <Label htmlFor="email">E-posta</Label>
             <Input
@@ -825,7 +756,7 @@ function AuthPage() {
               id="password"
               name="password"
               type="password"
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               minLength={6}
@@ -834,49 +765,34 @@ function AuthPage() {
             />
           </div>
           <Button type="submit" disabled={busy} className="w-full rounded-full" size="lg">
-            {mode === "signin" ? "Giriş yap" : "Kayıt ol"}
+            Giriş yap
           </Button>
         </form>
-      )}
+      ) : null}
 
       {vendorPortal ? null : (
         <>
           {inAppBrowser ? (
             <p className="mt-4 rounded-2xl bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
               Google ve Apple girişi WhatsApp, Instagram veya Facebook içinde çalışmaz. Bağlantıyı
-              Chrome veya Safari ile açın ya da e-posta ile devam edin.
+              Chrome veya Safari ile açın.
             </p>
           ) : null}
-          <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            veya
-            <span className="h-px flex-1 bg-border" />
+          {mode === "signin" ? <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />veya<span className="h-px flex-1 bg-border" />
+          </div> : null}
+          <div className="mt-6">
+            <SocialAccountButtons
+              onGoogle={() => void handleGoogle()}
+              onApple={() => void handleApple()}
+              googleBusy={googleNativeBusy}
+              disabled={busy}
+              hideApple
+            />
+            {isAndroidNativeApp ? null : (
+              <div className="mt-3"><AppleAccountButton onClick={() => void handleApple()} disabled={busy || googleNativeBusy} /></div>
+            )}
           </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="mt-4 w-full rounded-full"
-            disabled={googleNativeBusy}
-            onClick={() => void handleGoogle()}
-          >
-            {googleNativeBusy ? "Google hesabı seçiliyor…" : "Google ile devam et"}
-          </Button>
-
-          {isAndroidNativeApp ? null : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="mt-3 w-full rounded-full"
-                onClick={() => void handleApple()}
-              >
-                Apple ile devam et
-              </Button>
-            </>
-          )}
         </>
       )}
 
