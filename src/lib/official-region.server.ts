@@ -89,7 +89,7 @@ async function activeServiceAreas(): Promise<RegionArea[]> {
   return data ?? [];
 }
 
-type BoundarySource = "midas_live" | "founder_upload";
+type BoundarySource = "midas_live" | "founder_upload" | "openstreetmap";
 
 async function storeBoundary(input: {
   area: RegionArea;
@@ -215,7 +215,8 @@ export async function listOfficialBoundaryStatuses(): Promise<OfficialBoundarySt
   return (data ?? []).map((row) => ({
     city: row.city,
     district: row.district,
-    source: row.source === "midas_live" ? "midas_live" : "founder_upload",
+    source:
+      row.source === "midas_live" || row.source === "openstreetmap" ? row.source : "founder_upload",
     fileName: row.source_file_name,
     pointCount: row.point_count,
     loadedAt: row.loaded_at,
@@ -328,7 +329,8 @@ export type BoundaryBatchItem = { city: string; district: string; geometry: unkn
 export async function saveBoundaryBatch(input: {
   items: BoundaryBatchItem[];
   fileName: string | null;
-  userId: string;
+  userId: string | null;
+  source?: "founder_upload" | "openstreetmap";
 }): Promise<{ saved: number; skipped: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: areaRows, error: areaError } = await supabaseAdmin
@@ -341,7 +343,7 @@ export async function saveBoundaryBatch(input: {
     city: string; district: string; city_key: string; district_key: string;
     geometry: OfficialGeometry; min_lng: number; min_lat: number; max_lng: number; max_lat: number;
     point_count: number; source: BoundarySource; source_file_name: string | null;
-    loaded_by: string; loaded_at: string;
+    loaded_by: string | null; loaded_at: string;
   }>();
   let skipped = 0;
   const loadedAt = new Date().toISOString();
@@ -361,7 +363,7 @@ export async function saveBoundaryBatch(input: {
       ).length;
       if (points.length >= 3 && inside * 2 < points.length) {
         throw new Error(
-          `Dosyadaki ${displayRegionName(item.district)} sınırı, bu ilçedeki işletmelerin konumlarıyla uyuşmuyor. Yükleme durduruldu; dosyanın resmî ilçe sınırı katmanı olduğunu kontrol edin.`,
+          `Dosyadaki ${displayRegionName(item.district)} sınırı, bu ilçedeki işletmelerin konumlarıyla uyuşmuyor. Yükleme durduruldu; dosyanın ilçe sınırı katmanı olduğunu kontrol edin.`,
         );
       }
     }
@@ -377,7 +379,7 @@ export async function saveBoundaryBatch(input: {
       max_lng: bounds.maxLng,
       max_lat: bounds.maxLat,
       point_count: boundaryPointCount(geometry),
-      source: "founder_upload",
+      source: input.source ?? "founder_upload",
       source_file_name: input.fileName,
       loaded_by: input.userId,
       loaded_at: loadedAt,

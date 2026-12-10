@@ -752,7 +752,7 @@ function BusinessApplicationPage() {
           ) : null}
           {pinPlace ? (
             <p className="text-xs text-muted-foreground">
-              Konum resmî ilçe sınırı verisiyle doğrulandı.
+              Konum ilçe sınırı verisiyle doğrulandı.
             </p>
           ) : null}
           {/* İş yeri yoksa harita pasif: işaretlenemez, konum gönderilmez. */}

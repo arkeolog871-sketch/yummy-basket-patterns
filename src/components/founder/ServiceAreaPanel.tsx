@@ -7,6 +7,8 @@ import { MapPin, Pencil, Plus, RefreshCw, ShieldAlert, ShieldCheck, Trash2, Uplo
 import { locationMatchesRegion } from "@/lib/application-region";
 import {
   batchDistrictBoundaries,
+  boundaryFileSource,
+  boundarySourceLabel,
   boundaryPickMessage,
   boundaryProblemMessage,
   checkBoundaryGeometry,
@@ -104,10 +106,11 @@ export function ServiceAreaPanel() {
       if (extraction.items.length === 0) {
         throw new Error(
           extraction.unnamed > 0
-            ? "Dosyadaki sınırlarda il ve ilçe adı okunamadı. Resmî “İLÇE SINIRI” katmanını öznitelikleriyle birlikte indirin."
+            ? "Dosyadaki sınırlarda il ve ilçe adı okunamadı. İlçe sınırı katmanını öznitelikleriyle birlikte indirin."
             : "Dosyada geçerli ilçe sınırı bulunamadı. Enlem/boylam (EPSG:4326) biçiminde GeoJSON olmalı.",
         );
       }
+      const source = boundaryFileSource(payload);
       const batches = batchDistrictBoundaries(extraction.items, 2_500_000);
       let saved = 0;
       let skipped = extraction.unnamed + extraction.invalid;
@@ -116,6 +119,7 @@ export function ServiceAreaPanel() {
         const result = await uploadBatch({
           data: {
             fileName: file.name,
+            source,
             batchIndex: index,
             totalDistricts: extraction.items.length,
             items,
@@ -131,8 +135,8 @@ export function ServiceAreaPanel() {
     onSuccess: (result) => {
       toast.success(
         result.skipped > 0
-          ? `${result.saved} ilçenin resmî sınırı kaydedildi; ${result.skipped} sınır okunamadığı için atlandı.`
-          : `${result.saved} ilçenin resmî sınırı kaydedildi.`,
+          ? `${result.saved} ilçenin sınırı kaydedildi; ${result.skipped} sınır okunamadığı için atlandı.`
+          : `${result.saved} ilçenin sınırı kaydedildi.`,
       );
       refresh();
     },
@@ -280,10 +284,11 @@ export function ServiceAreaPanel() {
           }}
         />
         <p className="border-b border-border/60 p-4 text-xs text-muted-foreground">
-          Başvurulardaki konum, burada kayıtlı resmî ilçe sınırıyla doğrulanır; MİDAS servisi
+          Başvurulardaki konum, burada kayıtlı ilçe sınırıyla doğrulanır; MİDAS servisi
           yanıt vermese de çalışır. Sınırı kayıtlı olmayan bölgede konumlu başvuru alınmaz.
-          Sınır dosyası (GeoJSON, EPSG:4326) Ulusal Coğrafi Bilgi Platformu açık verisindeki
-          İçişleri Bakanlığı “İLÇE SINIRI” katmanından indirilir.
+          Sınır dosyası enlem/boylam (GeoJSON, EPSG:4326) biçiminde olmalı; her sınırın kaynağı
+          aşağıda yazar. OpenStreetMap kaynaklı sınırlar resmî kurum verisi değildir (©
+          OpenStreetMap katkıcıları, ODbL).
         </p>
         <div
           className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 p-4"
@@ -307,7 +312,7 @@ export function ServiceAreaPanel() {
               {countryProgress ??
                 (boundaries.isPending
                   ? "Kayıt durumu okunuyor…"
-                  : `${boundaries.data?.length ?? 0} ilçenin resmî sınırı kayıtlı (il merkezleri ve diğer ilçeler, ülkede 973 ilçe).`)}
+                  : `${boundaries.data?.length ?? 0} ilçenin sınırı kayıtlı (il merkezleri ve diğer ilçeler, ülkede 973 ilçe).`)}
             </p>
           </div>
           <Button
@@ -346,8 +351,7 @@ export function ServiceAreaPanel() {
                       data-testid="official-boundary-status"
                     >
                       <ShieldCheck className="size-3.5 shrink-0 text-primary" />
-                      Resmî sınır kayıtlı ·{" "}
-                      {boundary.source === "midas_live" ? "MİDAS" : "resmî dosya"} ·{" "}
+                      Sınır kayıtlı · {boundarySourceLabel(boundary.source)} ·{" "}
                       {new Date(boundary.loadedAt).toLocaleDateString("tr-TR")}
                     </p>
                   ) : (
@@ -356,7 +360,7 @@ export function ServiceAreaPanel() {
                       data-testid="official-boundary-status"
                     >
                       <ShieldAlert className="size-3.5 shrink-0" />
-                      Resmî sınır kayıtlı değil
+                      Sınır kayıtlı değil
                     </p>
                   );
                 })()}

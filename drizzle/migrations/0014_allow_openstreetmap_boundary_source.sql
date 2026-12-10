@@ -1,0 +1,2 @@
+ALTER TABLE public.official_region_boundaries DROP CONSTRAINT IF EXISTS official_region_boundaries_source_check;
+ALTER TABLE public.official_region_boundaries ADD CONSTRAINT official_region_boundaries_source_check CHECK (source IN ('midas_live', 'founder_upload', 'openstreetmap'));

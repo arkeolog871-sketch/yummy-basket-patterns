@@ -351,6 +351,27 @@ export function extractDistrictBoundaries(payload: unknown): DistrictExtraction 
   return { items, unnamed, invalid, swapped };
 }
 
+export type BoundaryFileSource = "founder_upload" | "openstreetmap";
+
+/**
+ * Dosyanın kendi beyan ettiği kaynak. OpenStreetMap'ten üretilmiş dosya
+ * "resmî dosya" diye kaydedilmez; kaynağı ayrı tutulur ve ekranda öyle yazılır.
+ */
+export function boundaryFileSource(payload: unknown): BoundaryFileSource {
+  const root = (payload ?? {}) as Record<string, unknown>;
+  const declared = ["source", "attribution", "license"]
+    .map((key) => (typeof root[key] === "string" ? (root[key] as string) : ""))
+    .join(" ")
+    .toLowerCase();
+  return /openstreetmap|odbl|\bosm\b/.test(declared) ? "openstreetmap" : "founder_upload";
+}
+
+export function boundarySourceLabel(source: "midas_live" | BoundaryFileSource): string {
+  if (source === "midas_live") return "MİDAS (resmî)";
+  if (source === "openstreetmap") return "© OpenStreetMap katkıcıları";
+  return "resmî dosya";
+}
+
 /** Yüklemeyi sunucunun kabul ettiği boyutta parçalara böler. */
 export function batchDistrictBoundaries(
   items: DistrictBoundary[],

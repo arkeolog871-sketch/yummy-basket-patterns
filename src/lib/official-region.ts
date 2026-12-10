@@ -14,11 +14,11 @@ export type OfficialRegionResult =
   | { status: "unavailable" };
 
 export const OFFICIAL_REGION_UNAVAILABLE_MESSAGE =
-  "Konumunuz şu an resmî sınır verisiyle doğrulanamıyor. Başvurunuz gönderilmedi; lütfen biraz sonra tekrar deneyin.";
+  "Konumunuz şu an ilçe sınırı verisiyle doğrulanamıyor. Başvurunuz gönderilmedi; lütfen biraz sonra tekrar deneyin.";
 export const OFFICIAL_REGION_OUTSIDE_MESSAGE =
-  "İşaretlediğiniz nokta hizmet verdiğimiz bölgelerin resmî sınırları içinde değil. Haritadaki konumu kontrol edin.";
+  "İşaretlediğiniz nokta hizmet verdiğimiz bölgelerin sınırları içinde değil. Haritadaki konumu kontrol edin.";
 export const OFFICIAL_REGION_PENDING_MESSAGE =
-  "Konum resmî ilçe sınırı verisiyle doğrulanıyor. Lütfen doğrulama bitmeden başvurmayın.";
+  "Konum ilçe sınırı verisiyle doğrulanıyor. Lütfen doğrulama bitmeden başvurmayın.";
 
 export type OfficialGeometry = Geometry;
 

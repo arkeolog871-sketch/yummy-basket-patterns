@@ -267,3 +267,16 @@ describe("bütün Türkiye ilçe sınırı dosyası", () => {
     expect(batches.flat()).toHaveLength(5);
   });
 });
+
+describe("sınır dosyasının kaynağı", () => {
+  it("OpenStreetMap'ten üretilmiş dosya resmî dosya sayılmaz", async () => {
+    const { boundaryFileSource, boundarySourceLabel } = await import("@/lib/official-boundary");
+    expect(
+      boundaryFileSource({ attribution: "© OpenStreetMap katkıcıları, ODbL 1.0", features: [] }),
+    ).toBe("openstreetmap");
+    expect(boundaryFileSource({ source: "OSM data 2026-09-26" })).toBe("openstreetmap");
+    expect(boundaryFileSource({ features: [] })).toBe("founder_upload");
+    expect(boundarySourceLabel("openstreetmap")).not.toMatch(/resm/i);
+    expect(boundarySourceLabel("openstreetmap")).toContain("OpenStreetMap");
+  });
+});

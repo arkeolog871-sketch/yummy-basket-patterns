@@ -89,6 +89,7 @@ export const uploadOfficialBoundaryBatch = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       fileName: z.string().trim().max(200).nullable(),
+      source: z.enum(["founder_upload", "openstreetmap"]).optional(),
       batchIndex: z.number().int().min(0).max(5000),
       totalDistricts: z.number().int().min(1).max(5000),
       items: z
@@ -123,6 +124,7 @@ export const uploadOfficialBoundaryBatch = createServerFn({ method: "POST" })
       items,
       fileName: data.fileName,
       userId: context.userId,
+      source: data.source ?? "founder_upload",
     });
     if (data.batchIndex === 0) {
       const { logAudit } = await import("./audit.server");
@@ -132,7 +134,7 @@ export const uploadOfficialBoundaryBatch = createServerFn({ method: "POST" })
         action: "official_boundary.bulk_upload",
         entity: "official_region_boundaries",
         entityId: null,
-        detail: { fileName: data.fileName, totalDistricts: data.totalDistricts },
+        detail: { fileName: data.fileName, totalDistricts: data.totalDistricts, source: data.source ?? "founder_upload" },
         status: "success",
       });
     }
