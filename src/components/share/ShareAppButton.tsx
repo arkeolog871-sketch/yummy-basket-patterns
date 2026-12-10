@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useRouterState } from "@tanstack/react-router";
+import { useHydrated, useRouterState } from "@tanstack/react-router";
 import { Share, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShareSheet } from "@/components/share/ShareSheet";
@@ -50,7 +50,13 @@ export function ShareAppButton() {
     ...restaurantDetailQuery(slug ?? ""),
     enabled: Boolean(slug),
   });
-  const business = (slug ? detail.data?.restaurant : null) as ShareableBusiness | null | undefined;
+  // Sunucu işletme verisini biliyor, tarayıcı ilk çizimde henüz bilmiyor:
+  // etiket bağlanana kadar iki tarafta da aynı (uygulama) kalsın.
+  const hydrated = useHydrated();
+  const business = (hydrated && slug ? detail.data?.restaurant : null) as
+    | ShareableBusiness
+    | null
+    | undefined;
 
   return (
     <>

@@ -1,7 +1,30 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, type AnyRoute, type RouteComponent } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { APP_SCROLL_ID } from "./lib/app-scroll";
+import { RouteHydratedMarker } from "./components/system/RouteHydratedMarker";
+
+/**
+ * Her sayfa bileşeninin sonuna görünmez bir işaret ekler: sayfa, kök düzenden
+ * sonra ayrı bir turda bağlandığı için "sayfa hazır" anını yalnız sayfanın
+ * içinden öğrenebiliriz (bkz. lib/route-hydration.ts). Sunucuda da aynı sarma
+ * yapılır, çizilen HTML değişmez.
+ */
+function addHydrationMarkers(routes: AnyRoute[]) {
+  for (const route of routes) {
+    if (route.isRoot) continue;
+    const Original = route.options.component as RouteComponent | undefined;
+    if (!Original) continue;
+    const Wrapped: RouteComponent = (props) => (
+      <>
+        <Original {...props} />
+        <RouteHydratedMarker />
+      </>
+    );
+    if (Original.preload) Wrapped.preload = Original.preload;
+    route.options.component = Wrapped;
+  }
+}
 
 export const getRouter = () => {
   const queryClient: QueryClient = new QueryClient({
@@ -35,6 +58,8 @@ export const getRouter = () => {
     defaultPreload: "intent",
     defaultPreloadStaleTime: 30_000,
   });
+
+  addHydrationMarkers(Object.values(router.routesById) as AnyRoute[]);
 
   return router;
 };

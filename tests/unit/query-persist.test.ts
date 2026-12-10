@@ -79,9 +79,8 @@ describe("açılış hızı: son bilinen veriler telefonda", () => {
 
   it("kökte bağlanınca yüklenir, çıkışta temizlenir; ana sayfa listesi sunucuda beklenmez", () => {
     const root = read("src/routes/__root.tsx");
-    expect(root).toContain(
-      "useLayoutEffect(() => installQueryPersistence(queryClient), [queryClient]);",
-    );
+    // Sayfa bağlandıktan sonra (bkz. route-hydration.test.ts).
+    expect(root).toContain("stop = installQueryPersistence(queryClient);");
     expect(root).toContain('if (event === "SIGNED_OUT") clearUserScopedQueries();');
     expect(read("src/lib/session-hint-cookie.ts")).toContain(".server(() => true)");
   });

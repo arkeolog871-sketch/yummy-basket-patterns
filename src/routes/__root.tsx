@@ -37,6 +37,7 @@ import { TextPrefsProvider } from "@/hooks/useTextPrefs";
 import { installMapsSchemeGuard } from "@/lib/maps";
 import { installTelSchemeGuard } from "@/lib/ios";
 import { clearUserScopedQueries, installQueryPersistence } from "@/lib/query-persist";
+import { whenRouteTreeHydrated } from "@/lib/route-hydration";
 import {
   installStaleChunkReload,
   isStaleChunkError,
@@ -273,8 +274,19 @@ function RootComponent() {
 
   // Son bilinen yetki/profil/ayar/işletme listesi telefondan hemen yüklenir;
   // sayfa sunucuyu beklemeden çizilir, veriler arka planda tazelenir (bkz.
-  // query-persist.ts). Bağlanma sonrası, boyamadan önce çalışır.
-  useLayoutEffect(() => installQueryPersistence(queryClient), [queryClient]);
+  // query-persist.ts). Sayfa bileşeni bu düzenden SONRA bağlanır; önbelleğe
+  // ondan önce yazmak sunucunun bastığından farklı içerik çizdirir (React
+  // #418), bu yüzden en alttaki sayfa bağlanınca çalışır.
+  useLayoutEffect(() => {
+    let stop: (() => void) | undefined;
+    const cancel = whenRouteTreeHydrated(() => {
+      stop = installQueryPersistence(queryClient);
+    });
+    return () => {
+      cancel();
+      stop?.();
+    };
+  }, [queryClient]);
 
   useEffect(() => {
     try {

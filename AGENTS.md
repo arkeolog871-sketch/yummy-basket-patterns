@@ -125,3 +125,4 @@ koda, yasal metinlere ya da görünür alanlara yazma.
 - `*.functions.ts` files export only `createServerFn` declarations and types; helpers that reach `*.server.ts` live in a sibling `*.server.ts`, because an exported helper stays in the browser bundle and its server imports stop the client build (preview stuck on the splash).
 - Public business listing must read every page (`fetchAllPages`), never a fixed row limit, because search runs in memory over that list and businesses past the limit become unfindable.
 - Opening WhatsApp from checkout must not empty the cart; only the customer's own "sent" confirmation does, since the handoff does not prove the message was sent.
+- Browser-only data that changes what a page renders (the persisted query cache) is applied only after `whenRouteTreeHydrated` fires, never from a root-layout effect alone, because page components hydrate in a later pass than the root layout and would mismatch the server HTML (React #418).

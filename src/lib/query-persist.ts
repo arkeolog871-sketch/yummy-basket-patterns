@@ -15,8 +15,9 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
  *   sipariş ve başka kişilerin bilgisi saklanmaz.
  * - Kullanıcıya özel sorguların anahtarında kullanıcı kimliği var; başka hesap
  *   giriş yapınca eşleşmez. Çıkışta kullanıcıya özel kayıtlar silinir.
- * - Önbelleğe yazma bağlanmadan SONRA yapılır (sunucu HTML'iyle istemcinin ilk
- *   çizimi aynı kalsın, React #418 olmasın).
+ * - Önbelleğe yazma SAYFA bağlandıktan sonra yapılır (kök düzen yetmez; sayfa
+ *   ayrı turda bağlanır, bkz. route-hydration.ts). Sunucu HTML'iyle istemcinin
+ *   ilk çizimi aynı kalsın, React #418 olmasın.
  */
 
 const STORAGE_KEY = "silvan.query-cache.v1";
