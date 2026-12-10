@@ -7,6 +7,7 @@ import { toPublicErrorMessage } from "@/lib/public-error";
 import {
   CONTACT_EVENT_KIND_LABELS,
   CONTACT_EVENT_SOURCE_LABELS,
+  CONTACT_COUNT_START,
   CONTACT_REPORT_DAYS,
   contactCustomerLabel,
   type ContactActivityEntry,
@@ -69,6 +70,10 @@ export function ContactReportPanel() {
           Sayılan, müşterinin düğmeye basmasıdır: WhatsApp'ta <b>Gönder</b>'e basıp basmadığı veya
           aramanın açılıp açılmadığı platformdan görülemez. Aynı cihazdan aynı işletmeye kısa sürede
           yapılan tekrar dokunuşlar bir kez sayılır.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="contact-count-start">
+          Sayım {formatDateTime(CONTACT_COUNT_START)} itibarıyla sıfırdan başladı; önceki kayıtlar
+          (denemeler dahil) sayılmıyor.
         </p>
         <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Dönem">
           {CONTACT_REPORT_DAYS.map((value) => (
