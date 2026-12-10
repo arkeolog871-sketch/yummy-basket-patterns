@@ -100,6 +100,7 @@ import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { optimisticUpdate, patchRow, removeRow } from "@/lib/optimistic";
 import { ContactDirectoryPanel } from "@/components/founder/ContactDirectoryPanel";
 import { ContactReportPanel } from "@/components/founder/ContactReportPanel";
+import { BusinessGapsBar } from "@/components/founder/BusinessGapsBar";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
 import { SellerIdentityCard } from "@/components/business/SellerIdentityCard";
@@ -581,16 +582,19 @@ function FounderDashboard({
               }
             </BusinessDetail>
           ) : (
-            <BusinessPanel
-              businesses={businessesList}
-              onDone={invalidate}
-              isOwner={isOwner}
-              regions={regions}
-              view={creatingBusiness ? { kind: "create" } : { kind: "list" }}
-              onOpen={(id) => openBusiness({ id })}
-              onCreate={() => openBusiness({ create: true })}
-              onCloseForm={() => openView({ section: "isletmeler", tab: "isletmeler" })}
-            />
+            <>
+              {isOwner && !creatingBusiness ? <BusinessGapsBar /> : null}
+              <BusinessPanel
+                businesses={businessesList}
+                onDone={invalidate}
+                isOwner={isOwner}
+                regions={regions}
+                view={creatingBusiness ? { kind: "create" } : { kind: "list" }}
+                onOpen={(id) => openBusiness({ id })}
+                onCreate={() => openBusiness({ create: true })}
+                onCloseForm={() => openView({ section: "isletmeler", tab: "isletmeler" })}
+              />
+            </>
           )}
         </TabsContent>
 

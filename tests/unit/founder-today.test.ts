@@ -39,7 +39,13 @@ describe("Bugün ekranı", () => {
     expect(panel).toContain('onOpen({ section: "kullanicilar", tab: "silme-talepleri" })');
     expect(panel).toContain('onOpen({ section: "siparisler" })');
     expect(panel).toContain('navigate({ to: "/sistem-hatalari" })');
-    expect(panel).toContain('setDetail("withoutWhatsApp")');
+    // Vitrini boş / cep numarası yok İşletmeler bölümüne taşındı.
+    expect(panel).not.toContain("withoutWhatsApp");
+    expect(panel).not.toContain("emptyCatalog");
+    const gaps = read("src/components/founder/BusinessGapsBar.tsx");
+    expect(gaps).toContain('metric: "emptyCatalog"');
+    expect(gaps).toContain('metric: "withoutWhatsApp"');
+    expect(read("src/routes/kurucu.tsx")).toContain("<BusinessGapsBar />");
     expect(panel).toContain(".filter((task) => task.count > 0)");
     expect(panel).toContain("Bekleyen iş yok.");
   });

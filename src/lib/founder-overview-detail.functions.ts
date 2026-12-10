@@ -183,7 +183,7 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
           return {
             title: "Cep numarası olmayan işletmeler",
             note: rows.length
-              ? "Bu işletmelere WhatsApp'tan sipariş gidemez; müşteri siparişi uygulamadan verir ve işletme panelde görür. WhatsApp kullanan bir cep numarası eklenirse siparişler WhatsApp'a gider."
+              ? "Bu işletmelere WhatsApp'tan sipariş gidemez; müşteri ödeme sayfasında \"İşletmeyi ara\" düğmesini görür ve siparişi telefonla verir. WhatsApp kullanan bir cep numarası eklenirse siparişler WhatsApp'a gider."
               : "Tüm işletmeler siparişi WhatsApp'tan alıyor.",
             rows,
           } satisfies OverviewDetail;
