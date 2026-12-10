@@ -202,3 +202,27 @@ export const getContactEventReport = createServerFn({ method: "GET" })
       };
     }),
   );
+
+/** Kurucu "Bugün" ekranı: son 7 günün ve bugünün Arama / WhatsApp basışları. */
+export const getContactPressCounts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      const { assertFounder } = await import("./founder.server");
+      await assertFounder(context.supabase, context.userId, context.claims as never);
+      const since = new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString();
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: rows, error } = await supabaseAdmin
+        .from("contact_events")
+        .select("kind, user_id, created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(REPORT_ROW_LIMIT);
+      const { isMissingContactEventsTable, countContactPresses } = await import("./contact-events");
+      if (error) {
+        if (isMissingContactEventsTable(error)) return null;
+        throw new Error(error.message);
+      }
+      return countContactPresses(rows ?? []);
+    }),
+  );

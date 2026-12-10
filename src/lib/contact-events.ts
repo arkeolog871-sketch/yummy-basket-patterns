@@ -113,6 +113,10 @@ export type ContactReport = {
     customers: number;
     /** Hesabı bilinmeyen dokunuşlar (girişsiz veya eski kayıt). */
     anonymous: number;
+    /** Her düğmeye basan farklı (giriş yapmış) kişi sayısı. */
+    whatsappOrderPeople: number;
+    callPeople: number;
+    whatsappChatPeople: number;
   };
   businesses: ContactBusinessSummary[];
   customers: ContactCustomerSummary[];
@@ -175,6 +179,14 @@ export function summarizeContactEvents(
     ordersTotal: 0,
     customers: 0,
     anonymous: 0,
+    whatsappOrderPeople: 0,
+    callPeople: 0,
+    whatsappChatPeople: 0,
+  };
+  const peopleByKind: Record<ContactEventKind, Set<string>> = {
+    whatsapp_order: new Set(),
+    call: new Set(),
+    whatsapp_chat: new Set(),
   };
 
   for (const row of rows) {
@@ -198,6 +210,7 @@ export function summarizeContactEvents(
     }
 
     const userId = row.user_id ?? null;
+    if (userId) peopleByKind[kind].add(userId);
     let customer: (ContactCustomerSummary & { ids: Set<string> }) | null = null;
     if (userId) {
       business.ids.add(userId);
@@ -270,6 +283,9 @@ export function summarizeContactEvents(
   }
 
   totals.customers = customers.size;
+  totals.whatsappOrderPeople = peopleByKind.whatsapp_order.size;
+  totals.callPeople = peopleByKind.call.size;
+  totals.whatsappChatPeople = peopleByKind.whatsapp_chat.size;
   totals.ordersTotal = round2(totals.ordersTotal);
   activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
@@ -304,4 +320,59 @@ export function isMissingContactEventsTable(error: { code?: string; message?: st
     error.code === "PGRST205" ||
     /contact_events/.test(error.message ?? "")
   );
+}
+
+export type ContactPressCount = { presses: number; people: number };
+export type ContactPressPeriod = {
+  calls: ContactPressCount;
+  whatsappChats: ContactPressCount;
+  whatsappOrders: ContactPressCount;
+};
+
+/**
+ * Kurucu "Bugün" ekranı için hafif özet: Arama ve WhatsApp düğmelerine kaç
+ * kez ve kaç farklı kişi bastı. "Bugün" Türkiye saatine göre gece yarısından
+ * başlar. Hesabı bilinmeyen dokunuş basış sayılır, kişi sayılmaz.
+ */
+export function countContactPresses(
+  rows: { kind: string; user_id: string | null; created_at: string }[],
+  now: Date = new Date(),
+): { today: ContactPressPeriod; week: ContactPressPeriod } {
+  const turkeyOffsetMs = 3 * 60 * 60_000;
+  const local = new Date(now.getTime() + turkeyOffsetMs);
+  const todayStart =
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - turkeyOffsetMs;
+  const weekStart = now.getTime() - 7 * 24 * 60 * 60_000;
+  const keys: Record<ContactEventKind, keyof ContactPressPeriod> = {
+    call: "calls",
+    whatsapp_chat: "whatsappChats",
+    whatsapp_order: "whatsappOrders",
+  };
+  const empty = () => ({ presses: 0, people: new Set<string>() });
+  const make = () => ({ calls: empty(), whatsappChats: empty(), whatsappOrders: empty() });
+  const today = make();
+  const week = make();
+  for (const row of rows) {
+    if (!(CONTACT_EVENT_KINDS as readonly string[]).includes(row.kind)) continue;
+    const key = keys[row.kind as ContactEventKind];
+    const at = Date.parse(row.created_at);
+    if (Number.isNaN(at) || at < weekStart) continue;
+    const targets = at >= todayStart ? [week, today] : [week];
+    for (const period of targets) {
+      period[key].presses += 1;
+      if (row.user_id) period[key].people.add(row.user_id);
+    }
+  }
+  const done = (period: ReturnType<typeof make>): ContactPressPeriod => ({
+    calls: { presses: period.calls.presses, people: period.calls.people.size },
+    whatsappChats: {
+      presses: period.whatsappChats.presses,
+      people: period.whatsappChats.people.size,
+    },
+    whatsappOrders: {
+      presses: period.whatsappOrders.presses,
+      people: period.whatsappOrders.people.size,
+    },
+  });
+  return { today: done(today), week: done(week) };
 }

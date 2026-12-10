@@ -11,11 +11,14 @@ import {
   FileText,
   MessageCircle,
   PackageOpen,
+  Phone,
   Plus,
   Star,
   UserMinus,
 } from "lucide-react";
 import { getFounderOverview } from "@/lib/founder.functions";
+import { getContactPressCounts } from "@/lib/contact-events.functions";
+import type { ContactPressCount, ContactPressPeriod } from "@/lib/contact-events";
 import type { FounderSectionId } from "@/lib/founder-nav";
 import { FeaturedBusinessesDialog } from "@/components/founder/FeaturedBusinessesDialog";
 import {
@@ -89,6 +92,68 @@ function Figure({ label, value }: { label: string; value: number }) {
       <p className="text-2xl font-semibold">{value}</p>
       <p className="text-[11px] text-muted-foreground">{label}</p>
     </div>
+  );
+}
+
+function PressFigure({ label, count }: { label: string; count: ContactPressCount }) {
+  return (
+    <div className="px-2 text-center">
+      <p className="text-2xl font-semibold tabular-nums">{count.people}</p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-[11px] text-muted-foreground tabular-nums">{count.presses} basış</p>
+    </div>
+  );
+}
+
+function PressRow({ title, period }: { title: string; period: ContactPressPeriod }) {
+  return (
+    <div>
+      <p className="px-4 pt-3 text-xs font-medium text-muted-foreground">{title}</p>
+      <div className="grid grid-cols-3 divide-x divide-border py-2">
+        <PressFigure label="kişi aradı" count={period.calls} />
+        <PressFigure label="kişi WhatsApp'tan yazdı" count={period.whatsappChats} />
+        <PressFigure label="kişi WhatsApp siparişi" count={period.whatsappOrders} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Arama ve WhatsApp düğmelerine basanlar (bugün ve son 7 gün). Ayrıntı:
+ * Siparişler → Yönlendirmeler.
+ */
+function ContactPressesCard({ onOpen }: { onOpen: Open }) {
+  const fetchCounts = useServerFn(getContactPressCounts);
+  const counts = useQuery({
+    queryKey: ["contact-press-counts"],
+    queryFn: () => fetchCounts(),
+    refetchInterval: 60000,
+  });
+  return (
+    <section data-testid="today-contact-presses">
+      <h2 className="flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <Phone className="size-3.5" /> Arama ve WhatsApp düğmeleri
+      </h2>
+      <button
+        type="button"
+        onClick={() => onOpen({ section: "siparisler", tab: "yonlendirmeler" })}
+        className="mt-2 block w-full divide-y divide-border rounded-2xl border border-border bg-card text-left transition-colors hover:bg-muted/40"
+      >
+        {counts.isLoading ? (
+          <p className="px-4 py-4 text-sm text-muted-foreground">Yükleniyor…</p>
+        ) : !counts.data ? (
+          <p className="px-4 py-4 text-sm text-muted-foreground">Sayılar alınamadı.</p>
+        ) : (
+          <>
+            <PressRow title="Bugün" period={counts.data.today} />
+            <PressRow title="Son 7 gün" period={counts.data.week} />
+            <p className="flex items-center justify-between px-4 py-2.5 text-xs text-muted-foreground">
+              Kim, hangi işletme: Yönlendirmeler <ChevronRight className="size-4" />
+            </p>
+          </>
+        )}
+      </button>
+    </section>
   );
 }
 
@@ -202,6 +267,8 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
           <Figure label="açık sipariş" value={orders.open} />
         </div>
       </section>
+
+      <ContactPressesCard onOpen={onOpen} />
 
       <section>
         <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
