@@ -8,21 +8,19 @@ import { getMyProfile } from "@/lib/profile.functions";
 import { rememberPostLoginIntent } from "@/lib/post-login-intent";
 import { isProfileComplete } from "@/lib/profile-completion";
 
-// Müşterinin gezinebildiği, kayıt zorunluluğu olan yollar. Yasal sayfalar,
+// Müşterinin kişisel ve alışveriş sayfaları kayıt gerektirir. İşletme keşfi, yasal sayfalar,
 // işletme başvurusu, indirme/tanıtım sayfaları ve /kurucu, /vendor/dashboard
 // gibi kendi girişini zaten zorunlu kılan paneller bilerek dışarıda —
 // "beyaz liste" (yalnızca burada sayılanlar kilitli), ters değil: yeni bir
 // genel sayfa eklendiğinde yanlışlıkla kilitlenmez, yanlışlıkla açık kalır.
 const GATED_EXACT_PATHS = new Set([
-  "/",
-  "/restoranlar",
   "/sepet",
   "/odeme",
   "/adreslerim",
   "/siparislerim",
   "/hesabim",
 ]);
-const GATED_PATH_PREFIXES = ["/restoran/", "/siparis/"];
+const GATED_PATH_PREFIXES = ["/siparis/"];
 
 export function isGatedPath(pathname: string): boolean {
   if (GATED_EXACT_PATHS.has(pathname)) return true;
@@ -30,7 +28,7 @@ export function isGatedPath(pathname: string): boolean {
 }
 
 /**
- * Kayıt olmadan anasayfaya (ve diğer müşteri sayfalarına) erişimi engeller.
+ * Keşfi herkese açar; sepet, sipariş ve kişisel sayfalarda kayıt gerektirir.
  * Hazır olma koşulu /auth sayfasının giriş-sonrası yönlendirme koşuluyla
  * birebir aynı: hesap var, e-posta doğrulanmış, müşteri hesabıysa ad soyad
  * tamamlanmış (ad soyad + cep telefonu). Bu üçü sağlanmadan kullanıcı hiç bu sayfayı görmez — /auth'a

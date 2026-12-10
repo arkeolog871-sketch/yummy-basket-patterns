@@ -11,6 +11,8 @@
 
 <!-- LOVABLE:END -->
 
+- Keep customer access boundaries in `HomeAuthGate` and guard product additions before cart mutation, so public browsing cannot bypass shopping sign-in.
+
 - Privileged restaurant image deletion must validate the stored path against the restaurant ID obtained from server authorization; gallery row ownership alone cannot establish file ownership.
 
 - Public catalog read policies must require a published restaurant while preserving owner reads, so unpublished products and gallery rows stay private.

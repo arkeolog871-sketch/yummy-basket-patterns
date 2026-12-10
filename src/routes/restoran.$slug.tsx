@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -131,6 +131,8 @@ function RestaurantDetail() {
     initialDataUpdatedAt: () => loaderData?.loadedAt,
   });
   const cart = useCart();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const { categories: sectors } = useAppCategories();
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
 
@@ -170,6 +172,10 @@ function RestaurantDetail() {
   };
 
   function add(item: { id: string; name: string; price: number; image_url: string | null }) {
+    if (!user) {
+      void navigate({ to: "/auth", search: { redirect: `/restoran/${slug}` } });
+      return;
+    }
     if (isOnsiteOnly) {
       toast.error("Bu işletme sipariş almıyor", {
         description: "Yalnızca yerinde hizmet veriyor.",

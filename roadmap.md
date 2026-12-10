@@ -7,7 +7,7 @@
 - [x] WhatsApp'a geçince sepet boşalmıyor; "Mesajı gönderdim" ve "Sepetime geri dön"
 - [x] İşletme paneli ve sipariş geçmişi metinleri WhatsApp siparişini anlatıyor
 - [x] İşletme listesi 100 kayıtta kesilmiyor (canlıda tam 100 etkin işletme vardı)
-- [ ] Kayıt olmadan gezinme (engel: sahibin kararı bekleniyor; şimdilik kayıt zorunlu)
+- [x] Kayıt olmadan işletme ve ürünleri görme; sepet ve sipariş için giriş gerekli
 - [ ] Kapsamlı güvenlik taraması sonucu (tarama başlatıldı, sonuç bekleniyor)
 
 ## Seçilen güvenlik bulguları (9 Aralık 2026)

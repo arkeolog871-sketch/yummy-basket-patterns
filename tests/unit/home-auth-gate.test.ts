@@ -5,26 +5,23 @@ import { isGatedPath } from "@/components/auth/HomeAuthGate";
 
 const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
 
-/**
- * Kullanıcı isteği: "ilk defa girenleri ilk etapta bir kayıt sayfası
- * karşılasın. Kayıt olmayan vatandaş ana sayfaya erişemesin." HomeAuthGate
- * bunu uygular: anasayfa ve diğer müşteri sayfaları, hesap tamamlanmadan
- * (giriş + e-posta doğrulama + müşteri hesabında ad soyad) gösterilmez.
- */
-describe("HomeAuthGate: anasayfa kayıt duvarı", () => {
-  it("anasayfa ve müşteri sayfaları kilitli", () => {
-    expect(isGatedPath("/")).toBe(true);
-    expect(isGatedPath("/restoranlar")).toBe(true);
+describe("HomeAuthGate: serbest keşif, giriş gerektiren alışveriş", () => {
+  it("işletmeler ve ürünler hesap açmadan görülebilir", () => {
+    expect(isGatedPath("/")).toBe(false);
+    expect(isGatedPath("/restoranlar")).toBe(false);
+    expect(isGatedPath("/restoran/kahve-diyari")).toBe(false);
+  });
+
+  it("sepet ve sipariş için giriş gerekir", () => {
     expect(isGatedPath("/sepet")).toBe(true);
     expect(isGatedPath("/odeme")).toBe(true);
+    expect(isGatedPath("/siparis/abc123")).toBe(true);
+  });
+
+  it("kişisel sayfalar giriş gerektirir", () => {
     expect(isGatedPath("/adreslerim")).toBe(true);
     expect(isGatedPath("/siparislerim")).toBe(true);
     expect(isGatedPath("/hesabim")).toBe(true);
-  });
-
-  it("dinamik işletme ve sipariş sayfaları da kilitli", () => {
-    expect(isGatedPath("/restoran/kahve-diyari")).toBe(true);
-    expect(isGatedPath("/siparis/abc123")).toBe(true);
   });
 
   it("yasal, indirme, başvuru ve kendi girişini zaten zorunlu kılan paneller kilitli DEĞİL", () => {
