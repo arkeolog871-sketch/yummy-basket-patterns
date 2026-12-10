@@ -77,7 +77,7 @@ export function ServiceAreaPanel() {
           {editingId ? "Bölgeyi düzenle" : "Yeni teslimat bölgesi"}
         </p>
         <div>
-          <Label htmlFor="area-city">Şehir</Label>
+          <Label htmlFor="area-city">İl</Label>
           <Input
             id="area-city"
             className="mt-1.5"

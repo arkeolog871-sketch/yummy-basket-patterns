@@ -1430,7 +1430,7 @@ function BusinessPanel({
                   onChange={(event) => setForm({ ...form, district: event.target.value })}
                 />
                 <Input
-                  placeholder="Şehir"
+                  placeholder="İl"
                   value={form.city}
                   onChange={(event) => setForm({ ...form, city: event.target.value })}
                 />

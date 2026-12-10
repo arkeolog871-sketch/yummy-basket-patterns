@@ -158,7 +158,7 @@ export function ApplicationsPanel({ onApproved }: { onApproved?: () => void }) {
                 />
                 <Field label="Açık adres" value={row.address ?? ""} />
                 <Field label="İlçe" value={row.district ?? ""} />
-                <Field label="Şehir" value={row.city ?? ""} />
+                <Field label="İl" value={row.city ?? ""} />
                 <Field
                   label="Koordinat"
                   value={`${row.latitude ?? "—"}, ${row.longitude ?? "—"}`}

@@ -5,6 +5,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkFullName } from "@/lib/name-validation";
 import { runServerFn } from "./public-error";
 import { normalizeSellerIdentity, sellerIdentitySchema } from "./seller-identity";
+import {
+  checkApplicationRegion,
+  locationMatchesRegion,
+  locationMismatchMessage,
+  regionErrorMessage,
+} from "./application-region";
 
 /**
  * Başvuru formunda kurucu panelindeki işletme alanlarının TÜMÜ zorunludur:
@@ -196,10 +202,28 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
       // işletmenin telefonunun farklı olması.
       await assertBusinessPhoneAvailable(data.contact_phone, null);
 
+      // İl/ilçe tanımlı bir hizmet bölgesi olmalı; bölgenin tek yazımıyla saklanır.
+      const { data: areaRows } = await context.supabase
+        .from("service_areas")
+        .select("city, district")
+        .eq("is_active", true);
+      const region = checkApplicationRegion(areaRows ?? [], data.city, data.district);
+      if (!region.ok) throw new Error(regionErrorMessage(region.errors));
+      // Konum bazlı başvuru: işaretlenen konum başvurulan bölgenin içinde olmalı.
+      if (!data.mobile_service && data.latitude !== null && data.longitude !== null) {
+        const { lookupPlace } = await import("./reverse-geocode.server");
+        const place = await lookupPlace(data.latitude, data.longitude);
+        if (place && locationMatchesRegion(place, region) === false) {
+          throw new Error(locationMismatchMessage(place));
+        }
+      }
+
       const { seller, ...fields } = data;
       const identity = seller ? normalizeSellerIdentity(seller) : null;
       const { error } = await context.supabase.from("business_applications").insert({
         ...fields,
+        city: region.city,
+        district: region.district,
         ...(identity ?? {}),
         applicant_user_id: context.userId,
         status: "pending",

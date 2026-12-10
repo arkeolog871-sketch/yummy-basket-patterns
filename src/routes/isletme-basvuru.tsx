@@ -8,7 +8,7 @@ import {
 } from "@/lib/seller-identity";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,7 +30,11 @@ import {
 } from "@/lib/ios-native-auth";
 import { useNativeGoogleSignIn } from "@/hooks/useNativeGoogleSignIn";
 
-import { useAppCategories, useBusinessCategoryCatalog } from "@/hooks/useTaxonomy";
+import {
+  useAppCategories,
+  useBusinessCategoryCatalog,
+  useServiceAreas,
+} from "@/hooks/useTaxonomy";
 import { resolveCatalogSector, type BusinessCategoryEntry } from "@/lib/business-category-catalog";
 import { CategorySearchField } from "@/components/business/CategorySearchField";
 import { slugify, formatDateTime } from "@/lib/format";
@@ -49,6 +53,12 @@ import { PhoneVerificationDialog } from "@/components/phone/WhatsAppPhoneVerific
 import { APPLICATION_PHONE_REQUIRED_MESSAGE } from "@/lib/phone-verification";
 import { LocationPicker } from "@/components/business/LocationPicker";
 import { reverseGeocode } from "@/lib/reverse-geocode.functions";
+import {
+  checkApplicationRegion,
+  displayRegionName,
+  locationMatchesRegion,
+  locationMismatchMessage,
+} from "@/lib/application-region";
 
 export const Route = createFileRoute("/isletme-basvuru")({
   head: () => ({
@@ -345,6 +355,53 @@ function BusinessApplicationPage() {
   });
 
   const geocode = useServerFn(reverseGeocode);
+  const { areas } = useServiceAreas();
+  const exampleArea = areas[0];
+  // İl/ilçe yalnız tanımlı bir hizmet bölgesiyse kabul edilir; hatalı alan
+  // kırmızı uyarıyla gösterilir (yazmaya başlanınca ya da gönderim denenince).
+  const [regionTouched, setRegionTouched] = useState(false);
+  const regionCheck = checkApplicationRegion(areas, form.city, form.district);
+  const regionErrors = regionCheck.ok ? {} : regionCheck.errors;
+  const cityError = regionTouched || form.city.trim() ? regionErrors.city : undefined;
+  const districtError = regionTouched || form.district.trim() ? regionErrors.district : undefined;
+  // Konum bazlı başvuru: işaretlenen konumun ili/ilçesi bulunur, alanlara
+  // yazılır; konum başka bölgedeyse başvuru gönderilemez.
+  const [pinPlace, setPinPlace] = useState<{ city: string; district: string } | null>(null);
+  const pinMismatch =
+    !form.mobile_service && regionCheck.ok && locationMatchesRegion(pinPlace, regionCheck) === false
+      ? pinPlace
+      : null;
+  // useServerFn her çizimde yeni işlev verebilir; etki yalnız konum değişince çalışsın.
+  const geocodeRef = useRef(geocode);
+  geocodeRef.current = geocode;
+  useEffect(() => {
+    if (form.mobile_service || pickedLat === null || pickedLng === null) {
+      setPinPlace(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void geocodeRef.current({ data: { lat: pickedLat, lng: pickedLng } })
+        .then((place) => {
+          if (cancelled) return;
+          if (!place || !place.city || !place.district) {
+            setPinPlace(null);
+            return;
+          }
+          setPinPlace({ city: place.city, district: place.district });
+          setForm((prev) => ({
+            ...prev,
+            city: displayRegionName(place.city),
+            district: displayRegionName(place.district),
+          }));
+        })
+        .catch(() => undefined);
+    }, 900);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [form.mobile_service, pickedLat, pickedLng]);
   const activeSector = form.sector;
 
   /**
@@ -448,6 +505,15 @@ function BusinessApplicationPage() {
           }
           if (!form.mobile_service && (!form.latitude.trim() || !form.longitude.trim())) {
             toast.error("Haritadan işletmenizin konumunu işaretleyin.");
+            return;
+          }
+          if (!regionCheck.ok) {
+            setRegionTouched(true);
+            toast.error("İl ve ilçe bilgisi hatalı. Kırmızı işaretli alanı düzeltin.");
+            return;
+          }
+          if (pinMismatch) {
+            toast.error(locationMismatchMessage(pinMismatch));
             return;
           }
           if (!loginEmail.trim()) {
@@ -592,19 +658,64 @@ function BusinessApplicationPage() {
             />
           )}
           <div className="grid grid-cols-2 gap-2">
-            <Input
-              placeholder="İlçe"
-              value={form.district}
-              onChange={(event) => setForm({ ...form, district: event.target.value })}
-              required
-            />
-            <Input
-              placeholder="İl"
-              value={form.city}
-              onChange={(event) => setForm({ ...form, city: event.target.value })}
-              required
-            />
+            <div className="space-y-1">
+              <Label htmlFor="application-city">İl</Label>
+              <Input
+                id="application-city"
+                data-testid="application-city"
+                placeholder={exampleArea ? `ör. ${displayRegionName(exampleArea.city)}` : "İl"}
+                value={form.city}
+                onChange={(event) => setForm({ ...form, city: event.target.value })}
+                aria-invalid={cityError ? true : undefined}
+                aria-describedby={cityError ? "application-city-error" : undefined}
+                className={cityError ? "border-destructive! focus-visible:ring-destructive" : ""}
+                required
+              />
+              {cityError ? (
+                <p
+                  id="application-city-error"
+                  role="alert"
+                  className="text-xs font-medium text-destructive"
+                >
+                  {cityError}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="application-district">İlçe</Label>
+              <Input
+                id="application-district"
+                data-testid="application-district"
+                placeholder={
+                  exampleArea ? `ör. ${displayRegionName(exampleArea.district)}` : "İlçe"
+                }
+                value={form.district}
+                onChange={(event) => setForm({ ...form, district: event.target.value })}
+                aria-invalid={districtError ? true : undefined}
+                aria-describedby={districtError ? "application-district-error" : undefined}
+                className={districtError ? "border-destructive! focus-visible:ring-destructive" : ""}
+                required
+              />
+              {districtError ? (
+                <p
+                  id="application-district-error"
+                  role="alert"
+                  className="text-xs font-medium text-destructive"
+                >
+                  {districtError}
+                </p>
+              ) : null}
+            </div>
           </div>
+          {pinMismatch ? (
+            <p
+              role="alert"
+              data-testid="application-location-mismatch"
+              className="rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+            >
+              {locationMismatchMessage(pinMismatch)}
+            </p>
+          ) : null}
           {/* İş yeri yoksa harita pasif: işaretlenemez, konum gönderilmez. */}
           <div
             className={form.mobile_service ? "pointer-events-none select-none opacity-40" : ""}
@@ -620,8 +731,8 @@ function BusinessApplicationPage() {
                   setForm((prev) => ({
                     ...prev,
                     address: place.address || prev.address,
-                    district: place.district || prev.district,
-                    city: place.city || prev.city,
+                    district: place.district ? displayRegionName(place.district) : prev.district,
+                    city: place.city ? displayRegionName(place.city) : prev.city,
                   }));
                 });
               }}

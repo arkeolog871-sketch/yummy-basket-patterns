@@ -130,3 +130,5 @@ koda, yasal metinlere ya da görünür alanlara yazma.
 
 - Share provider button branding across registration screens, while keeping existing native OAuth handlers intact; the welcome sheet delegates to existing platform sign-in helpers.
 - `/auth` and the application gate offer only Google/Apple for sign-in and sign-up; the e-mail paths render only behind `LEGACY_EMAIL_SIGNIN_VISIBLE`, so pre-existing e-mail accounts and the store-review demo login are controlled by one flag.
+
+- Business application city/district must match an active `service_areas` row via `checkApplicationRegion` (client and server) and is stored in that area's canonical spelling; a pinned location is reverse-geocoded on the server and rejected when it falls in another region, because free-text il/ilçe hid businesses from the regional manager.
