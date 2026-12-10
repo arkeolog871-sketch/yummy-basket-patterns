@@ -62,6 +62,9 @@ function SlideVisual({
         active={active}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+      <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
+        Reklam
+      </span>
       {caption ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-5">
           <p className="text-base font-semibold text-white drop-shadow sm:text-lg">{caption}</p>

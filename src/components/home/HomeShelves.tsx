@@ -232,8 +232,8 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
                       />
                     ) : null}
                     <div className="min-w-0">
-                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                        Öne çıkan
+                      <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
+                        Sponsorlu
                       </span>
                       <p className="mt-1 truncate text-lg font-semibold text-white">
                         {business.name}
