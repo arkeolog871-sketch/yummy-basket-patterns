@@ -40,8 +40,10 @@ describe("resmî MİDAS ilçe sınırı", () => {
   });
 
   it("poligonun deliği bölge içi sayılmaz", () => {
+    const outer = square[0];
+    if (!outer) throw new Error("Test poligonu eksik");
     const withHole = [
-      square[0]!,
+      outer,
       [
         [40.9, 37.9],
         [41.1, 37.9],

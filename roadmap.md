@@ -2,9 +2,10 @@
 
 ## Resmî il/ilçe ve konum verisi (10 Aralık 2026)
 
-- [ ] Başvuru konumunu İçişleri Bakanlığı MİDAS ilçe sınırıyla doğrula; OpenStreetMap'i bölge kanıtı olmaktan çıkar.
-- [ ] Resmî servis yanıt vermezse veya nokta resmî sınırda bulunmazsa başvuruyu durdur ve ekranda açık uyarı göster.
-- [ ] Birim testlerini ve telefon görünümünde başvuru kontrollerini çalıştır.
+- [ ] MİDAS doğrulamasının başarılı gerçek veri akışını tamamla (engel: resmî WFS çağrıları HTTP 400 döndürüyor; erişim bağlantısı oluşturma oturum istiyor). OpenStreetMap bölge kanıtından çıkarıldı.
+- [x] Resmî servis yanıt vermezse veya nokta resmî sınırda bulunmazsa başvuruyu durdur ve ekranda açık uyarı göster; sunucu kuralı birim testinde doğrulandı.
+- [x] Resmî bölge ve mevcut bölge kuralları için 19 birim testi geçti.
+- [ ] Telefon görünümünde girişli başvuru kontrolü (engel: deneme hesabı form yerine hesap tamamlama ekranında kaldı).
 
 ## Google ve Apple ile kayıt (10 Aralık 2026)
 
