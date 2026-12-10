@@ -40,6 +40,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-whatsapp: #25D366;
   --color-warm: var(--warm);
   --color-warm-foreground: var(--warm-foreground);
   --color-border: var(--border);
