@@ -1,9 +1,22 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { MapPin, Pencil, Plus, RefreshCw, ShieldAlert, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { locationMatchesRegion } from "@/lib/application-region";
+import {
+  boundaryPickMessage,
+  boundaryProblemMessage,
+  checkBoundaryGeometry,
+  normalizeBoundaryGeometry,
+  pickBoundaryFeature,
+} from "@/lib/official-boundary";
+import {
+  listOfficialBoundaries,
+  refreshOfficialBoundary,
+  uploadOfficialBoundary,
+} from "@/lib/official-region.functions";
 import { useServiceAreas, type ServiceArea } from "@/hooks/useTaxonomy";
 import { saveServiceArea, deleteServiceArea } from "@/lib/taxonomy.functions";
 import { Button } from "@/components/ui/button";
@@ -20,10 +33,70 @@ export function ServiceAreaPanel() {
   const remove = useServerFn(deleteServiceArea);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const listBoundaries = useServerFn(listOfficialBoundaries);
+  const uploadBoundary = useServerFn(uploadOfficialBoundary);
+  const refreshBoundary = useServerFn(refreshOfficialBoundary);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const uploadTarget = useRef<ServiceArea | null>(null);
+
+  const boundaries = useQuery({
+    queryKey: ["official-boundaries"],
+    queryFn: () => listBoundaries(),
+    retry: false,
+  });
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ["service-areas"] });
+    void queryClient.invalidateQueries({ queryKey: ["official-boundaries"] });
   }
+
+  function boundaryOf(area: ServiceArea) {
+    return (boundaries.data ?? []).find((item) => locationMatchesRegion(item, area) === true);
+  }
+
+  const uploadMutation = useMutation({
+    mutationFn: async ({ area, file }: { area: ServiceArea; file: File }) => {
+      let payload: unknown;
+      try {
+        payload = JSON.parse(await file.text());
+      } catch {
+        throw new Error("Dosya okunamadı. GeoJSON (.geojson ya da .json) biçiminde olmalı.");
+      }
+      const picked = pickBoundaryFeature(payload, area);
+      if (!picked.ok) throw new Error(boundaryPickMessage(picked.reason));
+      const geometry = normalizeBoundaryGeometry(picked.geometry);
+      if (!geometry) throw new Error(boundaryProblemMessage("invalid_geometry"));
+      const problem = checkBoundaryGeometry(geometry);
+      if (problem === "too_many_points" || problem === "too_large") {
+        throw new Error(boundaryProblemMessage(problem));
+      }
+      return uploadBoundary({
+        data: { areaId: area.id, geometryJson: JSON.stringify(geometry), fileName: file.name },
+      });
+    },
+    onSuccess: (result) => {
+      toast.success(
+        result.total > 0
+          ? `Resmî sınır kaydedildi. Bölgedeki konumlu ${result.total} işletmenin ${result.inside} tanesi sınırın içinde.`
+          : "Resmî sınır kaydedildi.",
+      );
+      refresh();
+    },
+    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+  });
+
+  const midasMutation = useMutation({
+    mutationFn: (area: ServiceArea) => refreshBoundary({ data: { areaId: area.id } }),
+    onSuccess: (result) => {
+      if (result.saved) {
+        toast.success("Resmî sınır MİDAS'tan alındı ve kaydedildi.");
+        refresh();
+      } else {
+        toast.error("MİDAS şu an yanıt vermiyor. Sınırı resmî dosyadan yükleyebilirsiniz.");
+      }
+    },
+    onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+  });
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -135,6 +208,25 @@ export function ServiceAreaPanel() {
       </form>
 
       <div className="overflow-hidden rounded-3xl border border-border bg-card">
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".geojson,.json,application/geo+json,application/json"
+          className="hidden"
+          data-testid="official-boundary-file"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            const area = uploadTarget.current;
+            event.target.value = "";
+            if (file && area) uploadMutation.mutate({ area, file });
+          }}
+        />
+        <p className="border-b border-border/60 p-4 text-xs text-muted-foreground">
+          Başvurulardaki konum, burada kayıtlı resmî ilçe sınırıyla doğrulanır; MİDAS servisi
+          yanıt vermese de çalışır. Sınırı kayıtlı olmayan bölgede konumlu başvuru alınmaz.
+          Sınır dosyası (GeoJSON, EPSG:4326) Ulusal Coğrafi Bilgi Platformu açık verisindeki
+          İçişleri Bakanlığı “İLÇE SINIRI” katmanından indirilir.
+        </p>
         {areas.map((area) => (
           <div
             key={area.id}
@@ -152,9 +244,57 @@ export function ServiceAreaPanel() {
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">sıra {area.position}</p>
+                {(() => {
+                  const boundary = boundaryOf(area);
+                  if (boundaries.isPending) return null;
+                  return boundary ? (
+                    <p
+                      className="mt-1 flex items-center gap-1 text-xs text-foreground"
+                      data-testid="official-boundary-status"
+                    >
+                      <ShieldCheck className="size-3.5 shrink-0 text-primary" />
+                      Resmî sınır kayıtlı ·{" "}
+                      {boundary.source === "midas_live" ? "MİDAS" : "resmî dosya"} ·{" "}
+                      {new Date(boundary.loadedAt).toLocaleDateString("tr-TR")}
+                    </p>
+                  ) : (
+                    <p
+                      className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive"
+                      data-testid="official-boundary-status"
+                    >
+                      <ShieldAlert className="size-3.5 shrink-0" />
+                      Resmî sınır kayıtlı değil
+                    </p>
+                  );
+                })()}
               </div>
             </div>
             <div className="flex gap-1">
+              <Button
+                size="icon"
+                variant="outline"
+                className="rounded-full"
+                aria-label="Resmî sınır dosyası yükle"
+                title="Resmî sınır dosyası yükle"
+                disabled={uploadMutation.isPending}
+                onClick={() => {
+                  uploadTarget.current = area;
+                  fileInput.current?.click();
+                }}
+              >
+                <Upload className="size-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="outline"
+                className="rounded-full"
+                aria-label="Resmî sınırı MİDAS'tan al"
+                title="Resmî sınırı MİDAS'tan al"
+                disabled={midasMutation.isPending}
+                onClick={() => midasMutation.mutate(area)}
+              >
+                <RefreshCw className="size-4" />
+              </Button>
               <Button
                 size="icon"
                 variant="outline"

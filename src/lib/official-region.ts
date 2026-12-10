@@ -14,11 +14,13 @@ export type OfficialRegionResult =
   | { status: "unavailable" };
 
 export const OFFICIAL_REGION_UNAVAILABLE_MESSAGE =
-  "İçişleri Bakanlığının resmî bölge servisine şu an ulaşılamıyor. Başvurunuz gönderilmedi; lütfen biraz sonra tekrar deneyin.";
+  "Konumunuz şu an resmî sınır verisiyle doğrulanamıyor. Başvurunuz gönderilmedi; lütfen biraz sonra tekrar deneyin.";
 export const OFFICIAL_REGION_OUTSIDE_MESSAGE =
-  "İşaretlediğiniz nokta resmî ilçe sınırları içinde bulunamadı. Haritadaki konumu kontrol edin.";
+  "İşaretlediğiniz nokta hizmet verdiğimiz bölgelerin resmî sınırları içinde değil. Haritadaki konumu kontrol edin.";
 export const OFFICIAL_REGION_PENDING_MESSAGE =
-  "Konum resmî MİDAS sınır verisiyle doğrulanıyor. Lütfen doğrulama bitmeden başvurmayın.";
+  "Konum resmî ilçe sınırı verisiyle doğrulanıyor. Lütfen doğrulama bitmeden başvurmayın.";
+
+export type OfficialGeometry = Geometry;
 
 type Geometry =
   | { type: "Polygon"; coordinates: number[][][] }
@@ -127,6 +129,53 @@ export function parseOfficialRegionPayload(
     return { status: "found", ...region };
   }
   return { status: "outside" };
+}
+
+/** Veritabanında saklanan resmî ilçe sınırı (MİDAS'tan alınmış ya da resmî dosyadan yüklenmiş). */
+export type StoredOfficialBoundary = { city: string; district: string; geometry: Geometry };
+
+/** Nokta, kayıtlı resmî sınırlardan birinin içindeyse o ilçeyi döndürür. */
+export function findStoredOfficialRegion(
+  boundaries: StoredOfficialBoundary[],
+  lat: number,
+  lng: number,
+): OfficialRegion | null {
+  for (const boundary of boundaries) {
+    if (pointInOfficialGeometry(lng, lat, boundary.geometry)) {
+      return {
+        city: displayRegionName(boundary.city),
+        district: displayRegionName(boundary.district),
+      };
+    }
+  }
+  return null;
+}
+
+/** Açık hizmet bölgelerinin hepsinin resmî sınırı kayıtlı mı? */
+export function storedBoundariesCoverAreas(
+  areas: RegionArea[],
+  stored: RegionArea[],
+): boolean {
+  if (areas.length === 0) return false;
+  return areas.every((area) =>
+    stored.some((item) => locationMatchesRegion(item, area) === true),
+  );
+}
+
+/**
+ * Doğrulama sırası: önce kayıtlı resmî sınır (ağ gerektirmez), sonra canlı
+ * MİDAS. Canlı servis yanıt vermediğinde, bütün açık bölgelerin sınırı
+ * kayıtlıysa ve nokta hiçbirinin içinde değilse sonuç kesindir: bölge dışı.
+ * Sınırı kayıtlı olmayan bölge varsa karar verilemez (başvuru durur).
+ */
+export function resolveOfficialRegion(input: {
+  storedMatch: OfficialRegion | null;
+  live: OfficialRegionResult | null;
+  allAreasStored: boolean;
+}): OfficialRegionResult {
+  if (input.storedMatch) return { status: "found", ...input.storedMatch };
+  if (input.live && input.live.status !== "unavailable") return input.live;
+  return input.allAreasStored ? { status: "outside" } : { status: "unavailable" };
 }
 
 /** Başvurunun son sunucu kontrolü: doğrulanamayan veya başka bölgedeki konum geçmez. */

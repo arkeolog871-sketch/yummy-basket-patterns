@@ -1341,6 +1341,61 @@ export type Database = {
         }
         Relationships: []
       }
+      official_region_boundaries: {
+        Row: {
+          city: string
+          city_key: string
+          district: string
+          district_key: string
+          geometry: NonNullable<Json>
+          id: string
+          loaded_at: string
+          loaded_by: string | null
+          max_lat: number
+          max_lng: number
+          min_lat: number
+          min_lng: number
+          point_count: number
+          source: string
+          source_file_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city: string
+          city_key: string
+          district: string
+          district_key: string
+          geometry: NonNullable<Json>
+          id?: string
+          loaded_at?: string
+          loaded_by?: string | null
+          max_lat: number
+          max_lng: number
+          min_lat: number
+          min_lng: number
+          point_count: number
+          source: string
+          source_file_name?: string | null
+        }
+        Update: {
+          city?: string
+          city_key?: string
+          district?: string
+          district_key?: string
+          geometry?: NonNullable<Json>
+          id?: string
+          loaded_at?: string
+          loaded_by?: string | null
+          max_lat?: number
+          max_lng?: number
+          min_lat?: number
+          min_lng?: number
+          point_count?: number
+          source?: string
+          source_file_name?: string | null
+        }
+        Relationships: []
+      }
       order_fee_lines: {
         Row: {
           amount: number

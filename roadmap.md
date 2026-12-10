@@ -95,3 +95,8 @@
 - [x] /auth üstte giriş, altta kayıt; en altta işletme başvuru düğmesi
 - [x] İşletme başvurusu girişi yalnız Google/Apple, form otomatik dolar
 - [x] E-postayla açılmış mevcut hesaplar için küçük giriş bağlantısı açık (sahibin son kararı)
+
+## Resmî sınırın kayıtlı kopyası (10 Aralık 2026)
+- [x] Resmî ilçe sınırı veritabanında saklanır; konum önce bununla doğrulanır, MİDAS'a bağlı kalmaz
+- [x] Yönetici paneli → Bölgeler: sınır dosyası yükleme, MİDAS'tan alma, kayıt durumu
+- [ ] Silvan'ın resmî sınır dosyası yüklenecek (engel: MİDAS sunucudan yanıt vermiyor; dosyayı sahibi indirecek)

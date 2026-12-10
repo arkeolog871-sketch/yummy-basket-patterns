@@ -205,8 +205,8 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
         .eq("is_active", true);
       const region = checkApplicationRegion(areaRows ?? [], data.city, data.district);
       if (!region.ok) throw new Error(regionErrorMessage(region.errors));
-      // Konum bazlı başvuru: yalnız İçişleri Bakanlığı MİDAS sınır verisi
-      // kanıttır. Servis doğrulayamazsa başvuru kabul edilmez (sahibin kararı).
+      // Konum bazlı başvuru: yalnız resmî ilçe sınırı (kayıtlı kopya, yoksa
+      // canlı MİDAS) kanıttır. Doğrulanamazsa başvuru kabul edilmez (sahibin kararı).
       if (!data.mobile_service && data.latitude !== null && data.longitude !== null) {
         const { lookupOfficialRegion } = await import("./official-region.server");
         const officialRegion = await lookupOfficialRegion(data.latitude, data.longitude);

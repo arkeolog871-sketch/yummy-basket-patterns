@@ -92,6 +92,13 @@
       "when": 1796843961594,
       "tag": "0012_revoke_anon_writes_and_ad_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796912480662,
+      "tag": "0013_add_official_region_boundaries",
+      "breakpoints": true
     }
   ]
 }

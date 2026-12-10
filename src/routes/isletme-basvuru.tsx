@@ -752,7 +752,7 @@ function BusinessApplicationPage() {
           ) : null}
           {pinPlace ? (
             <p className="text-xs text-muted-foreground">
-              Konum, İçişleri Bakanlığının resmî MİDAS sınır verisiyle doğrulandı.
+              Konum resmî ilçe sınırı verisiyle doğrulandı.
             </p>
           ) : null}
           {/* İş yeri yoksa harita pasif: işaretlenemez, konum gönderilmez. */}
