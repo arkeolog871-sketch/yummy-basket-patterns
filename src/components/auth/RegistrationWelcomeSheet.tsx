@@ -79,9 +79,9 @@ export function RegistrationWelcomeSheet() {
               <img
                 src="/logo-mark-transparent.png"
                 alt=""
-                width={48}
-                height={48}
-                className="mx-auto size-12 object-contain"
+                width={80}
+                height={80}
+                className="mx-auto size-20 object-contain"
               />
               <Drawer.Title className="mt-2 text-2xl font-semibold">Hoş geldiniz</Drawer.Title>
               <Drawer.Description className="mt-2 text-sm leading-6 text-muted-foreground">
