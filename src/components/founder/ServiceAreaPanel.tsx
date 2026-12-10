@@ -6,9 +6,11 @@ import { toPublicErrorMessage } from "@/lib/public-error";
 import { MapPin, Pencil, Plus, RefreshCw, ShieldAlert, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { locationMatchesRegion } from "@/lib/application-region";
 import {
+  batchDistrictBoundaries,
   boundaryPickMessage,
   boundaryProblemMessage,
   checkBoundaryGeometry,
+  extractDistrictBoundaries,
   normalizeBoundaryGeometry,
   pickBoundaryFeature,
 } from "@/lib/official-boundary";
@@ -16,6 +18,7 @@ import {
   listOfficialBoundaries,
   refreshOfficialBoundary,
   uploadOfficialBoundary,
+  uploadOfficialBoundaryBatch,
 } from "@/lib/official-region.functions";
 import { useServiceAreas, type ServiceArea } from "@/hooks/useTaxonomy";
 import { saveServiceArea, deleteServiceArea } from "@/lib/taxonomy.functions";
@@ -36,6 +39,9 @@ export function ServiceAreaPanel() {
   const listBoundaries = useServerFn(listOfficialBoundaries);
   const uploadBoundary = useServerFn(uploadOfficialBoundary);
   const refreshBoundary = useServerFn(refreshOfficialBoundary);
+  const uploadBatch = useServerFn(uploadOfficialBoundaryBatch);
+  const countryInput = useRef<HTMLInputElement>(null);
+  const [countryProgress, setCountryProgress] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadTarget = useRef<ServiceArea | null>(null);
 
@@ -83,6 +89,58 @@ export function ServiceAreaPanel() {
       refresh();
     },
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+  });
+
+  const countryMutation = useMutation({
+    mutationFn: async (file: File) => {
+      setCountryProgress("Dosya okunuyor…");
+      let payload: unknown;
+      try {
+        payload = JSON.parse(await file.text());
+      } catch {
+        throw new Error("Dosya okunamadı. GeoJSON (.geojson ya da .json) biçiminde olmalı.");
+      }
+      const extraction = extractDistrictBoundaries(payload);
+      if (extraction.items.length === 0) {
+        throw new Error(
+          extraction.unnamed > 0
+            ? "Dosyadaki sınırlarda il ve ilçe adı okunamadı. Resmî “İLÇE SINIRI” katmanını öznitelikleriyle birlikte indirin."
+            : "Dosyada geçerli ilçe sınırı bulunamadı. Enlem/boylam (EPSG:4326) biçiminde GeoJSON olmalı.",
+        );
+      }
+      const batches = batchDistrictBoundaries(extraction.items, 2_500_000);
+      let saved = 0;
+      let skipped = extraction.unnamed + extraction.invalid;
+      let done = 0;
+      for (const [index, items] of batches.entries()) {
+        const result = await uploadBatch({
+          data: {
+            fileName: file.name,
+            batchIndex: index,
+            totalDistricts: extraction.items.length,
+            items,
+          },
+        });
+        saved += result.saved;
+        skipped += result.skipped;
+        done += items.length;
+        setCountryProgress(`${done} / ${extraction.items.length} ilçe yüklendi…`);
+      }
+      return { saved, skipped };
+    },
+    onSuccess: (result) => {
+      toast.success(
+        result.skipped > 0
+          ? `${result.saved} ilçenin resmî sınırı kaydedildi; ${result.skipped} sınır okunamadığı için atlandı.`
+          : `${result.saved} ilçenin resmî sınırı kaydedildi.`,
+      );
+      refresh();
+    },
+    onError: (error: Error) => {
+      toast.error(toPublicErrorMessage(error));
+      refresh();
+    },
+    onSettled: () => setCountryProgress(null),
   });
 
   const midasMutation = useMutation({
@@ -227,6 +285,41 @@ export function ServiceAreaPanel() {
           Sınır dosyası (GeoJSON, EPSG:4326) Ulusal Coğrafi Bilgi Platformu açık verisindeki
           İçişleri Bakanlığı “İLÇE SINIRI” katmanından indirilir.
         </p>
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 p-4"
+          data-testid="official-boundary-country"
+        >
+          <input
+            ref={countryInput}
+            type="file"
+            accept=".geojson,.json,application/geo+json,application/json"
+            className="hidden"
+            data-testid="official-boundary-country-file"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) countryMutation.mutate(file);
+            }}
+          />
+          <div className="min-w-0">
+            <p className="font-medium">Bütün Türkiye ilçe sınırları</p>
+            <p className="text-xs text-muted-foreground">
+              {countryProgress ??
+                (boundaries.isPending
+                  ? "Kayıt durumu okunuyor…"
+                  : `${boundaries.data?.length ?? 0} ilçenin resmî sınırı kayıtlı (il merkezleri ve diğer ilçeler, ülkede 973 ilçe).`)}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            disabled={countryMutation.isPending}
+            onClick={() => countryInput.current?.click()}
+          >
+            <Upload className="size-4" /> Ülke dosyasını yükle
+          </Button>
+        </div>
         {areas.map((area) => (
           <div
             key={area.id}

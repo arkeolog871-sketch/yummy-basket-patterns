@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  batchDistrictBoundaries,
   checkBoundaryGeometry,
+  extractDistrictBoundaries,
+  PROVINCES_BY_PLATE,
   fitBoundaryToKnownPoints,
   normalizeBoundaryGeometry,
   pickBoundaryFeature,
@@ -176,5 +179,91 @@ describe("yüklenen resmî sınır dosyasının denetimi", () => {
       ok: false,
       reason: "no_features",
     });
+  });
+});
+
+describe("bütün Türkiye ilçe sınırı dosyası", () => {
+  const square = (lng: number, lat: number) => ({
+    type: "Polygon",
+    coordinates: [
+      [
+        [lng, lat],
+        [lng + 0.2, lat],
+        [lng + 0.2, lat + 0.2],
+        [lng, lat + 0.2],
+        [lng, lat],
+      ],
+    ],
+  });
+  const feature = (properties: Record<string, unknown>, geometry: unknown) => ({
+    type: "Feature",
+    properties,
+    geometry,
+  });
+
+  it("81 il plaka sırasıyla tanımlıdır", () => {
+    expect(PROVINCES_BY_PLATE).toHaveLength(81);
+    expect(PROVINCES_BY_PLATE[20]).toBe("Diyarbakır");
+    expect(PROVINCES_BY_PLATE[33]).toBe("İstanbul");
+    expect(PROVINCES_BY_PLATE[80]).toBe("Düzce");
+  });
+
+  it("il merkezi ve diğer ilçeler adlarıyla çıkarılır; il adı yoksa plaka kodu kullanılır", () => {
+    const result = extractDistrictBoundaries({
+      type: "FeatureCollection",
+      features: [
+        feature({ IL_ADI: "DİYARBAKIR", ILCE_ADI: "SİLVAN" }, square(40.9, 38.0)),
+        feature({ IL_ADI: "BİLECİK", ILCE_ADI: "MERKEZ" }, square(29.9, 40.1)),
+        feature({ il_kodu: 72, ad: "KOZLUK" }, square(41.4, 38.1)),
+        feature({ foo: "bar" }, square(30, 39)),
+        feature({ IL_ADI: "VAN", ILCE_ADI: "ERCİŞ" }, { type: "Point", coordinates: [43, 39] }),
+      ],
+    });
+    expect(result.items.map((item) => `${item.city}/${item.district}`)).toEqual([
+      "Diyarbakır/Silvan",
+      "Bilecik/Merkez",
+      "Batman/KOZLUK",
+    ]);
+    expect(result.unnamed).toBe(1);
+    expect(result.invalid).toBe(1);
+  });
+
+  it("aynı ilçenin parçaları tek kayıtta birleşir", () => {
+    const result = extractDistrictBoundaries({
+      features: [
+        feature({ IL_ADI: "BALIKESİR", ILCE_ADI: "MARMARA" }, square(27.5, 40.6)),
+        feature({ IL_ADI: "BALIKESİR", ILCE_ADI: "MARMARA" }, square(27.8, 40.5)),
+      ],
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.geometry.type).toBe("MultiPolygon");
+    expect(result.items[0]?.geometry.coordinates).toHaveLength(2);
+  });
+
+  it("ülke dosyası [enlem, boylam] sırasındaysa bütün sınırlar çevrilir", () => {
+    const features = [];
+    for (let index = 0; index < 60; index += 1) {
+      // boylam 26..44, enlem 36..41 arası dağılmış; dosyada ters sırada
+      const lng = 26 + (index % 30) * 0.6;
+      const lat = 36 + (index % 5);
+      const swappedSquare = square(lat, lng);
+      features.push(feature({ IL_ADI: `İL${index}`, ILCE_ADI: `İLÇE${index}` }, swappedSquare));
+    }
+    const result = extractDistrictBoundaries({ features });
+    expect(result.swapped).toBe(true);
+    expect(result.items).toHaveLength(60);
+    expect(result.items[0]?.geometry.coordinates[0]?.[0]).toEqual([26, 36]);
+  });
+
+  it("yükleme parçaları sunucu sınırını aşmaz ve hiçbir ilçe kaybolmaz", () => {
+    const { items } = extractDistrictBoundaries({
+      features: [0, 1, 2, 3, 4].map((index) =>
+        feature({ IL_ADI: "KONYA", ILCE_ADI: `İLÇE ${index}` }, square(32 + index * 0.3, 37.5)),
+      ),
+    });
+    const one = JSON.stringify(items[0]?.geometry).length;
+    const batches = batchDistrictBoundaries(items, one * 2 + 20);
+    expect(batches.map((batch) => batch.length)).toEqual([2, 2, 1]);
+    expect(batches.flat()).toHaveLength(5);
   });
 });

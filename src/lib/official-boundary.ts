@@ -7,7 +7,12 @@
  * resmî sınır veritabanında saklanır; bu dosya yüklenen sınırı denetler.
  */
 import { foldRegionName, type RegionArea } from "./application-region";
-import { pointInOfficialGeometry, type OfficialGeometry } from "./official-region";
+import {
+  pointInOfficialGeometry,
+  regionFromOfficialFeature,
+  type OfficialGeometry,
+  type OfficialRegionFeature,
+} from "./official-region";
 
 export const BOUNDARY_MAX_POINTS = 250_000;
 /** Türkiye'yi rahatça kapsayan enlem/boylam aralığı (WGS84). */
@@ -228,4 +233,142 @@ export function pickBoundaryFeature(payload: unknown, area: RegionArea): Boundar
   const byCity = byDistrict.filter((feature) => propertyNames(feature).has(cityKey));
   if (byCity.length === 1) return { ok: true, geometry: byCity[0]?.geometry };
   return { ok: false, reason: "ambiguous" };
+}
+
+/** Plaka sırasıyla 81 il; il adı yazmayan resmî dosyalarda il kodundan ad bulmak için. */
+export const PROVINCES_BY_PLATE: readonly string[] = [
+  "Adana", "Adıyaman", "Afyonkarahisar", "Ağrı", "Amasya", "Ankara", "Antalya", "Artvin",
+  "Aydın", "Balıkesir", "Bilecik", "Bingöl", "Bitlis", "Bolu", "Burdur", "Bursa", "Çanakkale",
+  "Çankırı", "Çorum", "Denizli", "Diyarbakır", "Edirne", "Elazığ", "Erzincan", "Erzurum",
+  "Eskişehir", "Gaziantep", "Giresun", "Gümüşhane", "Hakkari", "Hatay", "Isparta", "Mersin",
+  "İstanbul", "İzmir", "Kars", "Kastamonu", "Kayseri", "Kırklareli", "Kırşehir", "Kocaeli",
+  "Konya", "Kütahya", "Malatya", "Manisa", "Kahramanmaraş", "Mardin", "Muğla", "Muş",
+  "Nevşehir", "Niğde", "Ordu", "Rize", "Sakarya", "Samsun", "Siirt", "Sinop", "Sivas",
+  "Tekirdağ", "Tokat", "Trabzon", "Tunceli", "Şanlıurfa", "Uşak", "Van", "Yozgat", "Zonguldak",
+  "Aksaray", "Bayburt", "Karaman", "Kırıkkale", "Batman", "Şırnak", "Bartın", "Ardahan",
+  "Iğdır", "Yalova", "Karabük", "Kilis", "Osmaniye", "Düzce",
+];
+
+const PLATE_KEYS = new Set(["ilkodu", "ilkod", "ilid", "ilno", "plaka", "plakakodu", "plakano", "ilplaka"]);
+const DISTRICT_NAME_KEYS = new Set(["ilce", "ilceadi", "ilcead", "district", "ad", "adi", "name", "text"]);
+
+function keyOf(value: string): string {
+  return foldRegionName(value).replace(/[^a-z0-9]/g, "");
+}
+
+/** İl adı yoksa il (plaka) kodundan adı bulur; ilçe adı yine dosyadan gelmelidir. */
+function regionFromPlateCode(feature: OfficialRegionFeature): RegionArea | null {
+  let city = "";
+  let district = "";
+  for (const [key, value] of Object.entries(feature.properties ?? {})) {
+    const name = keyOf(key);
+    if (PLATE_KEYS.has(name)) {
+      const plate = typeof value === "number" ? value : Number.parseInt(String(value), 10);
+      city = PROVINCES_BY_PLATE[plate - 1] ?? city;
+    } else if (DISTRICT_NAME_KEYS.has(name) && typeof value === "string" && value.trim()) {
+      district = value.trim();
+    }
+  }
+  return city && district ? { city, district } : null;
+}
+
+export type DistrictBoundary = { city: string; district: string; geometry: OfficialGeometry };
+
+export type DistrictExtraction = {
+  items: DistrictBoundary[];
+  /** İl ya da ilçe adı okunamayan sınır sayısı. */
+  unnamed: number;
+  /** Geometrisi bozuk ya da Türkiye/ilçe ölçüsüne uymayan sınır sayısı. */
+  invalid: number;
+  swapped: boolean;
+};
+
+/** Ülke dosyası sayılacak en az sınır sayısı; eksen sırası buna göre anlaşılır. */
+const COUNTRY_FILE_MIN_FEATURES = 50;
+
+/**
+ * Bütün Türkiye ilçe sınırı dosyasından (il merkezleri ve diğer ilçeler)
+ * her ilçenin adını ve sınırını çıkarır. Türkiye doğu-batı yönünde kuzey-güney
+ * yönünden çok daha geniştir; dosyanın tamamı tersini gösteriyorsa koordinatlar
+ * [enlem, boylam] sırasındadır ve çevrilir. Aynı ilçenin parçaları birleştirilir.
+ */
+export function extractDistrictBoundaries(payload: unknown): DistrictExtraction {
+  const root = (payload ?? {}) as { features?: unknown };
+  const features: OfficialRegionFeature[] = Array.isArray(root.features)
+    ? root.features.filter(
+        (item): item is OfficialRegionFeature => Boolean(item) && typeof item === "object",
+      )
+    : [];
+  let unnamed = 0;
+  let invalid = 0;
+  const parsed: DistrictBoundary[] = [];
+  const total = { minLng: Infinity, minLat: Infinity, maxLng: -Infinity, maxLat: -Infinity };
+  for (const feature of features) {
+    const geometry = normalizeBoundaryGeometry(feature.geometry);
+    if (!geometry) {
+      invalid += 1;
+      continue;
+    }
+    const region = regionFromOfficialFeature(feature) ?? regionFromPlateCode(feature);
+    if (!region) {
+      unnamed += 1;
+      continue;
+    }
+    const bounds = boundaryBounds(geometry);
+    total.minLng = Math.min(total.minLng, bounds.minLng);
+    total.maxLng = Math.max(total.maxLng, bounds.maxLng);
+    total.minLat = Math.min(total.minLat, bounds.minLat);
+    total.maxLat = Math.max(total.maxLat, bounds.maxLat);
+    parsed.push({ ...region, geometry });
+  }
+  const swapped =
+    parsed.length >= COUNTRY_FILE_MIN_FEATURES &&
+    total.maxLng - total.minLng < total.maxLat - total.minLat;
+
+  const merged = new Map<string, DistrictBoundary>();
+  for (const item of parsed) {
+    const geometry = swapped ? swapBoundaryAxes(item.geometry) : item.geometry;
+    const key = `${foldRegionName(item.city)}|${foldRegionName(item.district)}`;
+    const existing = merged.get(key);
+    merged.set(
+      key,
+      existing
+        ? {
+            ...existing,
+            geometry: {
+              type: "MultiPolygon",
+              coordinates: [...polygonsOf(existing.geometry), ...polygonsOf(geometry)],
+            },
+          }
+        : { ...item, geometry },
+    );
+  }
+  const items: DistrictBoundary[] = [];
+  for (const item of merged.values()) {
+    if (checkBoundaryGeometry(item.geometry) === null) items.push(item);
+    else invalid += 1;
+  }
+  return { items, unnamed, invalid, swapped };
+}
+
+/** Yüklemeyi sunucunun kabul ettiği boyutta parçalara böler. */
+export function batchDistrictBoundaries(
+  items: DistrictBoundary[],
+  maxJsonLength: number,
+): { city: string; district: string; geometryJson: string }[][] {
+  const batches: { city: string; district: string; geometryJson: string }[][] = [];
+  let current: { city: string; district: string; geometryJson: string }[] = [];
+  let size = 0;
+  for (const item of items) {
+    const geometryJson = JSON.stringify(item.geometry);
+    if (current.length > 0 && size + geometryJson.length > maxJsonLength) {
+      batches.push(current);
+      current = [];
+      size = 0;
+    }
+    current.push({ city: item.city, district: item.district, geometryJson });
+    size += geometryJson.length;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
 }

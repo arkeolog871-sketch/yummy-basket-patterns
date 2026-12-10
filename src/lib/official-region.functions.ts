@@ -82,3 +82,59 @@ export const refreshOfficialBoundary = createServerFn({ method: "POST" })
     const saved = await fetchBoundaryFromMidas(data.areaId);
     return { saved };
   });
+
+/** Kurucu paneli: bütün Türkiye ilçe sınırı dosyasının bir parçasını kaydeder. */
+export const uploadOfficialBoundaryBatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      fileName: z.string().trim().max(200).nullable(),
+      batchIndex: z.number().int().min(0).max(5000),
+      totalDistricts: z.number().int().min(1).max(5000),
+      items: z
+        .array(
+          z.object({
+            city: z.string().trim().min(2).max(60),
+            district: z.string().trim().min(2).max(60),
+            geometryJson: z.string().min(20).max(MAX_BOUNDARY_JSON_LENGTH),
+          }),
+        )
+        .min(1)
+        .max(400),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { assertFounder } = await import("./founder.server");
+    await assertFounder(context.supabase, context.userId, context.claims as never);
+    if (data.items.reduce((sum, item) => sum + item.geometryJson.length, 0) > MAX_BOUNDARY_JSON_LENGTH * 2) {
+      throw new Error("Yükleme parçası çok büyük.");
+    }
+    const items = data.items.map((item) => {
+      let geometry: unknown = null;
+      try {
+        geometry = JSON.parse(item.geometryJson);
+      } catch {
+        geometry = null;
+      }
+      return { city: item.city, district: item.district, geometry };
+    });
+    const { saveBoundaryBatch } = await import("./official-region.server");
+    const result = await saveBoundaryBatch({
+      items,
+      fileName: data.fileName,
+      userId: context.userId,
+    });
+    if (data.batchIndex === 0) {
+      const { logAudit } = await import("./audit.server");
+      await logAudit({
+        actorId: context.userId,
+        actorEmail: (context.claims as { email?: string } | null)?.email ?? null,
+        action: "official_boundary.bulk_upload",
+        entity: "official_region_boundaries",
+        entityId: null,
+        detail: { fileName: data.fileName, totalDistricts: data.totalDistricts },
+        status: "success",
+      });
+    }
+    return result;
+  });

@@ -99,4 +99,5 @@
 ## Resmî sınırın kayıtlı kopyası (10 Aralık 2026)
 - [x] Resmî ilçe sınırı veritabanında saklanır; konum önce bununla doğrulanır, MİDAS'a bağlı kalmaz
 - [x] Yönetici paneli → Bölgeler: sınır dosyası yükleme, MİDAS'tan alma, kayıt durumu
-- [ ] Silvan'ın resmî sınır dosyası yüklenecek (engel: MİDAS sunucudan yanıt vermiyor; dosyayı sahibi indirecek)
+- [x] Bütün Türkiye ilçe sınırı dosyasının tek seferde yüklenmesi (il merkezleri ve diğer ilçeler)
+- [ ] Ülke ilçe sınırı dosyası yüklenecek (engel: MİDAS sunucudan yanıt vermiyor; resmî dosyayı sahibi indirecek)

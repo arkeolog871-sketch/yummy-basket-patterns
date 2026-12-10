@@ -146,7 +146,7 @@ export async function lookupOfficialRegion(lat: number, lng: number): Promise<Of
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [areaRows, summary, near] = await Promise.all([
       activeServiceAreas(),
-      supabaseAdmin.from("official_region_boundaries").select("city, district"),
+      supabaseAdmin.from("official_region_boundaries").select("city, district").limit(2000),
       // Geometri yalnız nokta sınır kutusunun içindeyse indirilir.
       supabaseAdmin
         .from("official_region_boundaries")
@@ -207,7 +207,10 @@ export async function listOfficialBoundaryStatuses(): Promise<OfficialBoundarySt
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("official_region_boundaries")
-    .select("city, district, source, source_file_name, point_count, loaded_at");
+    .select("city, district, source, source_file_name, point_count, loaded_at")
+    .order("city_key")
+    .order("district_key")
+    .limit(2000);
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => ({
     city: row.city,
@@ -313,4 +316,78 @@ export async function fetchBoundaryFromMidas(areaId: string): Promise<BoundarySa
     live.geometry ? pointInOfficialGeometry(point.lng, point.lat, live.geometry) : false,
   ).length;
   return { pointCount: boundaryPointCount(live.geometry), inside, total: points.length };
+}
+
+export type BoundaryBatchItem = { city: string; district: string; geometry: unknown };
+
+/**
+ * Bütün Türkiye ilçe sınırı dosyasının bir parçasını kaydeder. Her sınır ayrı
+ * denetlenir; hizmet bölgesi olan ilçelerin sınırı ayrıca bölgedeki
+ * işletmelerin konumlarıyla sınanır ve uyuşmazsa parça hiç kaydedilmez.
+ */
+export async function saveBoundaryBatch(input: {
+  items: BoundaryBatchItem[];
+  fileName: string | null;
+  userId: string;
+}): Promise<{ saved: number; skipped: number }> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: areaRows, error: areaError } = await supabaseAdmin
+    .from("service_areas")
+    .select("city, district");
+  if (areaError) throw new Error(areaError.message);
+  const areas: RegionArea[] = areaRows ?? [];
+
+  const rows = new Map<string, {
+    city: string; district: string; city_key: string; district_key: string;
+    geometry: OfficialGeometry; min_lng: number; min_lat: number; max_lng: number; max_lat: number;
+    point_count: number; source: BoundarySource; source_file_name: string | null;
+    loaded_by: string; loaded_at: string;
+  }>();
+  let skipped = 0;
+  const loadedAt = new Date().toISOString();
+  for (const item of input.items) {
+    const geometry = normalizeBoundaryGeometry(item.geometry);
+    const cityKey = foldRegionName(item.city);
+    const districtKey = foldRegionName(item.district);
+    if (!geometry || !cityKey || !districtKey || checkBoundaryGeometry(geometry) !== null) {
+      skipped += 1;
+      continue;
+    }
+    const area = matchingArea(areas, item);
+    if (area) {
+      const points = await knownBusinessPoints(area);
+      const inside = points.filter((point) =>
+        pointInOfficialGeometry(point.lng, point.lat, geometry),
+      ).length;
+      if (points.length >= 3 && inside * 2 < points.length) {
+        throw new Error(
+          `Dosyadaki ${displayRegionName(item.district)} sınırı, bu ilçedeki işletmelerin konumlarıyla uyuşmuyor. Yükleme durduruldu; dosyanın resmî ilçe sınırı katmanı olduğunu kontrol edin.`,
+        );
+      }
+    }
+    const bounds = boundaryBounds(geometry);
+    rows.set(`${cityKey}|${districtKey}`, {
+      city: displayRegionName(item.city),
+      district: displayRegionName(item.district),
+      city_key: cityKey,
+      district_key: districtKey,
+      geometry,
+      min_lng: bounds.minLng,
+      min_lat: bounds.minLat,
+      max_lng: bounds.maxLng,
+      max_lat: bounds.maxLat,
+      point_count: boundaryPointCount(geometry),
+      source: "founder_upload",
+      source_file_name: input.fileName,
+      loaded_by: input.userId,
+      loaded_at: loadedAt,
+    });
+  }
+  if (rows.size > 0) {
+    const { error } = await supabaseAdmin
+      .from("official_region_boundaries")
+      .upsert([...rows.values()], { onConflict: "city_key,district_key" });
+    if (error) throw new Error(error.message);
+  }
+  return { saved: rows.size, skipped };
 }
