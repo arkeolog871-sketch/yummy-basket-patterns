@@ -85,6 +85,9 @@ describe("WhatsApp siparişi kaydı", () => {
       ordersTotal: 91,
       customers: 2,
       anonymous: 1,
+      whatsappOrderPeople: 1,
+      callPeople: 1,
+      whatsappChatPeople: 1,
     });
     expect(report.businesses[0]).toMatchObject({
       restaurantId: A,

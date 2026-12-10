@@ -166,17 +166,19 @@ function ReportBody({ report }: { report: ContactReport }) {
           icon={<ShoppingBag className="size-4" aria-hidden />}
           label="WhatsApp siparişi"
           value={String(report.totals.whatsappOrders)}
-          hint={formatPrice(report.totals.ordersTotal)}
+          hint={`${report.totals.whatsappOrderPeople} kişi · ${formatPrice(report.totals.ordersTotal)}`}
         />
         <Stat
           icon={<Phone className="size-4" aria-hidden />}
           label="Arama"
           value={String(report.totals.calls)}
+          hint={`${report.totals.callPeople} farklı kişi`}
         />
         <Stat
           icon={<MessageCircle className="size-4" aria-hidden />}
           label="WhatsApp'tan yazma"
           value={String(report.totals.whatsappChats)}
+          hint={`${report.totals.whatsappChatPeople} farklı kişi`}
         />
         <Stat
           icon={<Users className="size-4" aria-hidden />}
