@@ -12,12 +12,15 @@ import { normalizePhone } from "./phone";
 import {
   APPLICATION_PHONE_REQUIRED_MESSAGE,
   MAX_PHONE_CODES_PER_USER_PER_HOUR,
+  PHONE_CODE_PENDING_FOR_OTHER_MESSAGE,
   PHONE_CODE_SEND_FAILED_MESSAGE,
   PHONE_NOT_MOBILE_MESSAGE,
   PHONE_VERIFICATION_REQUIRED_MESSAGE,
   PHONE_VERIFICATION_UNAVAILABLE_MESSAGE,
   VENDOR_PHONE_REQUIRED_MESSAGE,
+  codeRowBelongsTo,
   isPhoneVerifiedFor,
+  pendingCodeOwnedByOther,
   isRestaurantPhoneVerified,
 } from "./phone-verification";
 
@@ -149,6 +152,12 @@ export async function sendPhoneCode(input: { userId: string; phone: string }): P
     .maybeSingle();
   if (readError) throw new Error(readError.message);
 
+  // Numara için başka bir hesabın geçerli kodu bekliyorsa üzerine yazılmaz:
+  // yoksa herhangi bir kullanıcı başkasının bekleyen kodunu geçersiz kılardı.
+  if (pendingCodeOwnedByOther(existing as CodeRow | null, input.userId, Date.now())) {
+    throw new Error(PHONE_CODE_PENDING_FOR_OTHER_MESSAGE);
+  }
+
   const code = randomInt(0, 10 ** OTP_CODE_LENGTH)
     .toString()
     .padStart(OTP_CODE_LENGTH, "0");
@@ -170,7 +179,8 @@ export async function sendPhoneCode(input: { userId: string; phone: string }): P
     await db
       .from("phone_verification_codes")
       .update({ code_hash: null, expires_at: null, updated_at: new Date().toISOString() })
-      .eq("phone", phone);
+      .eq("phone", phone)
+      .eq("user_id", input.userId);
     throw new Error(PHONE_CODE_SEND_FAILED_MESSAGE);
   }
   const ttl = Math.round(((issued.expiresAtMs ?? now) - now) / 60000);
@@ -197,6 +207,9 @@ export async function verifyPhoneCode(input: {
     .maybeSingle();
   if (error) throw new Error(error.message);
   const row = existing as CodeRow | null;
+  // Kod yalnız onu isteyen hesapça denenebilir. Başka hesabın denemesi kayda
+  // hiç dokunmaz: yoksa yanlış kod girerek başkasının doğrulamasını kilitlerdi.
+  if (!codeRowBelongsTo(row, input.userId)) throw new Error(OTP_INVALID_MESSAGE);
   const snapshot = toSnapshot(row);
   const now = Date.now();
   const can = evaluateCanVerify(snapshot, now);
@@ -230,7 +243,11 @@ export async function verifyPhoneCode(input: {
 
   if (row) {
     const next = nextAfterFailedAttempt(snapshot, now);
-    await db.from("phone_verification_codes").update(fromSnapshot(next)).eq("phone", phone);
+    await db
+      .from("phone_verification_codes")
+      .update(fromSnapshot(next))
+      .eq("phone", phone)
+      .eq("user_id", input.userId);
     if (next.lockedUntilMs) throw new Error(OTP_LOCK_MESSAGE);
   }
   throw new Error(OTP_INVALID_MESSAGE);

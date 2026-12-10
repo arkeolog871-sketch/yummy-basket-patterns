@@ -93,3 +93,33 @@ export function maskPhoneForDisplay(normalized: string): string {
   if (local.length !== 11) return local;
   return `${local.slice(0, 4)} *** ${local.slice(7, 9)} ${local.slice(9)}`;
 }
+
+// ------------------------------------------------- kod kaydının sahipliği
+
+export const PHONE_CODE_PENDING_FOR_OTHER_MESSAGE =
+  "Bu numaraya az önce bir doğrulama kodu gönderildi. Lütfen birkaç dakika sonra tekrar deneyin.";
+
+type CodeOwnership = {
+  user_id: string | null;
+  code_hash: string | null;
+  expires_at: string | null;
+};
+
+/** Kod kaydı bu hesabın isteğiyle mi oluştu? Kayıt yoksa deneme de yapılamaz. */
+export function codeRowBelongsTo(row: CodeOwnership | null, userId: string): boolean {
+  return Boolean(row && row.user_id && row.user_id === userId);
+}
+
+/**
+ * Numara için BAŞKA bir hesabın süresi dolmamış kodu bekliyor mu? Bekliyorsa
+ * yeni kod istenemez; süre dolunca numara yeniden istenebilir.
+ */
+export function pendingCodeOwnedByOther(
+  row: CodeOwnership | null,
+  userId: string,
+  nowMs: number,
+): boolean {
+  if (!row || !row.user_id || row.user_id === userId) return false;
+  if (!row.code_hash || !row.expires_at) return false;
+  return Date.parse(row.expires_at) > nowMs;
+}

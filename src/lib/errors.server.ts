@@ -2,6 +2,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { EMAIL_IN_TEXT } from "./error-noise";
 import { maskIpAddress } from "./trusted-ip";
 import { diagnosticBrowser } from "./diagnostic-browser";
+import { errorRepeatUpdate } from "./error-dedupe";
 
 const MESSAGE_LIMIT = 500;
 const STACK_LIMIT = 4_000;
@@ -57,14 +58,17 @@ export async function recordAppError(input: ErrorRecordInput): Promise<void> {
     if (existing) {
       await supabaseAdmin
         .from("app_errors")
-        .update({
-          occurrences: (existing.occurrences ?? 1) + 1,
-          last_seen_at: new Date().toISOString(),
-          ...(path ? { path } : {}),
-          // Son görülen tarayıcı: ilk kaydınki kalıyordu, 41 tekrarın
-          // kimden geldiği (bot mu kullanıcı mı) okunamıyordu.
-          ...(meta.userAgent ? { user_agent: meta.userAgent } : {}),
-        })
+        // Girişsiz tarayıcı bildirimi var olan kaydın içeriğini değiştiremez;
+        // yalnız sayaç ve son görülme ilerler (error-dedupe.ts).
+        .update(
+          errorRepeatUpdate({
+            source: input.source,
+            occurrences: existing.occurrences,
+            path,
+            userAgent: meta.userAgent,
+            nowIso: new Date().toISOString(),
+          }),
+        )
         .eq("id", existing.id);
       return;
     }

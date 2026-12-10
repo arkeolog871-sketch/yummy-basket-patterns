@@ -7,6 +7,7 @@ import { runServerFn } from "./public-error";
 import { normalizeSellerIdentity, sellerIdentitySchema } from "./seller-identity";
 import { checkApplicationRegion, regionErrorMessage } from "./application-region";
 import { assertOfficialRegionMatches } from "./official-region";
+import { assertCanReviewApplication } from "./application-review";
 
 /**
  * Başvuru formunda kurucu panelindeki işletme alanlarının TÜMÜ zorunludur:
@@ -301,6 +302,12 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
       if (application.status !== "pending") throw new Error("Bu başvuru zaten sonuçlandırılmış");
       // Bölge yöneticisi yalnızca kendi bölgesine yapılan başvuruyu sonuçlandırabilir.
       assertRegionAllowed(access, application.city, application.district);
+      // Bölge yöneticisi kendi başvurusunu sonuçlandıramaz (bağımsız inceleme).
+      assertCanReviewApplication({
+        reviewerIsOwner: access.isOwner,
+        reviewerId: context.userId,
+        applicantUserId: application.applicant_user_id,
+      });
       if (data.action === "approve") {
         await assertBusinessPhoneAvailable(application.contact_phone, application.id);
       }
