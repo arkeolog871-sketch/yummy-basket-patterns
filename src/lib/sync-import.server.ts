@@ -90,7 +90,7 @@ export async function runSyncImport(options: {
   // ad/görsel doldurma ve katalogu zenginleştirme iki yerde farklı
   // davranmasın diye kopyalanmıyor, paylaşılıyor.
   const { resolveCategories, lookupCatalog, contributeToCatalog, normalizeName } =
-    await import("./product-import.functions");
+    await import("./product-import.server");
 
   let created = 0;
   let updated = 0;

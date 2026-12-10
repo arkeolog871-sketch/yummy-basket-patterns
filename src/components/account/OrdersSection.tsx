@@ -44,6 +44,10 @@ export function OrdersSection() {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
         <p className="font-semibold">Henüz siparişiniz yok</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          WhatsApp'tan gönderdiğiniz siparişler burada listelenmez; onları işletmeyle WhatsApp
+          sohbetinizden takip edersiniz.
+        </p>
         <Button asChild className="mt-5 rounded-full">
           <Link to="/restoranlar">Restoranları keşfet</Link>
         </Button>

@@ -349,7 +349,7 @@ function VendorDashboard() {
             {orders.length === 0 ? (
               <EmptyState
                 title="Henüz sipariş yok"
-                description="Mağazanız açık olduğunda gelen siparişler burada anlık olarak listelenir."
+                description="Müşteriler siparişi kendi WhatsApp'larından doğrudan işletme telefonunuza yazar; bu siparişler burada görünmez. Lütfen WhatsApp'ınızı takip edin."
               />
             ) : (
               orders.map((order) => (

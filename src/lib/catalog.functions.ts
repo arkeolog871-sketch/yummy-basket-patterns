@@ -6,6 +6,7 @@ import {
   rankSearchMatch,
   searchTokens,
 } from "@/lib/catalog-search";
+import { chunk, fetchAllPages } from "@/lib/paged-fetch";
 
 const LIST_COLUMNS =
   "id, slug, name, tagline, category, sector, cuisines, rating, review_count, delivery_fee, delivery_type, delivery_minutes, min_order, cover_image_url, logo_url, address, district, city, latitude, longitude, maps_url, mobile_service, onsite_only, opens_at, closes_at, is_open_manual, is_featured";
@@ -22,21 +23,27 @@ export const listRestaurants = createServerFn({ method: "GET" })
     const { createPublicClient } = await import("./catalog.server");
     const supabase = createPublicClient();
 
-    let query = supabase
-      .from("restaurants")
-      .select(LIST_COLUMNS)
-      .eq("is_active", true)
-      // Elle sıralanan işletmeler önce (NULL en sona), sonra puana göre.
-      .order("display_order", { ascending: true, nullsFirst: false })
-      .order("rating", { ascending: false })
-      .limit(100);
+    // Liste sayfa sayfa sonuna kadar okunur: tek istekte 100 kayıtla
+    // sınırlıyken 101. işletme ne listede ne aramada görünüyordu.
+    const base = await fetchAllPages(async (from, to) => {
+      let query = supabase
+        .from("restaurants")
+        .select(LIST_COLUMNS)
+        .eq("is_active", true)
+        // Elle sıralanan işletmeler önce (NULL en sona), sonra puana göre.
+        .order("display_order", { ascending: true, nullsFirst: false })
+        .order("rating", { ascending: false })
+        // Sayfalar arasında sıra kaymasın diye sabit son anahtar.
+        .order("id", { ascending: true })
+        .range(from, to);
 
-    if (data.category) query = query.eq("category", data.category);
-    if (data.sector) query = query.eq("sector", data.sector);
+      if (data.category) query = query.eq("category", data.category);
+      if (data.sector) query = query.eq("sector", data.sector);
 
-    const { data: rows, error } = await query;
-    if (error) throw new Error(error.message);
-    const base: Array<NonNullable<typeof rows>[number]> = rows ?? [];
+      const { data: rows, error } = await query;
+      if (error) throw new Error(error.message);
+      return rows ?? [];
+    });
 
     // Ürün eklememiş işletme zaten sipariş alamaz (sepete eklenecek bir şey
     // yok); müşteri tarafı bunu manuel "yerinde hizmet" (onsite_only) ile
@@ -46,16 +53,30 @@ export const listRestaurants = createServerFn({ method: "GET" })
     if (base.length > 0) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: productRows, error: productsError } = await supabaseAdmin
-          .from("menu_items")
-          .select("restaurant_id")
-          .eq("is_available", true)
-          .in(
-            "restaurant_id",
-            base.map((row) => row.id),
+        // Kimlikler parçalara bölünür (istek adresi uzamasın) ve her parça
+        // sonuna kadar okunur (varsayılan 1000 satır sınırı işletmeyi yanlışlıkla
+        // "ürünsüz" göstermesin).
+        for (const ids of chunk(
+          base.map((row) => row.id),
+          100,
+        )) {
+          const productRows = await fetchAllPages(
+            async (from, to) => {
+              const { data: page, error: productsError } = await supabaseAdmin
+                .from("menu_items")
+                .select("restaurant_id")
+                .eq("is_available", true)
+                .in("restaurant_id", ids)
+                .order("id", { ascending: true })
+                .range(from, to);
+              if (productsError) throw new Error(productsError.message);
+              return page ?? [];
+            },
+            1000,
+            20_000,
           );
-        if (productsError) throw new Error(productsError.message);
-        for (const item of productRows ?? []) withProducts.add(item.restaurant_id);
+          for (const item of productRows) withProducts.add(item.restaurant_id);
+        }
       } catch (productsError) {
         // Servis anahtarı yoksa (yerel/ön izleme) hiçbir işletmeyi "ürünsüz"
         // sayma — var olan davranış bozulmasın.
@@ -65,7 +86,7 @@ export const listRestaurants = createServerFn({ method: "GET" })
     }
 
     const all: Array<
-      NonNullable<typeof rows>[number] & { matched_products?: string[]; has_products: boolean }
+      (typeof base)[number] & { matched_products?: string[]; has_products: boolean }
     > = base.map((row) => ({ ...row, has_products: withProducts.has(row.id) }));
     if (!data.search) return all;
 
@@ -90,12 +111,10 @@ export const listRestaurants = createServerFn({ method: "GET" })
         .from("menu_items")
         .select("restaurant_id, name")
         .eq("is_available", true)
-        .in(
-          "restaurant_id",
-          all.map((row) => row.id),
-        )
+        // İşletme kimliğiyle daraltılmaz: yüzlerce kimlik istek adresini
+        // taşırır. Listede olmayan işletmenin ürünü aşağıda zaten eşleşmez.
         .or(tokens.map((token) => `name.ilike.${productIlikePattern(token)}`).join(","))
-        .limit(500);
+        .limit(1000);
       if (itemsError) {
         // Ürün araması düşerse işletme araması yine çalışsın.
         console.error("[catalog] ürün araması:", itemsError.message);

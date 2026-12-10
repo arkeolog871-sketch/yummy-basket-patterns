@@ -650,6 +650,36 @@ function AuthPage() {
         ))}
       </div>
 
+      {vendorPortal ? null : (
+        <div
+          className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm"
+          role="group"
+          aria-label="Giriş veya kayıt"
+        >
+          {(
+            [
+              ["signin", "Giriş yap"],
+              ["signup", "Yeni hesap aç"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              data-testid={`auth-mode-${value}`}
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+              className={`rounded-full px-3 py-2 transition ${
+                mode === value
+                  ? "bg-card font-medium shadow-card"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <h1 className="mt-6 text-3xl" data-testid="auth-heading">
         {vendorPortal ? "İşletme girişi" : mode === "signin" ? "Giriş yap" : "Hesap oluştur"}
       </h1>

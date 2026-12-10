@@ -1,5 +1,15 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Günlük kullanım değerlendirmesi (10 Aralık 2026)
+
+- [x] Önizlemede açılış örtüsünün kalkmaması
+- [x] Giriş ekranında "Giriş yap / Yeni hesap aç" seçimi en üstte
+- [x] WhatsApp'a geçince sepet boşalmıyor; "Mesajı gönderdim" ve "Sepetime geri dön"
+- [x] İşletme paneli ve sipariş geçmişi metinleri WhatsApp siparişini anlatıyor
+- [x] İşletme listesi 100 kayıtta kesilmiyor (canlıda tam 100 etkin işletme vardı)
+- [ ] Kayıt olmadan gezinme (engel: sahibin kararı bekleniyor; şimdilik kayıt zorunlu)
+- [ ] Kapsamlı güvenlik taraması sonucu (tarama başlatıldı, sonuç bekleniyor)
+
 ## Seçilen güvenlik bulguları (9 Aralık 2026)
 
 - [x] Harita tarayıcı anahtarını yalnız kayıtlı alan adıyla eşleşen isteklere döndür; aksi halde mevcut OpenStreetMap seçeneğini kullan.
@@ -16,7 +26,7 @@
 - [ ] Harita anahtarının Google tarafındaki alan adı/API kısıtlarını doğrula (engel: harici Google Cloud ayarlarına erişim yok; uygulamadaki referrer alanı boş).
 - [x] Reklam sayaçlarına IP/reklam bazlı tekrar engeli ekle; anonim doğrudan sayaç çağrısını kapat.
 - [ ] İşletme telefon değişimini kurucu onayıyla uygula (engel: yeni onay akışı için kullanıcı kararı).
-- [ ] Giriş/kayıt akışını tarayıcıda uçtan uca doğrula (engel: önceden mevcut product-import.functions → otp.server → legal-audit.server istemci içe aktarma hatası; seçili güvenlik kapsamı dışında).
+- [x] Önizlemeyi durduran product-import.functions istemci içe aktarma hatası giderildi (yardımcılar product-import.server.ts'e taşındı); giriş ekranı önizlemede açılıyor.
 
 - [x] page_manager_roles tablosu + RLS + yardımcı fonksiyonlar (migration)
 - [x] founderExists kaynaklı menü görünürlüğü hatası

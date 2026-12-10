@@ -27,9 +27,15 @@ describe("toplu aktarımda yetki yolu", () => {
 
 describe("aktarım sunucu fonksiyonu", () => {
   const source = readFileSync(join(process.cwd(), "src/lib/product-import.functions.ts"), "utf8");
+  // Yetki yardımcısı sunucuya özel dosyada durur: işlevler dosyasından dışa
+  // açılınca tarayıcı paketine girip önizlemenin açılmasını engelliyordu.
+  const serverSource = readFileSync(
+    join(process.cwd(), "src/lib/product-import.server.ts"),
+    "utf8",
+  );
 
   it("panel kontrolünden önce vendor eşleşmesine bakıp Forbidden atmaz", () => {
-    expect(source).not.toMatch(/ownRestaurantId !== restaurantId/);
+    expect(serverSource).not.toMatch(/ownRestaurantId !== restaurantId/);
   });
 
   it("dört sunucu fonksiyonunun tamamı yetkiyi doğrular", () => {
@@ -47,7 +53,12 @@ describe("aktarım sunucu fonksiyonu", () => {
     }
   });
 
+  it("işlevler dosyası sunucu yardımcılarını dışa açmaz", () => {
+    expect(source).not.toMatch(/export (async )?function /);
+    expect(source).not.toMatch(/export \{ normalizeName \}/);
+  });
+
   it("restaurantId panel yolunda kapsam kontrolünden geçer", () => {
-    expect(source).toMatch(/assertRestaurantInScope\(access, restaurantId\)/);
+    expect(serverSource).toMatch(/assertRestaurantInScope\(access, restaurantId\)/);
   });
 });

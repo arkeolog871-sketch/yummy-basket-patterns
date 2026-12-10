@@ -215,8 +215,11 @@ function CheckoutPage() {
       return;
     }
     // WhatsApp tıklamanın içinde, beklemeden açılır (tarayıcı engellemez).
-    // Sayfa ana sayfaya atmaz: sepet boşalır ve "WhatsApp'ı tekrar aç"
-    // düğmeli onay ekranı kalır; WhatsApp açılmazsa müşteri oradan açar.
+    // Sayfa ana sayfaya atmaz: "WhatsApp'ı aç" düğmeli onay ekranı kalır;
+    // WhatsApp açılmazsa müşteri oradan açar. Sepet BOŞALTILMAZ: WhatsApp'a
+    // geçmek siparişin gönderildiği anlamına gelmez, müşteri vazgeçerse
+    // ürünlerini yeniden seçmek zorunda kalıyordu. Sepeti müşteri
+    // "Gönderdim" diyerek kendisi kapatır.
     // Sipariş uygulamada oluşmaz; kurucu raporu için dokunuş ve sepet
     // (ürün ve adet; fiyatı sunucu menüden alır) arka planda kaydedilir.
     trackContact({
@@ -227,7 +230,6 @@ function CheckoutPage() {
     });
     openWhatsAppHref(href);
     setSentHref({ href, businessName: cart.restaurant.name });
-    cart.clear();
   };
   if (sentHref) {
     return (
@@ -238,6 +240,9 @@ function CheckoutPage() {
           Sipariş detayları {sentHref.businessName} için WhatsApp mesajına yazıldı. Siparişin
           işletmeye ulaşması için WhatsApp'ta <strong>Gönder</strong>'e basın. Sipariş bundan sonra
           WhatsApp'ta işletmeyle birlikte yürür.
+        </p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Sepetiniz duruyor; mesajı göndermediyseniz kaldığınız yerden devam edebilirsiniz.
         </p>
         <Button asChild size="lg" className="mt-6 w-full rounded-full">
           <a
@@ -252,8 +257,25 @@ function CheckoutPage() {
             WhatsApp'ı aç
           </a>
         </Button>
-        <Button asChild variant="ghost" className="mt-3 rounded-full">
-          <Link to="/">Ana sayfaya dön</Link>
+        <Button
+          variant="outline"
+          size="lg"
+          className="mt-3 w-full rounded-full"
+          data-testid="whatsapp-order-done"
+          onClick={() => {
+            cart.clear();
+            void navigate({ to: "/" });
+          }}
+        >
+          Mesajı gönderdim, sepeti boşalt
+        </Button>
+        <Button
+          variant="ghost"
+          className="mt-2 rounded-full"
+          data-testid="whatsapp-order-back"
+          onClick={() => setSentHref(null)}
+        >
+          Sepetime geri dön
         </Button>
       </div>
     );

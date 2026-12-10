@@ -8,7 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { runServerFn } from "./public-error";
-import { assertImportAccess } from "./product-import.functions";
+import { assertImportAccess } from "./product-import.server";
 
 export type SyncTokenRow = {
   id: string;

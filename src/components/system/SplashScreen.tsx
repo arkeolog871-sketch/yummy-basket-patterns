@@ -27,11 +27,17 @@ export function SplashScreen({ ready }: { ready: boolean }) {
   }, []);
 
   useEffect(() => {
-    if ((!ready && !timedOut) || fading) return;
+    if (!ready && !timedOut) return;
     setFading(true);
+  }, [ready, timedOut]);
+
+  // Kaldırma ayrı etkide: tek etkideyken `fading` değişince zamanlayıcı
+  // temizleniyor, örtü görünmez hâlde sayfada sonsuza kadar kalıyordu.
+  useEffect(() => {
+    if (!fading) return;
     const timer = setTimeout(() => setVisible(false), 320);
     return () => clearTimeout(timer);
-  }, [ready, timedOut, fading]);
+  }, [fading]);
 
   if (!visible) return null;
 

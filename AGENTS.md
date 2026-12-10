@@ -119,3 +119,7 @@ Uygulamada görünen iletişim: silvancebimde@gmail.com ve 0850 885 43 98
 (`site_settings.founder_contact_*`, `platform_identity.email/phone`, yedek değer
 `DEFAULT_FOUNDER_CONTACT`). Kurucunun kişisel e-postasını veya cep telefonunu
 koda, yasal metinlere ya da görünür alanlara yazma.
+
+- `*.functions.ts` files export only `createServerFn` declarations and types; helpers that reach `*.server.ts` live in a sibling `*.server.ts`, because an exported helper stays in the browser bundle and its server imports stop the client build (preview stuck on the splash).
+- Public business listing must read every page (`fetchAllPages`), never a fixed row limit, because search runs in memory over that list and businesses past the limit become unfindable.
+- Opening WhatsApp from checkout must not empty the cart; only the customer's own "sent" confirmation does, since the handoff does not prove the message was sent.
