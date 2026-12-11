@@ -62,3 +62,14 @@ describe("sayaç başlangıcı", () => {
     expect(contactCountSince(1, new Date("2026-12-20T10:00:00Z"))).toBe("2026-12-19T10:00:00.000Z");
   });
 });
+
+describe("Yönlendirmeler telefonda yana kaymaz", () => {
+  it("işletme ve müşteri listeleri tablo değil, sabit genişlik yok", async () => {
+    const { readFileSync } = await import("node:fs");
+    const panel = readFileSync("src/components/founder/ContactReportPanel.tsx", "utf8");
+    expect(panel).not.toContain("overflow-x-auto");
+    expect(panel).not.toMatch(/min-w-\[\d+px\]/);
+    expect(panel).toContain('data-testid="contact-report-businesses"');
+    expect(panel).toContain('data-testid="contact-report-customers"');
+  });
+});

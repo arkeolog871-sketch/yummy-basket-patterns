@@ -160,6 +160,50 @@ function ActivityItem({ entry }: { entry: ContactActivityEntry }) {
   );
 }
 
+/** Tablo yerine satır içi sayılar: telefonda yana kaydırma gerekmez.
+ * Sıfır olan sayı yazılmaz. */
+function CountChips({
+  orders,
+  ordersTotal,
+  calls,
+  chats,
+  extra,
+}: {
+  orders: number;
+  ordersTotal: number;
+  calls: number;
+  chats: number;
+  extra: string;
+}) {
+  const chip = "inline-flex items-center gap-1 tabular-nums";
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+      {orders ? (
+        <span className={`${chip} text-foreground`}>
+          <ShoppingBag className="size-3.5" aria-hidden />
+          {orders} sipariş · {formatPrice(ordersTotal)}
+        </span>
+      ) : null}
+      {calls ? (
+        <span className={chip}>
+          <Phone className="size-3.5" aria-hidden />
+          {calls} arama
+        </span>
+      ) : null}
+      {chats ? (
+        <span className={chip}>
+          <MessageCircle className="size-3.5" aria-hidden />
+          {chats} yazma
+        </span>
+      ) : null}
+      <span className={chip}>
+        <Users className="size-3.5" aria-hidden />
+        {extra}
+      </span>
+    </p>
+  );
+}
+
 function ReportBody({ report }: { report: ContactReport }) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const activity =
@@ -203,34 +247,20 @@ function ReportBody({ report }: { report: ContactReport }) {
         {report.businesses.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">Bu dönemde kayıt yok.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">İşletme</th>
-                  <th className="py-2 pr-3 text-right font-medium">WhatsApp sipariş</th>
-                  <th className="py-2 pr-3 text-right font-medium">Tutar</th>
-                  <th className="py-2 pr-3 text-right font-medium">Arama</th>
-                  <th className="py-2 pr-3 text-right font-medium">WhatsApp yazma</th>
-                  <th className="py-2 text-right font-medium">Farklı müşteri</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.businesses.map((row) => (
-                  <tr key={row.restaurantId} className="border-t">
-                    <td className="py-2 pr-3">{row.name}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.whatsappOrders}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {row.whatsappOrders ? formatPrice(row.ordersTotal) : "—"}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.calls}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.whatsappChats}</td>
-                    <td className="py-2 text-right tabular-nums">{row.customers}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="mt-2 divide-y" data-testid="contact-report-businesses">
+            {report.businesses.map((row) => (
+              <li key={row.restaurantId} className="py-2.5">
+                <p className="text-sm font-medium [overflow-wrap:anywhere]">{row.name}</p>
+                <CountChips
+                  orders={row.whatsappOrders}
+                  ordersTotal={row.ordersTotal}
+                  calls={row.calls}
+                  chats={row.whatsappChats}
+                  extra={`${row.customers} kişi`}
+                />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
@@ -242,45 +272,32 @@ function ReportBody({ report }: { report: ContactReport }) {
         {report.customers.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">Bu dönemde hesabı bilinen kayıt yok.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Müşteri</th>
-                  <th className="py-2 pr-3 text-right font-medium">WhatsApp sipariş</th>
-                  <th className="py-2 pr-3 text-right font-medium">Tutar</th>
-                  <th className="py-2 pr-3 text-right font-medium">Arama</th>
-                  <th className="py-2 pr-3 text-right font-medium">WhatsApp yazma</th>
-                  <th className="py-2 pr-3 text-right font-medium">İşletme</th>
-                  <th className="py-2 text-right font-medium">Son</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.customers.map((row) => (
-                  <tr key={row.userId} className="border-t align-top">
-                    <td className="py-2 pr-3">
-                      <span className="block">{contactCustomerLabel(row)}</span>
-                      {personLine(row) ? (
-                        <span className="block text-xs text-muted-foreground">
-                          {personLine(row)}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.whatsappOrders}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {row.whatsappOrders ? formatPrice(row.ordersTotal) : "—"}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.calls}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.whatsappChats}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.businesses}</td>
-                    <td className="py-2 text-right text-xs text-muted-foreground">
-                      {formatDateTime(row.lastAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="mt-2 divide-y" data-testid="contact-report-customers">
+            {report.customers.map((row) => (
+              <li key={row.userId} className="py-2.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+                    {contactCustomerLabel(row)}
+                  </p>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {formatDateTime(row.lastAt)}
+                  </span>
+                </div>
+                {personLine(row) ? (
+                  <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                    {personLine(row)}
+                  </p>
+                ) : null}
+                <CountChips
+                  orders={row.whatsappOrders}
+                  ordersTotal={row.ordersTotal}
+                  calls={row.calls}
+                  chats={row.whatsappChats}
+                  extra={`${row.businesses} işletme`}
+                />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
