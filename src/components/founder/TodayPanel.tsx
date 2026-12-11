@@ -89,31 +89,29 @@ function Figure({ label, value }: { label: string; value: number }) {
   );
 }
 
-function PressFigure({ label, count }: { label: string; count: ContactPressCount }) {
+function PressCell({ count }: { count: ContactPressCount }) {
   return (
-    <div className="px-2 text-center">
-      <p className="text-2xl font-semibold tabular-nums">{count.people}</p>
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className="text-[11px] text-muted-foreground tabular-nums">{count.presses} basış</p>
-    </div>
+    <span className="text-center tabular-nums">
+      <span className="text-base font-semibold">{count.people}</span>{" "}
+      <span className="text-[11px] text-muted-foreground">({count.presses})</span>
+    </span>
   );
 }
 
 function PressRow({ title, period }: { title: string; period: ContactPressPeriod }) {
   return (
-    <div>
-      <p className="px-4 pt-3 text-xs font-medium text-muted-foreground">{title}</p>
-      <div className="grid grid-cols-3 divide-x divide-border py-2">
-        <PressFigure label="kişi aradı" count={period.calls} />
-        <PressFigure label="kişi WhatsApp'tan yazdı" count={period.whatsappChats} />
-        <PressFigure label="kişi WhatsApp siparişi" count={period.whatsappOrders} />
-      </div>
+    <div className="grid grid-cols-[4.5rem_1fr_1fr_1fr] items-center px-3 py-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{title}</span>
+      <PressCell count={period.calls} />
+      <PressCell count={period.whatsappChats} />
+      <PressCell count={period.whatsappOrders} />
     </div>
   );
 }
 
 /**
- * Arama ve WhatsApp düğmelerine basanlar (bugün ve son 7 gün). Ayrıntı:
+ * Arama ve WhatsApp düğmelerine basanlar (bugün ve son 7 gün), kısa tablo:
+ * her hücrede kişi sayısı, parantez içinde basış. Dokununca ayrıntı:
  * Siparişler → Yönlendirmeler.
  */
 function ContactPressesCard({ onOpen }: { onOpen: Open }) {
@@ -134,16 +132,21 @@ function ContactPressesCard({ onOpen }: { onOpen: Open }) {
         className="mt-2 block w-full divide-y divide-border rounded-2xl border border-border bg-card text-left transition-colors hover:bg-muted/40"
       >
         {counts.isLoading ? (
-          <p className="px-4 py-4 text-sm text-muted-foreground">Yükleniyor…</p>
+          <p className="px-3 py-2 text-sm text-muted-foreground">Yükleniyor…</p>
         ) : !counts.data ? (
-          <p className="px-4 py-4 text-sm text-muted-foreground">Sayılar alınamadı.</p>
+          <p className="px-3 py-2 text-sm text-muted-foreground">Sayılar alınamadı.</p>
         ) : (
           <>
+            <div className="grid grid-cols-[4.5rem_1fr_1fr_1fr] items-center px-3 py-1.5 text-center text-[11px] text-muted-foreground">
+              <span className="flex items-center text-left">
+                kişi (basış) <ChevronRight className="size-3.5" />
+              </span>
+              <span>Arama</span>
+              <span>WhatsApp yazma</span>
+              <span>WhatsApp sipariş</span>
+            </div>
             <PressRow title="Bugün" period={counts.data.today} />
-            <PressRow title="Son 7 gün" period={counts.data.week} />
-            <p className="flex items-center justify-between px-4 py-2.5 text-xs text-muted-foreground">
-              Kim, hangi işletme: Yönlendirmeler <ChevronRight className="size-4" />
-            </p>
+            <PressRow title="7 gün" period={counts.data.week} />
           </>
         )}
       </button>

@@ -56,7 +56,7 @@ export function CallButton({
           type="button"
           size="icon"
           onClick={goToSignUp}
-          className="size-[44px] shrink-0 touch-manipulation rounded-full shadow-glow [&_svg]:size-[20px]"
+          className="h-16 w-24 shrink-0 touch-manipulation rounded-full shadow-glow [&_svg]:size-7"
           aria-label={`${businessName} işletmesini aramak için kayıt ol`}
           title="Aramak için kayıt ol"
           data-testid="business-call-signup"
@@ -69,7 +69,7 @@ export function CallButton({
             size="icon"
             variant="outline"
             onClick={goToSignUp}
-            className="size-[44px] shrink-0 touch-manipulation rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-[20px]"
+            className="h-16 w-24 shrink-0 touch-manipulation rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-7"
             aria-label={`${businessName} işletmesine WhatsApp'tan yazmak için kayıt ol`}
             title="WhatsApp'tan yazmak için kayıt ol"
             data-testid="business-whatsapp-signup"
@@ -98,7 +98,7 @@ export function CallButton({
         <Button
           asChild
           size="icon"
-          className="size-[44px] shrink-0 rounded-full shadow-glow [&_svg]:size-[20px]"
+          className="h-16 w-24 shrink-0 rounded-full shadow-glow [&_svg]:size-7"
         >
           <a
             href={telHref}
@@ -115,7 +115,7 @@ export function CallButton({
             asChild
             size="icon"
             variant="outline"
-            className="size-[44px] shrink-0 rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-[20px]"
+            className="h-16 w-24 shrink-0 rounded-full text-whatsapp hover:text-whatsapp [&_svg]:size-7"
           >
             <a
               href={waHref}
