@@ -55,28 +55,17 @@ async function loadUsers(): Promise<{
   users: AdminUser[];
   nameById: Map<string, string | null>;
 }> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-  const users: AdminUser[] = [];
-  for (let page = 1; page <= 5; page += 1) {
-    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
-    if (error) throw new Error(error.message);
-    users.push(
-      ...data.users.map((user) => ({
-        id: user.id,
-        email: user.email ?? null,
-        created_at: user.created_at,
-      })),
-    );
-    if (data.users.length < 200) break;
-  }
-
-  const profiles = await supabaseAdmin.from("profiles").select("id, full_name");
-  if (profiles.error) throw new Error(profiles.error.message);
+  const { listAllAuthUsers, listAllProfileContacts } = await import("./admin-users.server");
+  const [authUsers, profiles] = await Promise.all([listAllAuthUsers(), listAllProfileContacts()]);
+  const users: AdminUser[] = authUsers.map((user) => ({
+    id: user.id,
+    email: user.email ?? null,
+    created_at: user.created_at,
+  }));
 
   return {
     users: users.sort((a, b) => b.created_at.localeCompare(a.created_at)),
-    nameById: new Map((profiles.data ?? []).map((row) => [row.id, row.full_name])),
+    nameById: new Map(profiles.map((row) => [row.id, row.full_name])),
   };
 }
 
