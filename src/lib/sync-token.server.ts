@@ -50,13 +50,50 @@ export async function resolveSyncToken(header: string | null): Promise<SyncToken
   const tokenHash = await hashSyncToken(token);
   const { data, error } = await supabaseAdmin
     .from("restaurant_sync_tokens")
-    .select("id, restaurant_id")
+    .select("id, restaurant_id, created_by")
     .eq("token_hash", tokenHash)
     .is("revoked_at", null)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
+  if (!(await syncTokenCreatorStillAuthorized(data.created_by, data.restaurant_id))) return null;
   return { tokenId: data.id, restaurantId: data.restaurant_id };
+}
+
+/**
+ * Jetonu üreten hesap işletme üzerindeki yetkisini kaybettiyse jeton da
+ * geçersizdir: işletme sorumlusu değişince eski sorumlunun bildiği jeton
+ * ürünleri değiştirmeye devam edemesin. Üreten hesap hâlâ o işletmenin
+ * sorumlusu, kurucu ya da etkin bölge yöneticisi olmalı; üreteni bilinmeyen
+ * jeton kabul edilmez (kapalı başarısız).
+ */
+export async function syncTokenCreatorStillAuthorized(
+  createdBy: string | null,
+  restaurantId: string,
+): Promise<boolean> {
+  if (!createdBy) return false;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [assignment, founder, manager] = await Promise.all([
+    supabaseAdmin
+      .from("vendor_assignments")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", createdBy)
+      .eq("restaurant_id", restaurantId),
+    supabaseAdmin
+      .from("user_roles")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", createdBy)
+      .eq("role", "founder"),
+    supabaseAdmin
+      .from("page_manager_roles")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", createdBy)
+      .eq("is_active", true),
+  ]);
+  for (const result of [assignment, founder, manager]) {
+    if (result.error) throw new Error(result.error.message);
+  }
+  return Boolean(assignment.count || founder.count || manager.count);
 }
 
 /**

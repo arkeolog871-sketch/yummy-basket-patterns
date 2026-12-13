@@ -11,7 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   getComplianceOverview,
-  getPlatformIdentity,
+  getPlatformIdentityForFounder,
   publishLegalPackage,
   updatePlatformIdentity,
 } from "@/lib/compliance.functions";
@@ -26,12 +26,12 @@ const KEYS = Object.keys(IDENTITY_LABELS) as Key[];
 /** Kurucu: Hukuk ve Uyum Merkezi + Platform Kimliği. */
 export function CompliancePanel() {
   const fetchOverview = useServerFn(getComplianceOverview);
-  const fetchIdentity = useServerFn(getPlatformIdentity);
+  const fetchIdentity = useServerFn(getPlatformIdentityForFounder);
   const saveIdentity = useServerFn(updatePlatformIdentity);
   const publishLegal = useServerFn(publishLegalPackage);
   const qc = useQueryClient();
   const overview = useQuery({ queryKey: ["compliance-overview"], queryFn: () => fetchOverview() });
-  const identity = useQuery({ queryKey: ["platform-identity"], queryFn: () => fetchIdentity() });
+  const identity = useQuery({ queryKey: ["platform-identity", "founder"], queryFn: () => fetchIdentity() });
   const [form, setForm] = useState<Record<Key, string>>(
     () => Object.fromEntries(KEYS.map((k) => [k, ""])) as Record<Key, string>,
   );

@@ -3,27 +3,52 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { runServerFn } from "./public-error";
 import { LEGAL_VERSIONS, NO_COMPANY_MARK } from "./legal";
-import { identityMissingFields, type PlatformIdentity } from "./compliance";
+import {
+  identityMissingFields,
+  PUBLIC_IDENTITY_COLUMNS,
+  type PlatformIdentity,
+  type PublicPlatformIdentity,
+} from "./compliance";
 
 const channel = z.enum(["sms", "email", "push", "call"]);
 
-/** Herkese açık platform kimliği + yayına hazırlık durumu. */
+/**
+ * Herkese açık platform kimliği: yalnız yasal metinlerde zaten yayımlanan
+ * alanlar (hizmet sağlayıcı bilgileri). Yetkili kişi ve yayına hazırlık
+ * durumu buradan dönmez; onlar için `getPlatformIdentityForFounder`.
+ */
 export const getPlatformIdentity = createServerFn({ method: "GET" }).handler(async () =>
   runServerFn(async () => {
-    // Yasal olarak herkese açık olması gereken kimlik alanları; tablo doğrudan
-    // okunamaz, yalnız bu sabit sütun listesi sunucudan döner.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("platform_identity")
-      .select(
-        "legal_name, brand_name, mersis_no, tax_office, tax_no, address, phone, email, kep_address, kvkk_contact, authorized_person",
-      )
+      .select(PUBLIC_IDENTITY_COLUMNS.join(", "))
       .eq("id", "default")
       .maybeSingle();
-    const identity = (data ?? {}) as PlatformIdentity;
-    return { identity, missing: identityMissingFields(identity) };
+    const identity = (data ?? {}) as unknown as PublicPlatformIdentity;
+    return { identity };
   }),
 );
+
+/** Kurucu paneli: bütün kimlik alanları + eksik alan listesi. Yalnız kurucu. */
+export const getPlatformIdentityForFounder = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      const { assertFounder } = await import("./founder.server");
+      await assertFounder(context.supabase, context.userId, context.claims as never);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data } = await supabaseAdmin
+        .from("platform_identity")
+        .select(
+          "legal_name, brand_name, mersis_no, tax_office, tax_no, address, phone, email, kep_address, kvkk_contact, authorized_person",
+        )
+        .eq("id", "default")
+        .maybeSingle();
+      const identity = (data ?? {}) as PlatformIdentity;
+      return { identity, missing: identityMissingFields(identity) };
+    }),
+  );
 
 export const updatePlatformIdentity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

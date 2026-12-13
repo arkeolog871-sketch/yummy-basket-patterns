@@ -72,3 +72,14 @@ describe("senkron ucu sözleşmesi", () => {
     expect(source).toContain("SYNC_MAX_BYTES");
   });
 });
+
+describe("eski sorumlunun jetonu", () => {
+  const server = readFileSync(join(process.cwd(), "src/lib/sync-token.server.ts"), "utf8");
+
+  it("jetonu üreten hesabın yetkisi sürmüyorsa jeton reddedilir", () => {
+    expect(server).toMatch(
+      /if \(!\(await syncTokenCreatorStillAuthorized\(data\.created_by, data\.restaurant_id\)\)\) return null;/,
+    );
+    expect(server).toMatch(/if \(!createdBy\) return false;/);
+  });
+});

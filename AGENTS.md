@@ -135,3 +135,5 @@ koda, yasal metinlere ya da görünür alanlara yazma.
 - Phone code rows belong to the requesting account: verify/failure writes need matching `user_id`, and another account's unexpired code is never overwritten.
 - A non-owner panel reviewer cannot decide their own application (`assertCanReviewApplication`); approval grants control of the business.
 - Unauthenticated error reports only advance an existing `app_errors` row's counter and last-seen (`errorRepeatUpdate`).
+- Signed-out platform identity reads return only `PUBLIC_IDENTITY_COLUMNS` (the fields legal pages publish); everything else goes through the founder-checked function, so unpublished identity fields never reach anonymous callers.
+- A product sync token is valid only while its creator still has authority over the business, and removing a vendor assignment revokes that business's tokens (DB trigger), so a replaced vendor cannot keep changing the catalog.

@@ -14,6 +14,25 @@ export type PlatformIdentity = {
   authorized_person?: string | null;
 };
 
+/**
+ * Oturum açmadan okunabilen kimlik alanları: yalnız yasal metinlerin
+ * ({{PLATFORM_*}} değişkenleri) herkese gösterdiği sütunlar. Yetkili kişi
+ * gibi metinlerde yer almayan alanlar buraya eklenmez.
+ */
+export const PUBLIC_IDENTITY_COLUMNS = [
+  "legal_name",
+  "brand_name",
+  "mersis_no",
+  "tax_office",
+  "tax_no",
+  "address",
+  "phone",
+  "email",
+  "kep_address",
+  "kvkk_contact",
+] as const satisfies readonly (keyof PlatformIdentity)[];
+export type PublicPlatformIdentity = Pick<PlatformIdentity, (typeof PUBLIC_IDENTITY_COLUMNS)[number]>;
+
 export const IDENTITY_LABELS: Record<keyof PlatformIdentity, string> = {
   legal_name: "Ticari unvan / ad-soyad",
   brand_name: "Marka",
