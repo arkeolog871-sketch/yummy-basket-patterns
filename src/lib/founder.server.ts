@@ -189,15 +189,17 @@ export async function ensureBusinessVendorAccount(
   }
 
   let matchedUserId: string | null = null;
-  for (let page = 1; page <= 10 && !matchedUserId; page += 1) {
+  // 10 × 200 sayfa sınırı 2000 hesapta bitiyordu; ötesindeki e-posta
+  // bulunamayıp aynı adresle yeni hesap açılmaya çalışılırdı.
+  for (let page = 1; page <= 100 && !matchedUserId; page += 1) {
     const { data: users, error: usersError } = await supabaseAdmin.auth.admin.listUsers({
       page,
-      perPage: 200,
+      perPage: 1000,
     });
     if (usersError) throw new Error(usersError.message);
     matchedUserId =
       users.users.find((user) => user.email?.trim().toLowerCase() === email)?.id ?? null;
-    if (users.users.length < 200) break;
+    if (users.users.length < 1000) break;
   }
 
   let created = false;

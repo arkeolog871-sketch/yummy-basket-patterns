@@ -15,7 +15,6 @@ import {
   SITE_SETTINGS_COLUMNS_WITH_TYPOGRAPHY,
 } from "./typography";
 import type { Json } from "@/integrations/supabase/types";
-import type { User } from "@supabase/supabase-js";
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Geçerli bir renk kodu girin");
 
@@ -1085,19 +1084,10 @@ export const listUsers = createServerFn({ method: "GET" })
     await assertFounder(context.supabase, context.userId, context.claims as never);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // listUsers tek sayfa döner (varsayılan perPage 200); 200'den fazla
-    // kullanıcıda geri kalanlar panelde hiç görünmezdi. Tükenene kadar
-    // sayfalanır (makul bir üst sınırla — sonsuz döngüye karşı).
-    const allUsers: User[] = [];
-    for (let page = 1; page <= 50; page += 1) {
-      const { data: pageData, error: pageError } = await supabaseAdmin.auth.admin.listUsers({
-        page,
-        perPage: 200,
-      });
-      if (pageError) throw new Error(pageError.message);
-      allUsers.push(...pageData.users);
-      if (pageData.users.length < 200) break;
-    }
+    // Kullanıcılar ve profiller sonuna kadar sayfalanır: tek istek en fazla
+    // 1000 profil satırı döndürür, fazlasının adı ve telefonu görünmezdi.
+    const { listAllAuthUsers, listAllProfileContacts } = await import("./admin-users.server");
+    const [allUsers, profiles] = await Promise.all([listAllAuthUsers(), listAllProfileContacts()]);
 
     const { data: roles, error: rolesError } = await supabaseAdmin
       .from("user_roles")
@@ -1109,13 +1099,8 @@ export const listUsers = createServerFn({ method: "GET" })
       .select("user_id, restaurant_id");
     if (assignError) throw new Error(assignError.message);
 
-    const { data: profiles, error: profilesError } = await supabaseAdmin
-      .from("profiles")
-      .select("id, phone, full_name");
-    if (profilesError) throw new Error(profilesError.message);
-
-    const phoneByUser = new Map((profiles ?? []).map((row) => [row.id, row.phone]));
-    const fullNameByUser = new Map((profiles ?? []).map((row) => [row.id, row.full_name]));
+    const phoneByUser = new Map(profiles.map((row) => [row.id, row.phone]));
+    const fullNameByUser = new Map(profiles.map((row) => [row.id, row.full_name]));
     const rolesByUser = new Map<string, string[]>();
     for (const row of roles ?? []) {
       const bucket = rolesByUser.get(row.user_id);
