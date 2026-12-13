@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseExactOtpCode } from "@/lib/otp";
+import { VENDOR_EMAIL_CODE_LOGIN_ENABLED } from "@/lib/registration-options";
 
 const identifierSchema = z.object({
   identifier: z
@@ -15,6 +16,8 @@ const GENERIC_SEND_ERROR =
   "Kod e-postası şu anda gönderilemedi. Lütfen birkaç saniye sonra tekrar deneyin.";
 const GENERIC_VERIFY_ERROR = "Girdiğiniz kod hatalı veya süresi dolmuş";
 const GENERIC_RATE_ERROR = "Çok fazla deneme yaptınız. Lütfen kısa süre sonra tekrar deneyin.";
+const VENDOR_CODE_LOGIN_OFF =
+  "İşletme girişi artık Google, Apple veya şifrenizle yapılıyor. E-posta koduyla giriş kapatıldı.";
 const MIN_VENDOR_SEND_MS = 400;
 
 function sleep(ms: number): Promise<void> {
@@ -30,6 +33,10 @@ async function padElapsed(startedAt: number): Promise<void> {
 export const requestVendorLoginCode = createServerFn({ method: "POST" })
   .validator((input: unknown) => identifierSchema.parse(input))
   .handler(async ({ data }) => {
+    // Kapalıyken hesap aranmaz, kayıt açılmaz, e-posta gönderilmez.
+    if (!VENDOR_EMAIL_CODE_LOGIN_ENABLED) {
+      return { ok: false as const, error: VENDOR_CODE_LOGIN_OFF };
+    }
     const startedAt = Date.now();
     try {
       const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
@@ -131,6 +138,9 @@ export const verifyVendorLoginCode = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
+    if (!VENDOR_EMAIL_CODE_LOGIN_ENABLED) {
+      return { ok: false as const, error: VENDOR_CODE_LOGIN_OFF };
+    }
     try {
       const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
       await enforceSensitiveRateLimit("vendor-code-verify", 12, 10 * 60 * 1000);

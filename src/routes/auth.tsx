@@ -13,7 +13,10 @@ import {
 } from "@/lib/profile-completion";
 import { reportAppError } from "@/lib/errors.functions";
 import { humanizeAuthError } from "@/lib/auth-error";
-import { LEGACY_EMAIL_SIGNIN_VISIBLE } from "@/lib/registration-options";
+import {
+  LEGACY_EMAIL_SIGNIN_VISIBLE,
+  VENDOR_EMAIL_CODE_LOGIN_ENABLED,
+} from "@/lib/registration-options";
 import { Store } from "lucide-react";
 import { SocialAccountButtons, AppleAccountButton } from "@/components/auth/SocialAccountButtons";
 import { toPublicErrorMessage } from "@/lib/public-error";
@@ -690,7 +693,19 @@ function AuthPage() {
             ))}
           </div>
 
-          {vendorPortal ? (
+          {vendorPortal && !VENDOR_EMAIL_CODE_LOGIN_ENABLED ? (
+            <div
+              data-testid="auth-vendor-code-off"
+              className="mt-4 space-y-2 rounded-3xl border border-border/70 bg-card p-4 text-sm shadow-card sm:p-6"
+            >
+              <p className="font-medium">İşletme girişi</p>
+              <p className="text-muted-foreground">
+                İşletme hesabınıza yukarıdaki Google veya Apple düğmesiyle girin. Hesabınızda
+                şifre varsa "Müşteri" sekmesindeki "Şifre ile" girişini kullanabilirsiniz.
+                E-posta koduyla işletme girişi kapatıldı.
+              </p>
+            </div>
+          ) : vendorPortal ? (
             <div className="mt-4 space-y-2 rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
               <p className="text-sm text-muted-foreground">
                 İşletme telefonunuzu veya e-postanızı girin; e-postanıza 6 haneli giriş kodu
