@@ -41,7 +41,9 @@ export const listAdvertisements = createServerFn({ method: "GET" })
     runServerFn(async () => {
       const { assertFounder } = await import("./founder.server");
       await assertFounder(context.supabase, context.userId, context.claims as never);
-      await context.supabase.rpc("expire_stale_advertisements");
+      // Süre dolumu yalnız sunucu yetkisiyle, yönetici denetiminden sonra çalışır.
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.rpc("expire_stale_advertisements");
       const { data, error } = await context.supabase
         .from("advertisements")
         .select("*")

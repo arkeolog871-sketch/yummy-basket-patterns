@@ -29,10 +29,8 @@ export const Route = createFileRoute("/api/v1/banners")({
         try {
           const { createPublicClient } = await import("@/lib/catalog.server");
           const supabase = createPublicClient();
-          const expired = await supabase.rpc("expire_stale_advertisements");
-          if (expired.error && !isMissingAdvertisementsSchema(expired.error)) {
-            console.error("[banners.expire]", expired.error.message);
-          }
+          // Herkese açık okuma hiçbir şey yazmaz: süresi dolan reklam zaten
+          // get_active_banners tarafından süzülür.
           const { data, error } = await supabase.rpc("get_active_banners");
           const rows: unknown = data;
           if (error) {

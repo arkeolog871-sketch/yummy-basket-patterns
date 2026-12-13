@@ -35,9 +35,9 @@ function consumeMemory(key: string, limit: number, windowMs: number): boolean {
   return true;
 }
 
-function hashBucketKey(scope: string, request?: Request): string {
+function hashBucketKey(scope: string, request?: Request, subject?: string): string {
   return createHash("sha256")
-    .update(`${scope}:${clientAddress(request)}`)
+    .update(`${scope}:${subject ?? clientAddress(request)}`)
     .digest("hex");
 }
 
@@ -46,8 +46,9 @@ async function consumeDistributed(
   limit: number,
   windowMs: number,
   request?: Request,
+  subject?: string,
 ): Promise<boolean> {
-  const bucketKey = hashBucketKey(scope, request);
+  const bucketKey = hashBucketKey(scope, request, subject);
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.rpc("consume_request_rate_limit", {
@@ -86,6 +87,19 @@ export async function allowRateLimited(
   request?: Request,
 ): Promise<boolean> {
   return consumeDistributed(scope, limit, windowMs, request);
+}
+
+/**
+ * Hesap başına sınır: anahtar IP değil doğrulanmış hesaptır, bu yüzden adres
+ * değiştirerek aşılamaz (reklam ve yönlendirme sayaçları).
+ */
+export async function allowRateLimitedForAccount(
+  scope: string,
+  userId: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
+  return consumeDistributed(scope, limit, windowMs, undefined, `account:${userId}`);
 }
 
 /** OTP/login/order: Postgres RPC varsa tüm instance'lar paylaşır; yoksa bellek yedeği. */

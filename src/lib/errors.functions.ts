@@ -48,7 +48,7 @@ export const reportAppError = createServerFn({ method: "POST" })
       const { readVerifiedCaller } = await import("./optional-session.server");
       const caller = await readVerifiedCaller();
       if (!caller) {
-        logAnonymousClientError(data.message, data.path ?? null);
+        logAnonymousClientError(data.message.length);
         return { ok: true };
       }
       await recordAppError({

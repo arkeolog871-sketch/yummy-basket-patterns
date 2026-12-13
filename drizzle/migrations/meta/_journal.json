@@ -127,6 +127,13 @@
       "when": 1797147574645,
       "tag": "0017_founder_second_step_policies_and_application_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797150645927,
+      "tag": "0018_second_step_for_all_staff_policies_and_ad_expiry",
+      "breakpoints": true
     }
   ]
 }

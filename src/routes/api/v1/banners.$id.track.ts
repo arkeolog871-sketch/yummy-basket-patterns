@@ -36,14 +36,19 @@ export const Route = createFileRoute("/api/v1/banners/$id/track")({
         }
 
         try {
-          // Aynı cihaz/IP aynı reklamı sayacı şişiremesin: gösterim 30 dakikada,
+          // Aynı hesap aynı reklamı sayacı şişiremesin: gösterim 30 dakikada,
           // tıklama 10 dakikada bir sayılır. Fazlası sessizce yok sayılır.
-          const { allowRateLimited } = await import("@/lib/rate-limit.server");
-          const counted = await allowRateLimited(
+          // Sayaç yalnız oturumu doğrulanmış hesaplardan ilerler ve hesap
+          // başına tekilleştirilir; oturumsuz istek hiçbir şey yazmaz.
+          const { readVerifiedCaller } = await import("@/lib/optional-session.server");
+          const caller = await readVerifiedCaller();
+          if (!caller) return json({ ok: true });
+          const { allowRateLimitedForAccount } = await import("@/lib/rate-limit.server");
+          const counted = await allowRateLimitedForAccount(
             `ad-${type}:${id.toLowerCase()}`,
+            caller.userId,
             1,
             (type === "impression" ? 30 : 10) * 60 * 1000,
-            request,
           );
           if (!counted) return json({ ok: true });
           // Sayaç fonksiyonu yalnız sunucudan çağrılır (doğrudan REST ile

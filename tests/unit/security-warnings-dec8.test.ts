@@ -13,9 +13,9 @@ describe("kurucu giriş raporu", () => {
 
 describe("reklam sayaçları", () => {
   const route = read("src/routes/api/v1/banners.$id.track.ts");
-  it("aynı IP aynı reklamı tekrar tekrar sayamaz", () => {
-    expect(route).toContain("allowRateLimited(");
-    expect(route.indexOf("allowRateLimited(")).toBeLessThan(
+  it("aynı hesap aynı reklamı tekrar tekrar sayamaz", () => {
+    expect(route).toContain("allowRateLimitedForAccount(");
+    expect(route.indexOf("allowRateLimitedForAccount(")).toBeLessThan(
       route.indexOf('rpc("track_advertisement"'),
     );
     expect(route).toContain("if (!counted) return json({ ok: true })");

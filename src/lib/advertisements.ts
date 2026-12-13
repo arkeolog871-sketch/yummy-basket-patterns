@@ -350,20 +350,21 @@ export function trackBanner(id: string, type: AdTrackType): void {
   if (typeof fetch === "undefined" || !id) return;
   const url = `/api/v1/banners/${encodeURIComponent(id)}/track`;
   const payload = JSON.stringify({ type });
-  try {
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      const blob = new Blob([payload], { type: "application/json" });
-      if (navigator.sendBeacon(url, blob)) return;
-    }
-  } catch {
-    /* sendBeacon yok / reddedildi */
-  }
-  void fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: payload,
-    keepalive: true,
-  }).catch(() => undefined);
+  // Sayaç yalnız giriş yapmış hesaplardan ilerler: oturum anahtarı başlıkta
+  // gider (sendBeacon başlık taşıyamaz), oturum yoksa istek hiç atılmaz.
+  void import("@/integrations/supabase/client")
+    .then(({ supabase }) => supabase.auth.getSession())
+    .then(({ data }) => {
+      const token = data.session?.access_token;
+      if (!token) return undefined;
+      return fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: `Bearer ${token}` },
+        body: payload,
+        keepalive: true,
+      });
+    })
+    .catch(() => undefined);
 }
 
 /**

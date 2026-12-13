@@ -30,20 +30,6 @@ const trackSchema = z.object({
     .optional(),
 });
 
-async function optionalUserId(request: Request | undefined): Promise<string | null> {
-  const header = request?.headers.get("authorization") ?? "";
-  if (!header.startsWith("Bearer ")) return null;
-  const token = header.slice("Bearer ".length).trim();
-  if (token.split(".").length !== 3) return null;
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin.auth.getUser(token);
-    return error ? null : (data.user?.id ?? null);
-  } catch {
-    return null;
-  }
-}
-
 /** Rapordaki müşterilerin adı, telefonu (profil) ve e-postası (hesap). */
 async function loadContactPeople(userIds: string[]) {
   const people = new Map<string, ContactPerson>();
@@ -81,29 +67,36 @@ async function loadContactPeople(userIds: string[]) {
 }
 
 /**
- * Bir yönlendirme dokunuşunu kaydeder. Giriş yapmış müşterinin hesabı
- * kayda girer (oturum anahtarı sunucuda doğrulanır; istemcinin söylediği
- * kimliğe güvenilmez). Girişsiz dokunuş da sayılır; hata vermez, kayıt alınamazsa sessizce geçer
- * — müşterinin WhatsApp'a veya aramaya geçişini hiçbir durumda bekletmemeli.
+ * Bir yönlendirme dokunuşunu kaydeder. Yalnız oturumu doğrulanmış müşterinin
+ * dokunuşu yazılır (oturum anahtarı sunucuda doğrulanır; istemcinin söylediği
+ * kimliğe güvenilmez). Oturumsuz çağrı hiçbir şey yazmaz: iletişim düğmeleri
+ * zaten yalnız giriş yapmış müşteriye açıktır. Hata vermez, kayıt alınamazsa
+ * sessizce geçer — WhatsApp'a veya aramaya geçişi hiçbir durumda bekletmemeli.
  *
- * Sayaç şişirilemesin diye aynı cihaz/IP aynı işletme için kısa sürede bir
- * kez sayılır ve saatlik genel sınır var. WhatsApp siparişinde ürün adı ve
+ * Sayaç şişirilemesin diye aynı hesap aynı işletme için kısa sürede bir
+ * kez sayılır ve hesap başına saatlik genel sınır var. WhatsApp siparişinde ürün adı ve
  * fiyatı istemciden değil menüden alınır.
  */
 export const trackContactEvent = createServerFn({ method: "POST" })
   .validator((input: unknown) => trackSchema.parse(input))
   .handler(async ({ data }) => {
     try {
-      const { getRequest } = await import("@tanstack/react-start/server");
-      const request = getRequest();
-      const { allowRateLimited } = await import("./rate-limit.server");
-      const hourly = await allowRateLimited("contact-event:ip", 60, 60 * 60_000, request);
+      const { readVerifiedCaller } = await import("./optional-session.server");
+      const caller = await readVerifiedCaller();
+      if (!caller) return { ok: true as const };
+      const { allowRateLimitedForAccount } = await import("./rate-limit.server");
+      const hourly = await allowRateLimitedForAccount(
+        "contact-event:account",
+        caller.userId,
+        60,
+        60 * 60_000,
+      );
       if (!hourly) return { ok: true as const };
-      const counted = await allowRateLimited(
+      const counted = await allowRateLimitedForAccount(
         `contact-event:${data.kind}:${data.restaurantId.toLowerCase()}`,
+        caller.userId,
         1,
         CONTACT_EVENT_DEDUPE_MS[data.kind],
-        request,
       );
       if (!counted) return { ok: true as const };
 
@@ -138,7 +131,7 @@ export const trackContactEvent = createServerFn({ method: "POST" })
         restaurant_id: data.restaurantId,
         kind: data.kind,
         source: data.source,
-        user_id: await optionalUserId(request),
+        user_id: caller.userId,
         items,
         item_count: itemCount,
         items_total: itemsTotal,

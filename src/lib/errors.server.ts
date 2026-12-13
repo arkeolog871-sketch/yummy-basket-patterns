@@ -88,12 +88,10 @@ export async function recordAppError(input: ErrorRecordInput): Promise<void> {
 }
 
 /**
- * Oturumsuz tarayıcı bildirimi veritabanına yazılmaz; teşhis için yalnız
- * sunucu günlüğüne, temizlenmiş ve kısaltılmış olarak düşer.
+ * Oturumsuz tarayıcı bildirimi hiçbir yere içerikle yazılmaz: gönderen
+ * doğrulanmadığı için metne başkasının telefonu ya da adresi konabilir.
+ * Günlüğe yalnız bir bildirimin geldiği ve uzunluğu düşer.
  */
-export function logAnonymousClientError(message: string, path: string | null): void {
-  console.warn("[app-errors] oturumsuz bildirim", {
-    message: scrub(message).slice(0, MESSAGE_LIMIT),
-    path: path ? path.slice(0, 300) : null,
-  });
+export function logAnonymousClientError(messageLength: number): void {
+  console.warn("[app-errors] oturumsuz bildirim", { length: Math.min(messageLength, 9999) });
 }

@@ -162,7 +162,7 @@ describe("kayıt düğmelere bağlı", () => {
     expect(fn).toContain('.from("menu_items")');
     expect(fn).toContain('.eq("restaurant_id", data.restaurantId)');
     expect(fn).toContain("assertFounder(");
-    expect(fn).toContain("allowRateLimited(");
+    expect(fn).toContain("allowRateLimitedForAccount(");
     const sql = read("drizzle/migrations/0009_add_contact_events.sql");
     expect(sql).toContain(
       "REVOKE ALL ON TABLE public.contact_events FROM PUBLIC, anon, authenticated;",
@@ -171,8 +171,8 @@ describe("kayıt düğmelere bağlı", () => {
     expect(sql).not.toMatch(/street|address|phone/i);
     // Müşteri hesabı (0010) kaydedilir; kimlik istemciden değil oturum anahtarından.
     expect(read("drizzle/migrations/0010_add_contact_event_user.sql")).toContain("user_id uuid");
-    expect(fn).toContain("user_id: await optionalUserId(request)");
-    expect(fn).toContain("supabaseAdmin.auth.getUser(token)");
+    expect(fn).toContain("user_id: caller.userId");
+    expect(fn).toContain("readVerifiedCaller()");
   });
 
   it("panelde Siparişler → Yönlendirmeler yalnız kurucuya görünür", () => {
