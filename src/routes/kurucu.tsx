@@ -64,6 +64,10 @@ import { MapsPanel } from "@/components/founder/MapsPanel";
 import { CategoryPanel } from "@/components/founder/CategoryPanel";
 import { ServiceAreaPanel } from "@/components/founder/ServiceAreaPanel";
 import { ApplicationsPanel } from "@/components/founder/ApplicationsPanel";
+import {
+  StaffNotificationsCard,
+  StaffPushRefresher,
+} from "@/components/founder/StaffNotificationsCard";
 import { PageManagerPanel } from "@/components/founder/PageManagerPanel";
 import {
   BusinessDeleteDialog,
@@ -491,6 +495,9 @@ function FounderDashboard({
         />
       ) : null}
 
+      {/* Bildirimi açık cihazın jetonunu sessizce tazeler (izin istemez). */}
+      <StaffPushRefresher />
+
       <Tabs value={view.tab ?? ""} className={view.tab ? "" : "hidden"}>
         {isOwner ? (
           <TabsContent value="gorunum" className="mt-6">
@@ -599,8 +606,20 @@ function FounderDashboard({
         </TabsContent>
 
         <TabsContent value="basvurular" className="mt-6">
+          {/* Bölge yöneticisinin Ayarlar bölümü yok; bildirim kartı burada. */}
+          {!isOwner ? (
+            <div className="mb-6">
+              <StaffNotificationsCard compact />
+            </div>
+          ) : null}
           <ApplicationsPanel onApproved={invalidate} />
         </TabsContent>
+
+        {isOwner ? (
+          <TabsContent value="bildirimler" className="mt-6">
+            <StaffNotificationsCard />
+          </TabsContent>
+        ) : null}
 
         {isOwner ? (
           <TabsContent value="kullanicilar" className="mt-6">

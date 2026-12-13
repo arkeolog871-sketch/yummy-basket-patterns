@@ -47,5 +47,9 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
 
+    // Kurucuya anlık bildirim; bildirim hatası talebi bozmaz.
+    const { notifyStaffOfDeletionRequest } = await import("./staff-push.server");
+    await notifyStaffOfDeletionRequest(context.userId);
+
     return { ok: true as const, alreadyPending: false as const };
   });

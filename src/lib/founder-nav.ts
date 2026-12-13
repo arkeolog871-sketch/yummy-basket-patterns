@@ -51,6 +51,11 @@ export const FOUNDER_SETTINGS_GROUPS: FounderSettingsGroup[] = [
     tabs: [tab("reklamlar", "Reklamlar")],
   },
   {
+    // Yetkili bildirimleri: yeni başvuru ve hesap silme talebi (13 Aralık 2026).
+    title: "Bildirimler",
+    tabs: [tab("bildirimler", "Bildirimler")],
+  },
+  {
     title: "Güvenlik ve kayıtlar",
     tabs: [
       tab("guvenlik", "Güvenlik"),

@@ -38,11 +38,12 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
     expect([...panelTabValues()].sort()).toEqual([...menuTabs, ...hidden].sort());
   });
 
-  it("Ayarlar dört grup: görünüm, katalog, reklam, güvenlik (duyuru sekmesi kaldırıldı)", () => {
+  it("Ayarlar grupları: görünüm, katalog, reklam, yetkili bildirimleri, güvenlik (duyuru sekmesi kaldırıldı)", () => {
     expect(FOUNDER_SETTINGS_GROUPS.map((group) => group.title)).toEqual([
       "Site görünümü",
       "Katalog",
       "Reklam",
+      "Bildirimler",
       "Güvenlik ve kayıtlar",
     ]);
   });
