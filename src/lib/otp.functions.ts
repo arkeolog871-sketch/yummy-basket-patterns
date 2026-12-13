@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+  EMAIL_NOT_REGISTERED_MESSAGE,
+  PANEL_UNAUTHORIZED_MESSAGE,
   OTP_INVALID_MESSAGE,
   OTP_LENGTH_MESSAGE,
   OTP_LOCK_MESSAGE,
@@ -8,7 +10,7 @@ import {
 import { otpSendSchema, otpVerifySchema, registerSchema } from "@/lib/otp-schemas";
 
 /**
- * E-posta adresine 6 haneli sayısal doğrulama kodu gönderir.
+ * Kayıtlı hesabın e-posta adresine 6 haneli sayısal doğrulama kodu gönderir.
  * Kod sunucuda üretilip özetlenerek saklanır; istemciye veya cevaba yazılmaz.
  */
 export const sendEmailVerificationCode = createServerFn({ method: "POST" })
@@ -16,19 +18,20 @@ export const sendEmailVerificationCode = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
     await enforceSensitiveRateLimit("otp-send", 8, 10 * 60 * 1000);
-    const { sendSixDigitOtp, findAuthUserIdByEmail, reserveSend, RESEND_COOLDOWN_SECONDS } =
+    const { sendSixDigitOtp, findAuthUserIdByEmail, RESEND_COOLDOWN_SECONDS } =
       await import("./otp.server");
 
-    if (!(await findAuthUserIdByEmail(data.email))) {
-      const reserved = await reserveSend(data.email);
-      if (!reserved.ok) {
-        return {
-          ok: false as const,
-          error: reserved.error,
-          retryAfterSeconds: reserved.retryAfterSeconds,
-        };
+    // Kod yalnız kayıtlı hesabın kendi adresine gider; yönetim panelinde
+    // ayrıca hesabın panel yetkisi aranır. Aksi halde e-posta gönderilmez.
+    const userId = await findAuthUserIdByEmail(data.email);
+    if (data.panel) {
+      const { isPanelAccount, recordPanelDenied } = await import("./panel-recovery.server");
+      if (!userId || !(await isPanelAccount(userId))) {
+        await recordPanelDenied(data.email, "code");
+        return { ok: false as const, error: PANEL_UNAUTHORIZED_MESSAGE };
       }
-      return { ok: true as const, cooldownSeconds: RESEND_COOLDOWN_SECONDS };
+    } else if (!userId) {
+      return { ok: false as const, error: EMAIL_NOT_REGISTERED_MESSAGE };
     }
 
     const sent = await sendSixDigitOtp(

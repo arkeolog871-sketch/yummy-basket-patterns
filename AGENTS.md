@@ -18,7 +18,7 @@
 - Public catalog read policies must require a published restaurant while preserving owner reads, so unpublished products and gallery rows stay private.
 - Review verification must exclude the reviewed restaurant's own vendors without backfilling settled reviews, so self-orders cannot create new verified-purchase badges.
 - Diagnostic error records must store masked addresses and coarse browser categories, so raw device fingerprints are not retained.
-- Registration responses must not reveal account existence; keep that decision server-side so sign-in and signup replies cannot enumerate accounts.
+- Signup responses must not reveal account existence; code/reset requests follow the owner's 13 Dec 2026 rule in `src/lib/AGENTS.md`.
 - Browser-supplied login reports must use an explicitly unverified event namespace and never authoritative success status, so audit history cannot falsely attest authentication.
 
 ## Paralel düzenleme tehlikesi (yaşanmış olay)

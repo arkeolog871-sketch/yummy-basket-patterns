@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Crown, Lock, Mail, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { logFounderLoginAttempt } from "@/lib/audit.functions";
+import { requestPanelPasswordReset } from "@/lib/panel-recovery.functions";
+import { toPublicErrorMessage } from "@/lib/public-error";
 import { redeemBackupCode } from "@/lib/security.functions";
 import { markBackupCodeVerified, readTwoFactorState } from "@/lib/two-factor";
 import { useAuth } from "@/hooks/useAuth";
@@ -50,6 +52,8 @@ function FounderLoginPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const redeem = useServerFn(redeemBackupCode);
+  const requestReset = useServerFn(requestPanelPasswordReset);
+  const [forgotError, setForgotError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("password");
   const [method, setMethod] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
@@ -180,18 +184,20 @@ function FounderLoginPage() {
   async function handleForgot(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
+    setForgotError(null);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/sifre-sifirlama`,
-      });
-      if (error) throw error;
-      void logFounderLoginAttempt({
-        data: { email, status: "success", reason: "Şifre sıfırlama bağlantısı istendi" },
-      }).catch(() => {});
+      const result = await requestReset({ data: { email: email.trim() } });
+      if (!result.ok) {
+        setForgotError(result.error);
+        toast.error(result.error);
+        return;
+      }
       toast.success("Sıfırlama bağlantısı e-postanıza gönderildi.");
       setStep("password");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Bağlantı gönderilemedi.");
+      const message = toPublicErrorMessage(error, "Bağlantı gönderilemedi.");
+      setForgotError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -247,6 +253,7 @@ function FounderLoginPage() {
               <div className="mt-5 rounded-3xl border border-border/70 bg-card p-6 shadow-card">
                 <EmailCodeLogin
                   idPrefix="founder-otp"
+                  panel
                   allowSignUp={false}
                   initialEmail={email}
                   onVerified={async (userId, verifiedEmail) => {
@@ -339,6 +346,15 @@ function FounderLoginPage() {
                 className="rounded-xl"
               />
             </div>
+            {forgotError ? (
+              <p
+                role="alert"
+                data-testid="forgot-error"
+                className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {forgotError}
+              </p>
+            ) : null}
             <Button type="submit" size="lg" disabled={busy} className="w-full rounded-full">
               <Mail className="size-4" /> {busy ? "Gönderiliyor…" : "Sıfırlama bağlantısı gönder"}
             </Button>

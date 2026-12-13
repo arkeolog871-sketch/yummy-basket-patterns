@@ -17,6 +17,13 @@ export const OTP_LENGTH_MESSAGE = "Doğrulama kodu 6 haneli olmalıdır.";
 export const OTP_LOCK_MESSAGE =
   "Çok fazla hatalı deneme yaptınız. Mevcut kod geçersiz — yeni kod isteyin.";
 
+/** Kayıtlı olmayan adrese kod gitmez; isteyen kişi açıkça uyarılır (sahibin kararı). */
+export const EMAIL_NOT_REGISTERED_MESSAGE =
+  "Yanlış e-posta girdiniz: bu adresle kayıtlı bir hesap yok. Kod gönderilmedi.";
+/** Yönetim paneli girişinde panel hesabı olmayan adres için uyarı. */
+export const PANEL_UNAUTHORIZED_MESSAGE =
+  "Yetkisiz giriş denemesi: bu e-posta bir sayfa yöneticisi hesabına ait değil. Kod veya bağlantı gönderilmedi.";
+
 export type OtpEmailPurpose = "login" | "signup";
 
 function digitsOnly(raw: unknown): string {

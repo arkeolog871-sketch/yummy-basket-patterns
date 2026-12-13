@@ -93,11 +93,12 @@ describe("static secret and authorization controls", () => {
     expect(sessionAt).toBeGreaterThan(consumeAt);
   });
 
-  it("does not create accounts from the OTP send endpoint and hides unknown emails", () => {
+  it("does not create accounts from the OTP send endpoint and refuses unknown emails", () => {
     const send = readFileSync(join(ROOT, "src/lib/otp.functions.ts"), "utf8");
     const authPage = readFileSync(join(ROOT, "src/routes/auth.tsx"), "utf8");
     const server = readFileSync(join(ROOT, "src/lib/otp.server.ts"), "utf8");
-    expect(send).toMatch(/reserveSend/);
+    expect(send).toMatch(/EMAIL_NOT_REGISTERED_MESSAGE/);
+    expect(send).not.toMatch(/reserveSend/);
     expect(send).not.toMatch(/ensureAuthUser/);
     expect(send).toMatch(/existing \? "login" : "signup"/);
     expect(send).not.toMatch(/Hesabınız oluşturuldu ancak/);

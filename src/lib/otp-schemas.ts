@@ -15,6 +15,8 @@ export const otpSendSchema = z.object({
   email: authEmail,
   allowSignUp: z.boolean().optional(),
   purpose: z.enum(["login", "signup"]).optional(),
+  /** Yönetim paneli girişi: kod yalnız panel hesabına gider. */
+  panel: z.boolean().optional(),
 });
 
 export const otpVerifySchema = z.object({

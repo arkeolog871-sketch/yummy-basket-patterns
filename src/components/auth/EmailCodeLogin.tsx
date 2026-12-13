@@ -27,6 +27,8 @@ type Props = {
   initialEmail?: string;
   /** Kayıt sonrası doğrulama ekranıyla başlanması için. */
   startAtCode?: boolean;
+  /** Yönetim paneli girişi: kod yalnız panel hesabına gönderilir. */
+  panel?: boolean;
   onVerified?: (userId: string, email: string) => Promise<void> | void;
   onFailed?: (email: string, message: string) => void;
 };
@@ -37,6 +39,7 @@ export function EmailCodeLogin({
   idPrefix = "otp",
   initialEmail = "",
   startAtCode = false,
+  panel = false,
   onVerified,
   onFailed,
 }: Props) {
@@ -68,6 +71,7 @@ export function EmailCodeLogin({
           email: email.trim(),
           allowSignUp,
           purpose: startAtCode ? "signup" : "login",
+          ...(panel ? { panel: true } : {}),
         },
       });
       if (!result.ok) {
