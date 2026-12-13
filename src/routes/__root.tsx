@@ -129,6 +129,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      // Google Search Console site ownership verification; removing it drops the verification.
+      {
+        name: "google-site-verification",
+        content: "R9lKYGQaY-RnD221gTUSxMJq0PXKpnXEd9L71M-88v0",
+      },
       { title: "SİLVAN CEBİMDE — Yemek siparişi" },
       {
         name: "description",
