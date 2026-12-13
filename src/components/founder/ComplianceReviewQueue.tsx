@@ -1,3 +1,4 @@
+import { base64ToBytes } from "@/lib/business-document-file";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,7 +10,7 @@ import {
   decideComplaint,
   decideContentReport,
   decideRefund,
-  getBusinessDocumentUrl,
+  openBusinessDocument,
   getReviewQueue,
   updateSecurityIncident,
   type BusinessDocKind,
@@ -44,7 +45,7 @@ export function ComplianceReviewQueue() {
   const complaintFn = useServerFn(decideComplaint);
   const refundFn = useServerFn(decideRefund);
   const reportFn = useServerFn(decideContentReport);
-  const urlFn = useServerFn(getBusinessDocumentUrl);
+  const urlFn = useServerFn(openBusinessDocument);
   const incidentFn = useServerFn(createSecurityIncident);
   const incidentUpdateFn = useServerFn(updateSecurityIncident);
   const { data } = useQuery({ queryKey: ["compliance-queue"], queryFn: () => fetchQueue() });
@@ -98,8 +99,12 @@ export function ComplianceReviewQueue() {
                   variant="outline"
                   onClick={async () => {
                     try {
-                      const { url } = await urlFn({ data: { id: d.id } });
+                      const file = await urlFn({ data: { id: d.id } });
+                      const url = URL.createObjectURL(
+                        new Blob([base64ToBytes(file.base64)], { type: file.contentType }),
+                      );
                       window.open(url, "_blank", "noopener");
+                      window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
                     } catch (e) {
                       toast.error(toPublicErrorMessage(e));
                     }

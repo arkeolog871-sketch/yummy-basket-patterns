@@ -120,6 +120,13 @@
       "when": 1797128733771,
       "tag": "0016_media_object_servable",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797147574645,
+      "tag": "0017_founder_second_step_policies_and_application_cover",
+      "breakpoints": true
     }
   ]
 }

@@ -139,23 +139,32 @@ export const replyToReview = createServerFn({ method: "POST" })
     }),
   );
 
-/** Belgeyi görüntülemek için kısa süreli bağlantı (depo kuralları erişimi denetler). */
-export const getBusinessDocumentUrl = createServerFn({ method: "POST" })
+/**
+ * Belgeyi açar: dosya her istekte yetki yeniden denetlenerek okunur ve içerik
+ * döner. Paylaşılabilir (imzalı) bağlantı üretilmez; yetkisi kaldırılan hesap
+ * daha önce aldığı bir bağlantıyla belgeyi açmaya devam edemez.
+ */
+export const openBusinessDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) =>
     runServerFn(async () => {
+      await founderGuard(context as never);
       const { data: doc } = await context.supabase
         .from("business_documents")
         .select("storage_path")
         .eq("id", data.id)
         .maybeSingle();
       if (!doc?.storage_path) throw new Error("Belge bulunamadı.");
-      const { data: signed, error } = await context.supabase.storage
+      const { data: file, error } = await context.supabase.storage
         .from("business-documents")
-        .createSignedUrl(doc.storage_path, 120);
-      if (error || !signed) throw new Error("Belge açılamadı.");
-      return { url: signed.signedUrl };
+        .download(doc.storage_path);
+      if (error || !file) throw new Error("Belge açılamadı.");
+      const { documentContentType, bytesToBase64 } = await import("./business-document-file");
+      return {
+        contentType: documentContentType(doc.storage_path, file.type),
+        base64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
+      };
     }),
   );
 

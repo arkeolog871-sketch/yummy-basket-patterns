@@ -2723,6 +2723,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      founder_second_step_ok: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       get_active_banners: {
         Args: Record<PropertyKey, never>
         Returns: {
