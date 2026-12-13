@@ -64,8 +64,9 @@ export async function resolveSyncToken(header: string | null): Promise<SyncToken
  * Jetonu üreten hesap işletme üzerindeki yetkisini kaybettiyse jeton da
  * geçersizdir: işletme sorumlusu değişince eski sorumlunun bildiği jeton
  * ürünleri değiştirmeye devam edemesin. Üreten hesap hâlâ o işletmenin
- * sorumlusu, kurucu ya da etkin bölge yöneticisi olmalı; üreteni bilinmeyen
- * jeton kabul edilmez (kapalı başarısız).
+ * sorumlusu, kurucu ya da İŞLETMENİN BÖLGESİNİN etkin yöneticisi olmalı
+ * (başka bir bölgedeki yöneticilik yetmez); üreteni bilinmeyen jeton kabul
+ * edilmez (kapalı başarısız).
  */
 export async function syncTokenCreatorStillAuthorized(
   createdBy: string | null,
@@ -73,7 +74,7 @@ export async function syncTokenCreatorStillAuthorized(
 ): Promise<boolean> {
   if (!createdBy) return false;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const [assignment, founder, manager] = await Promise.all([
+  const [assignment, founder, restaurant] = await Promise.all([
     supabaseAdmin
       .from("vendor_assignments")
       .select("id", { count: "exact", head: true })
@@ -84,16 +85,23 @@ export async function syncTokenCreatorStillAuthorized(
       .select("id", { count: "exact", head: true })
       .eq("user_id", createdBy)
       .eq("role", "founder"),
-    supabaseAdmin
-      .from("page_manager_roles")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", createdBy)
-      .eq("is_active", true),
+    supabaseAdmin.from("restaurants").select("city, district").eq("id", restaurantId).maybeSingle(),
   ]);
-  for (const result of [assignment, founder, manager]) {
+  for (const result of [assignment, founder, restaurant]) {
     if (result.error) throw new Error(result.error.message);
   }
-  return Boolean(assignment.count || founder.count || manager.count);
+  if (assignment.count || founder.count) return true;
+
+  const city = restaurant.data?.city?.trim();
+  const district = restaurant.data?.district?.trim();
+  if (!city || !district) return false;
+  const managesRegion = await supabaseAdmin.rpc("manages_region", {
+    _user_id: createdBy,
+    _city: city,
+    _district: district,
+  });
+  if (managesRegion.error) throw new Error(managesRegion.error.message);
+  return managesRegion.data === true;
 }
 
 /**

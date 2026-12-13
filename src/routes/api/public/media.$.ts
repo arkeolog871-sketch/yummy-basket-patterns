@@ -20,6 +20,19 @@ export const Route = createFileRoute("/api/public/media/$")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { parseThumbWidth, thumbStoragePath } = await import("@/lib/media-thumbs");
+        // Yalnız hâlâ kullanılan (ya da yeni yüklenmiş) görsel sunulur:
+        // değiştirilen/kaldırılan görsel eski bağlantısıyla açılamaz.
+        const servable = await supabaseAdmin.rpc("media_object_servable", {
+          p_bucket: bucket,
+          p_path: path,
+        });
+        if (servable.error || servable.data !== true) {
+          if (servable.error) console.error("[media] kullanım denetimi", servable.error.message);
+          return new Response("Not found", {
+            status: 404,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
         const storage = supabaseAdmin.storage.from(bucket);
 
         // `?w=640` gibi: kartlar için saklanan küçük kopya (bkz. media-thumbs.ts).

@@ -23,22 +23,27 @@ function maskEmail(email: string): string {
 }
 
 /**
- * İstemcinin doğrulanmamış giriş bildirimini ayrı adla kaydeder.
- * Bu bildirim hiçbir zaman başarılı, doğrulanmış kurucu girişi sayılmaz.
+ * Tarayıcının giriş bildirimini ayrı adla kaydeder. Bildirim yalnız oturumu
+ * doğrulanmış hesaptan kabul edilir ve hesap bilgisi oturumdan okunur;
+ * oturumsuz istek denetim kaydına hiçbir şey yazamaz. Bu bildirim hiçbir
+ * zaman başarılı, doğrulanmış kurucu girişi sayılmaz.
  */
 export const logFounderLoginAttempt = createServerFn({ method: "POST" })
   .validator((input: unknown) => loginAttemptSchema.parse(input))
   .handler(async ({ data }) => {
     const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
     await enforceSensitiveRateLimit("founder-login-log", 20, 10 * 60 * 1000);
+    const { readVerifiedCaller } = await import("./optional-session.server");
+    const caller = await readVerifiedCaller();
+    // Oturumsuz istek de aynı yanıtı alır; kayıt yazılmaz.
+    if (!caller) return { ok: true };
     const { logAudit, tooManyRecentLoginLogs } = await import("./audit.server");
-    // Sınıra takılan istek de aynı yanıtı alır: yanıttan bu IP'den yakın
-    // zamanda giriş denemesi yapılıp yapılmadığı okunamasın.
     if (await tooManyRecentLoginLogs()) return { ok: true };
 
     await logAudit(
       clientLoginReport({
-        email: maskEmail(data.email),
+        actorId: caller.userId,
+        email: maskEmail(caller.email ?? data.email),
         status: data.status,
         ...(data.reason ? { reason: data.reason } : {}),
       }),

@@ -2776,6 +2776,10 @@ export type Database = {
         Args: { _city: string; _district: string; _user_id: string }
         Returns: boolean
       }
+      media_object_servable: {
+        Args: { p_bucket: string; p_path: string }
+        Returns: boolean
+      }
       place_customer_order: {
         Args: {
           p_city: string

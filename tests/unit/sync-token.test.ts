@@ -82,4 +82,11 @@ describe("eski sorumlunun jetonu", () => {
     );
     expect(server).toMatch(/if \(!createdBy\) return false;/);
   });
+
+  it("başka bölgenin yöneticiliği jetonu geçerli kılmaz", () => {
+    // Yöneticilik işletmenin kendi il/ilçesi için sorulur.
+    expect(server).toMatch(/rpc\("manages_region", \{\s*_user_id: createdBy,\s*_city: city,\s*_district: district,/);
+    expect(server).not.toMatch(/from\("page_manager_roles"\)/);
+    expect(server).toMatch(/if \(!city \|\| !district\) return false;/);
+  });
 });

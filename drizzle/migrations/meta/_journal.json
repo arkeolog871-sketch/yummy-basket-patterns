@@ -113,6 +113,13 @@
       "when": 1797126578423,
       "tag": "0015_revoke_sync_tokens_on_vendor_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797128733771,
+      "tag": "0016_media_object_servable",
+      "breakpoints": true
     }
   ]
 }
