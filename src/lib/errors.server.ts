@@ -86,3 +86,14 @@ export async function recordAppError(input: ErrorRecordInput): Promise<void> {
     console.error("[app-errors] kayıt yazılamadı", error);
   }
 }
+
+/**
+ * Oturumsuz tarayıcı bildirimi veritabanına yazılmaz; teşhis için yalnız
+ * sunucu günlüğüne, temizlenmiş ve kısaltılmış olarak düşer.
+ */
+export function logAnonymousClientError(message: string, path: string | null): void {
+  console.warn("[app-errors] oturumsuz bildirim", {
+    message: scrub(message).slice(0, MESSAGE_LIMIT),
+    path: path ? path.slice(0, 300) : null,
+  });
+}

@@ -15,7 +15,7 @@ const listSchema = z.object({
 
 const idSchema = z.object({ id: z.string().uuid() });
 
-/** İstemcide oluşan çalışma zamanı hatalarını kaydeder (giriş gerekmez, hız sınırlıdır). */
+/** İstemcide oluşan çalışma zamanı hatalarını kaydeder; kayda yalnız giriş yapmış hesabın bildirimi yazılır. */
 export const reportAppError = createServerFn({ method: "POST" })
   .validator((input: unknown) => reportSchema.parse(input))
   .handler(async ({ data }) => {
@@ -42,12 +42,21 @@ export const reportAppError = createServerFn({ method: "POST" })
       }
       const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
       await enforceSensitiveRateLimit("app-error-report", 20, 5 * 60 * 1000);
-      const { recordAppError } = await import("./errors.server");
+      const { recordAppError, logAnonymousClientError } = await import("./errors.server");
+      // Hata kaydına yalnız oturumu doğrulanmış hesaplar yazabilir; oturumsuz
+      // bildirim kayıt açamaz, sayaç da ilerletemez, yalnız sunucu günlüğüne düşer.
+      const { readVerifiedCaller } = await import("./optional-session.server");
+      const caller = await readVerifiedCaller();
+      if (!caller) {
+        logAnonymousClientError(data.message, data.path ?? null);
+        return { ok: true };
+      }
       await recordAppError({
         source: "client",
         message: data.message,
         stack: data.stack ?? null,
         path: data.path ?? null,
+        userId: caller.userId,
       });
     } catch {
       // Hata kaydı başarısız olsa da kullanıcı akışını bozmuyoruz.
