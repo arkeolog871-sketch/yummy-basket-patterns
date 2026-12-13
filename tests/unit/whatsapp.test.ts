@@ -483,11 +483,12 @@ describe("hazır cevaplar ve şablon durumu", () => {
 });
 
 describe("yalnız WhatsApp kaldı", () => {
-  it("push, FCM, e-posta bildirimi ve Bildirimler sayfası yok", async () => {
+  it("müşteriye push, e-posta bildirimi ve Bildirimler sayfası yok (yetkili bildirimi hariç)", async () => {
     const { existsSync } = await import("node:fs");
+    // fcm.server.ts 13 Aralık 2026'da yalnız yetkili bildirimleri için geri
+    // geldi (staff-push.*); müşteri/işletme bildirimi hâlâ yok.
     for (const path of [
       "src/lib/push.server.ts",
-      "src/lib/fcm.server.ts",
       "src/lib/push.functions.ts",
       "src/lib/notifications.server.ts",
       "src/routes/bildirimler.tsx",

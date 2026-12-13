@@ -226,6 +226,15 @@ export const submitBusinessApplication = createServerFn({ method: "POST" })
       });
       if (error) throw new Error(error.message);
 
+      // Yetkililere anlık bildirim (kurucu + ilçenin bölge yöneticisi).
+      // Başvuru kaydedildi; bildirim hatası başvuruyu bozmaz.
+      const { notifyStaffOfNewApplication } = await import("./staff-push.server");
+      await notifyStaffOfNewApplication({
+        businessName: fields.name,
+        city: region.city,
+        district: region.district,
+      });
+
       return { ok: true };
     }),
   );

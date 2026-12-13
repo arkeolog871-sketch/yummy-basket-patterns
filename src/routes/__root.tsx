@@ -33,6 +33,7 @@ import { getPublicSupabaseEnv, publicEnvInlineScript } from "@/lib/public-env";
 import { markNativeShell, nativeShellMarkerInlineScript } from "@/lib/native-shell";
 import { installIosFullScreen, iosShellMarkerInlineScript } from "@/lib/ios-full-screen";
 import { textPrefsInlineScript } from "@/lib/text-prefs";
+import { fcmTokenCatcherInlineScript } from "@/lib/native-push";
 import { APP_SCROLL_ID } from "@/lib/app-scroll";
 import { TextPrefsProvider } from "@/hooks/useTextPrefs";
 import { installMapsSchemeGuard } from "@/lib/maps";
@@ -205,6 +206,12 @@ function RootShell({ children }: { children: ReactNode }) {
         />
         <script
           dangerouslySetInnerHTML={{ __html: publicEnvInlineScript() }}
+          suppressHydrationWarning
+        />
+        {/* Android uygulaması bildirim jetonunu React'ten önce gönderebiliyor;
+            jeton yalnız bellekte tutulur, yetkili açmadıkça sunucuya gitmez. */}
+        <script
+          dangerouslySetInnerHTML={{ __html: fcmTokenCatcherInlineScript() }}
           suppressHydrationWarning
         />
         <HeadContent />

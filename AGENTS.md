@@ -67,6 +67,24 @@ kanalı WhatsApp Cloud API (0850 885 43 98): `src/lib/whatsapp*.ts`,
   (build 36) artık gerekmiyor; bir sonraki yerel sürümde istenirse bu
   parçalar ve bildirim izni metinleri sökülebilir, önce sahibine sor.
 
+## Yetkili bildirimleri (13 Aralık 2026, sahibin kararı)
+
+Yukarıdaki "yalnız WhatsApp" kararının tek istisnası: telefon bildirimi (FCM/APNs)
+YALNIZ yetkililere (kurucu + aktif bölge sayfa yöneticisi) ve YALNIZ iki olayda
+gider: yeni işletme başvurusu (kurucu + başvurunun ilçesinin yöneticisi) ve yeni
+hesap silme talebi (yalnız kurucu). Kod: `src/lib/fcm.server.ts`,
+`src/lib/staff-push*.ts`; kurucu paneli → Ayarlar → Bildirimler (bölge
+yöneticisinde Başvurular sekmesinin üstünde).
+
+- Müşteri veya işletmeye bildirim, yayın konusu ("herkese duyuru") ya da izin
+  istemi ekleme; yeni bir olay eklemeden önce sahibine sor.
+- `sendStaffPush` alıcıları her gönderimde veritabanındaki yetkiye göre yeniden
+  süzer; cihaz kaydı (`registerStaffDevice`) panel yetkisi ister. Telefonun
+  jetonu cihazda bekler, yalnız yetkili "bildirimleri aç" deyince sunucuya gider.
+- Bildirim metni kilit ekranında görünür: e-posta/telefon gibi kişisel veri yazma.
+- Gönderim için Lovable gizli anahtarı `FIREBASE_SERVICE_ACCOUNT_JSON` gerekir;
+  iOS teslimatı Firebase'deki APNs anahtarına bağlıdır.
+
 ## Telefon doğrulaması: WhatsApp kodu (8 Aralık 2026, sahibin kararı)
 
 Kurucu paneli → Siparişler → WhatsApp → "Telefon doğrulaması" anahtarı açıkken:
