@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Store,
   LogOut,
@@ -59,6 +59,8 @@ import { listMyVendorRestaurants, selectVendorRestaurant } from "@/lib/vendor-se
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VendorCompliancePanel } from "@/components/vendor/VendorCompliancePanel";
+import { ManualRefreshButton } from "@/components/panel/ManualRefreshButton";
+import { refreshActivePanelQueries } from "@/lib/manual-panel-refresh";
 
 export const Route = createFileRoute("/vendor/dashboard")({
   head: () => ({
@@ -150,7 +152,6 @@ function VendorGate() {
 function VendorDashboard() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { restaurantId } = useAccess();
   const fetchDashboard = useServerFn(getVendorDashboard);
   const updateStatus = useServerFn(setVendorOrderStatus);
   const updateStore = useServerFn(setVendorStoreOpen);
@@ -159,7 +160,6 @@ function VendorDashboard() {
   const dashboard = useQuery({
     queryKey: ["vendor-dashboard"],
     queryFn: () => fetchDashboard(),
-    refetchInterval: 15000,
   });
 
   function invalidate() {
@@ -168,27 +168,9 @@ function VendorDashboard() {
     void queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
 
-  useEffect(() => {
-    if (!restaurantId) return;
-    const channel = supabase
-      .channel(`vendor-new-order:${restaurantId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "orders",
-          filter: `restaurant_id=eq.${restaurantId}`,
-        },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ["vendor-dashboard"] });
-        },
-      )
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [queryClient, restaurantId]);
+  async function refreshPanel() {
+    await refreshActivePanelQueries(queryClient);
+  }
 
   const statusMutation = useMutation({
     mutationFn: (input: { id: string; status: VendorStatus }) => updateStatus({ data: input }),
@@ -300,6 +282,9 @@ function VendorDashboard() {
       </header>
 
       <div className="mx-auto w-full max-w-3xl px-4 py-6">
+        <div className="mb-4 flex justify-end">
+          <ManualRefreshButton onRefresh={refreshPanel} />
+        </div>
         {/* Günlük kullanılan tek anahtar en üstte: mağaza açık/kapalı ve özet. */}
         <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
           <div className="flex items-center justify-between gap-4">

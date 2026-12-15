@@ -136,6 +136,8 @@ import { AuditLogPanel } from "@/components/founder/AuditLogPanel";
 import { CompliancePanel } from "@/components/founder/CompliancePanel";
 import { DeletionRequestsPanel } from "@/components/founder/DeletionRequestsPanel";
 import { shrinkFileForUse, type MediaUse } from "@/lib/image-resize";
+import { ManualRefreshButton } from "@/components/panel/ManualRefreshButton";
+import { refreshActivePanelQueries } from "@/lib/manual-panel-refresh";
 
 type FounderSearch = {
   bolum?: string;
@@ -384,7 +386,6 @@ function FounderDashboard({
     queryKey: ["founder-overview"],
     queryFn: () => fetchOverview(),
     enabled: isOwner,
-    refetchInterval: 60000,
   });
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -436,25 +437,34 @@ function FounderDashboard({
     void queryClient.invalidateQueries({ queryKey: ["business-catalog"] });
   }
 
+  async function refreshPanel() {
+    await refreshActivePanelQueries(queryClient);
+  }
+
   return (
     // Alt boşluk: telefonda altta sabit duran bölüm menüsü içeriği örtmesin.
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-10 md:pb-10">
-      <div className="flex items-center gap-3">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
-          <img src="/logo-mark-transparent.png" alt="" className="size-14 object-contain" />
-        </span>
-        <div>
-          <h1 className="text-3xl">Sayfa yöneticisi paneli</h1>
-          <p className="text-sm text-muted-foreground">
-            {isOwner
-              ? "Tema, tipografi, işletme, kategori, ürün, kullanıcı ve sipariş yönetimi"
-              : `Yetkili bölgeleriniz: ${
-                  regions
-                    .map((region) => `${titleCaseTr(region.district)}, ${titleCaseTr(region.city)}`)
-                    .join(" · ") || "—"
-                }`}
-          </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm">
+            <img src="/logo-mark-transparent.png" alt="" className="size-14 object-contain" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-3xl">Sayfa yöneticisi paneli</h1>
+            <p className="text-sm text-muted-foreground">
+              {isOwner
+                ? "Tema, tipografi, işletme, kategori, ürün, kullanıcı ve sipariş yönetimi"
+                : `Yetkili bölgeleriniz: ${
+                    regions
+                      .map(
+                        (region) => `${titleCaseTr(region.district)}, ${titleCaseTr(region.city)}`,
+                      )
+                      .join(" · ") || "—"
+                  }`}
+            </p>
+          </div>
         </div>
+        <ManualRefreshButton onRefresh={refreshPanel} />
       </div>
 
       {data.isError ? (

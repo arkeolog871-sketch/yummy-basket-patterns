@@ -105,7 +105,6 @@ function TemplateStatusCard() {
   const status = useQuery({
     queryKey: ["whatsapp-template-status"],
     queryFn: () => fetchStatus(),
-    refetchInterval: 60_000,
   });
   if (!status.data) return null;
   const pending = status.data.filter((item) => templateStateLabel(item).tone !== "ok").length;
@@ -228,7 +227,6 @@ function Thread({ waId, onBack }: { waId: string; onBack: () => void }) {
   const thread = useQuery({
     queryKey: ["whatsapp-thread", waId],
     queryFn: () => fetchThread({ data: { waId } }),
-    refetchInterval: 10_000,
   });
 
   const send = useMutation({
@@ -345,7 +343,6 @@ export function WhatsAppInboxPanel() {
   const conversations = useQuery({
     queryKey: ["whatsapp-conversations"],
     queryFn: () => fetchConversations(),
-    refetchInterval: 15_000,
   });
 
   return (
