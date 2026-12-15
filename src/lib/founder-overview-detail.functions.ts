@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { runServerFn } from "./public-error";
 import { ORDER_STATUS_LABELS, formatDateTime, formatPrice } from "./format";
+import { orderContactStatus } from "./overview-row-status";
 
 /**
  * Genel durum kartlarının ayrıntısı.
@@ -146,16 +147,17 @@ export const getOverviewDetail = createServerFn({ method: "GET" })
           const products = productCount.get(restaurant.id) ?? 0;
           const open = openCount.get(restaurant.id) ?? 0;
           const canNotify = whatsappOn(restaurant);
+          // Renk yazıdan gelir: aynı cümle her satırda aynı rengi taşır.
+          const status = orderContactStatus(
+            canNotify,
+            Boolean(restaurant.contact_phone?.trim()),
+          );
           return {
             id: restaurant.id,
             primary: restaurant.name,
             secondary: `${restaurant.category} · ${products} ürün${open > 0 ? ` · ${open} açık sipariş` : ""}`,
-            meta: canNotify
-              ? "WhatsApp'tan sipariş alır"
-              : restaurant.contact_phone?.trim()
-                ? "cep numarası yok"
-                : "telefon yok",
-            tone: canNotify && products > 0 ? ("ok" as const) : ("warn" as const),
+            meta: status.meta,
+            tone: status.tone,
           };
         });
 
