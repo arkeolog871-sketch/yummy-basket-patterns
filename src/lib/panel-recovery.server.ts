@@ -1,5 +1,3 @@
-import { PANEL_UNAUTHORIZED_MESSAGE } from "@/lib/otp";
-
 const DEFAULT_ORIGIN = "https://uygulamamcebimde.online";
 
 /** Sıfırlama bağlantısı yalnız uygulamanın kendi adreslerine döner. */
@@ -49,16 +47,17 @@ export async function recordPanelDenied(email: string, kind: "code" | "reset"): 
 
 /**
  * Şifre sıfırlama bağlantısını yalnız panel hesabının kendi adresine yollar;
- * başka her adres için e-posta gitmez ve yetkisiz uyarısı döner.
+ * başka her adres için e-posta gitmez. Yanıt her durumda aynıdır, böylece bir
+ * adresin yönetici hesabı olup olmadığı dışarıdan anlaşılamaz.
  */
 export async function sendPanelPasswordReset(
   email: string,
   origin: string | null | undefined,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true }> {
   const userId = await findPanelAccountByEmail(email);
   if (!userId) {
     await recordPanelDenied(email, "reset");
-    return { ok: false, error: PANEL_UNAUTHORIZED_MESSAGE };
+    return { ok: true };
   }
   const { createServerAuthClient } = await import("./otp.server");
   const { error } = await createServerAuthClient().auth.resetPasswordForEmail(email, {
@@ -66,7 +65,7 @@ export async function sendPanelPasswordReset(
   });
   if (error) {
     console.error("[panel-reset] bağlantı gönderilemedi", error.message);
-    return { ok: false, error: "Sıfırlama bağlantısı gönderilemedi. Lütfen tekrar deneyin." };
+    return { ok: true };
   }
   const { logAudit } = await import("./audit.server");
   await logAudit({

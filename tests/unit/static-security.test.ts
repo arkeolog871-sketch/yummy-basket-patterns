@@ -97,8 +97,9 @@ describe("static secret and authorization controls", () => {
     const send = readFileSync(join(ROOT, "src/lib/otp.functions.ts"), "utf8");
     const authPage = readFileSync(join(ROOT, "src/routes/auth.tsx"), "utf8");
     const server = readFileSync(join(ROOT, "src/lib/otp.server.ts"), "utf8");
-    expect(send).toMatch(/EMAIL_NOT_REGISTERED_MESSAGE/);
-    expect(send).not.toMatch(/reserveSend/);
+    expect(send).toMatch(/reserveWithoutSending/);
+    expect(send).not.toMatch(/EMAIL_NOT_REGISTERED_MESSAGE|PANEL_UNAUTHORIZED_MESSAGE/);
+    expect(send).not.toMatch(/reserveSend\(/);
     expect(send).not.toMatch(/ensureAuthUser/);
     expect(send).toMatch(/existing \? "login" : "signup"/);
     expect(send).not.toMatch(/Hesabınız oluşturuldu ancak/);

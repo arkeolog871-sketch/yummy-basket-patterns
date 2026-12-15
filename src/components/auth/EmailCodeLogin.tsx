@@ -4,6 +4,7 @@ import { KeyRound, MailCheck } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendEmailVerificationCode, verifyEmailVerificationCode } from "@/lib/otp.functions";
 import {
+  CODE_SENT_IF_ELIGIBLE_MESSAGE,
   OTP_CODE_LENGTH,
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_MINUTES,
@@ -84,7 +85,7 @@ export function EmailCodeLogin({
       setSent(true);
       setCode("");
       setCooldown(result.cooldownSeconds);
-      toast.success("6 haneli doğrulama kodu e-postanıza gönderildi.");
+      toast.success(CODE_SENT_IF_ELIGIBLE_MESSAGE);
     } catch (caught) {
       const message = toPublicErrorMessage(caught, "Kod gönderilemedi.");
       onFailed?.(email.trim(), message);

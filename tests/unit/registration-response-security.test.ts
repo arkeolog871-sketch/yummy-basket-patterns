@@ -13,6 +13,7 @@ vi.mock("@/lib/otp.server", () => ({
   sendSixDigitOtp: mocks.send,
   findAuthUserIdByEmail: mocks.find,
   reserveSend: mocks.reserve,
+  reserveWithoutSending: mocks.reserve,
   RESEND_COOLDOWN_SECONDS: 60,
 }));
 import { registerWithEmailCode } from "@/lib/otp.functions";

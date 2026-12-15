@@ -1,7 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
-  EMAIL_NOT_REGISTERED_MESSAGE,
-  PANEL_UNAUTHORIZED_MESSAGE,
   OTP_INVALID_MESSAGE,
   OTP_LENGTH_MESSAGE,
   OTP_LOCK_MESSAGE,
@@ -18,26 +16,27 @@ export const sendEmailVerificationCode = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { enforceSensitiveRateLimit } = await import("./rate-limit.server");
     await enforceSensitiveRateLimit("otp-send", 8, 10 * 60 * 1000);
-    const { sendSixDigitOtp, findAuthUserIdByEmail, RESEND_COOLDOWN_SECONDS } =
-      await import("./otp.server");
+    const {
+      sendSixDigitOtp,
+      reserveWithoutSending,
+      findAuthUserIdByEmail,
+      RESEND_COOLDOWN_SECONDS,
+    } = await import("./otp.server");
 
     // Kod yalnız kayıtlı hesabın kendi adresine gider; yönetim panelinde
-    // ayrıca hesabın panel yetkisi aranır. Aksi halde e-posta gönderilmez.
+    // ayrıca hesabın panel yetkisi aranır. Aksi halde e-posta gönderilmez,
+    // ama yanıt aynıdır: adresin hesabı olup olmadığı dışarıdan anlaşılamaz.
     const userId = await findAuthUserIdByEmail(data.email);
+    let eligible = Boolean(userId);
     if (data.panel) {
       const { isPanelAccount, recordPanelDenied } = await import("./panel-recovery.server");
-      if (!userId || !(await isPanelAccount(userId))) {
-        await recordPanelDenied(data.email, "code");
-        return { ok: false as const, error: PANEL_UNAUTHORIZED_MESSAGE };
-      }
-    } else if (!userId) {
-      return { ok: false as const, error: EMAIL_NOT_REGISTERED_MESSAGE };
+      eligible = Boolean(userId) && (await isPanelAccount(userId as string));
+      if (!eligible) await recordPanelDenied(data.email, "code");
     }
 
-    const sent = await sendSixDigitOtp(
-      data.email,
-      data.purpose ?? (data.allowSignUp ? "signup" : "login"),
-    );
+    const sent = eligible
+      ? await sendSixDigitOtp(data.email, data.purpose ?? (data.allowSignUp ? "signup" : "login"))
+      : await reserveWithoutSending(data.email);
     if (!sent.ok)
       return { ok: false as const, error: sent.error, retryAfterSeconds: sent.retryAfterSeconds };
     return { ok: true as const, cooldownSeconds: RESEND_COOLDOWN_SECONDS };

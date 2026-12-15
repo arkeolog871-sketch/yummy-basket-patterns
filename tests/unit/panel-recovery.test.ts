@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EMAIL_NOT_REGISTERED_MESSAGE, PANEL_UNAUTHORIZED_MESSAGE } from "@/lib/otp";
 
 const mocks = vi.hoisted(() => ({
   send: vi.fn(),
+  reserve: vi.fn(),
   find: vi.fn(),
   owner: vi.fn(),
   regions: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/lib/rate-limit.server", () => ({ enforceSensitiveRateLimit: vi.fn() }));
 vi.mock("@/lib/otp.server", () => ({
   sendSixDigitOtp: mocks.send,
+  reserveWithoutSending: mocks.reserve,
   findAuthUserIdByEmail: mocks.find,
   createServerAuthClient: () => ({ auth: { resetPasswordForEmail: mocks.reset } }),
   RESEND_COOLDOWN_SECONDS: 60,
@@ -42,16 +43,22 @@ describe("codes and reset links go only to the right account", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.send.mockResolvedValue({ ok: true });
+    mocks.reserve.mockResolvedValue({ ok: true });
     mocks.reset.mockResolvedValue({ error: null });
     mocks.owner.mockResolvedValue(false);
     mocks.regions.mockResolvedValue([]);
   });
 
-  it("refuses an unregistered e-mail with a wrong e-mail warning and sends nothing", async () => {
+  it("sends nothing to an unregistered e-mail and answers exactly as for a registered one", async () => {
+    mocks.find.mockResolvedValue("user-1");
+    const registered = await sendCode({ data: { email: "customer@example.com" } });
+    vi.clearAllMocks();
+    mocks.reserve.mockResolvedValue({ ok: true });
     mocks.find.mockResolvedValue(null);
-    const result = await sendCode({ data: { email: "nobody@example.com" } });
-    expect(result).toEqual({ ok: false, error: EMAIL_NOT_REGISTERED_MESSAGE });
+    const unknown = await sendCode({ data: { email: "nobody@example.com" } });
+    expect(unknown).toEqual(registered);
     expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.reserve).toHaveBeenCalledWith("nobody@example.com");
   });
 
   it("sends the code to a registered account's own address", async () => {
@@ -61,10 +68,10 @@ describe("codes and reset links go only to the right account", () => {
     expect(mocks.send).toHaveBeenCalledWith("customer@example.com", "login");
   });
 
-  it("refuses a panel code for a registered account without panel access", async () => {
+  it("sends no panel code to an account without panel access and does not reveal that", async () => {
     mocks.find.mockResolvedValue("user-1");
     const result = await sendCode({ data: { email: "customer@example.com", panel: true } });
-    expect(result).toEqual({ ok: false, error: PANEL_UNAUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: true, cooldownSeconds: 60 });
     expect(mocks.send).not.toHaveBeenCalled();
     expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ status: "denied" }));
   });
@@ -79,12 +86,9 @@ describe("codes and reset links go only to the right account", () => {
 
   it("sends no reset link for a non-panel or unknown e-mail", async () => {
     mocks.find.mockResolvedValue("user-1");
-    expect(await sendPanelPasswordReset("customer@example.com", null)).toEqual({
-      ok: false,
-      error: PANEL_UNAUTHORIZED_MESSAGE,
-    });
+    expect(await sendPanelPasswordReset("customer@example.com", null)).toEqual({ ok: true });
     mocks.find.mockResolvedValue(null);
-    expect((await sendPanelPasswordReset("nobody@example.com", null)).ok).toBe(false);
+    expect(await sendPanelPasswordReset("nobody@example.com", null)).toEqual({ ok: true });
     expect(mocks.reset).not.toHaveBeenCalled();
   });
 

@@ -277,6 +277,23 @@ export async function sendSixDigitOtp(
   return { ok: true };
 }
 
+/**
+ * Kod gönderilmeyecek adres için (kayıtsız ya da yetkisiz) gerçek istekle aynı
+ * bekleme süresini işletir ama geçerli bir kod bırakmaz; yanıt iki durumda da
+ * aynı kalır ve adresin hesabı olup olmadığı anlaşılamaz.
+ */
+export async function reserveWithoutSending(
+  email: string,
+): Promise<{ ok: true } | { ok: false; error: string; retryAfterSeconds?: number }> {
+  const issued = await issueSixDigitCode(email);
+  if (!issued.ok) return issued;
+  const row = await loadGuard(hashEmail(email));
+  if (row) {
+    await saveGuard(hashEmail(email), invalidateUndeliveredCode(toSnapshot(row)));
+  }
+  return { ok: true };
+}
+
 /** Doğrulama denemesine izin verilip verilmediğini söyler. */
 export async function assertCanVerify(
   email: string,

@@ -17,12 +17,16 @@ export const OTP_LENGTH_MESSAGE = "Doğrulama kodu 6 haneli olmalıdır.";
 export const OTP_LOCK_MESSAGE =
   "Çok fazla hatalı deneme yaptınız. Mevcut kod geçersiz — yeni kod isteyin.";
 
-/** Kayıtlı olmayan adrese kod gitmez; isteyen kişi açıkça uyarılır (sahibin kararı). */
-export const EMAIL_NOT_REGISTERED_MESSAGE =
-  "Yanlış e-posta girdiniz: bu adresle kayıtlı bir hesap yok. Kod gönderilmedi.";
-/** Yönetim paneli girişinde panel hesabı olmayan adres için uyarı. */
-export const PANEL_UNAUTHORIZED_MESSAGE =
-  "Yetkisiz giriş denemesi: bu e-posta bir sayfa yöneticisi hesabına ait değil. Kod veya bağlantı gönderilmedi.";
+/**
+ * Kod isteğinin tek yanıtı: adres kayıtlı olsa da olmasa da aynı metin görünür,
+ * böylece bir adresin hesabı olup olmadığı dışarıdan anlaşılamaz. Kod yalnız
+ * kayıtlı (panelde: yetkili) hesabın kendi adresine gider.
+ */
+export const CODE_SENT_IF_ELIGIBLE_MESSAGE =
+  "Bu adres girişe uygun bir hesaba aitse 6 haneli kod e-postanıza gönderildi. Kod gelmediyse adresi kontrol edin.";
+/** Yönetim paneli şifre sıfırlama isteğinin tek yanıtı (hesap bilgisi vermez). */
+export const RESET_SENT_IF_ELIGIBLE_MESSAGE =
+  "Bu adres yetkili bir hesaba aitse sıfırlama bağlantısı gönderildi. Bağlantı gelmediyse adresi kontrol edin.";
 
 export type OtpEmailPurpose = "login" | "signup";
 

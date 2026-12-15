@@ -6,6 +6,7 @@ import { Crown, Lock, Mail, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { logFounderLoginAttempt } from "@/lib/audit.functions";
 import { requestPanelPasswordReset } from "@/lib/panel-recovery.functions";
+import { RESET_SENT_IF_ELIGIBLE_MESSAGE } from "@/lib/otp";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { redeemBackupCode } from "@/lib/security.functions";
 import { markBackupCodeVerified, readTwoFactorState } from "@/lib/two-factor";
@@ -186,13 +187,8 @@ function FounderLoginPage() {
     setBusy(true);
     setForgotError(null);
     try {
-      const result = await requestReset({ data: { email: email.trim() } });
-      if (!result.ok) {
-        setForgotError(result.error);
-        toast.error(result.error);
-        return;
-      }
-      toast.success("Sıfırlama bağlantısı e-postanıza gönderildi.");
+      await requestReset({ data: { email: email.trim() } });
+      toast.success(RESET_SENT_IF_ELIGIBLE_MESSAGE);
       setStep("password");
     } catch (error) {
       const message = toPublicErrorMessage(error, "Bağlantı gönderilemedi.");
