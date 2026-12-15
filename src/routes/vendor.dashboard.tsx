@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { toPublicErrorMessage } from "@/lib/public-error";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Store,
   LogOut,
@@ -152,6 +152,7 @@ function VendorGate() {
 function VendorDashboard() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { restaurantId } = useAccess();
   const fetchDashboard = useServerFn(getVendorDashboard);
   const updateStatus = useServerFn(setVendorOrderStatus);
   const updateStore = useServerFn(setVendorStoreOpen);
@@ -160,6 +161,7 @@ function VendorDashboard() {
   const dashboard = useQuery({
     queryKey: ["vendor-dashboard"],
     queryFn: () => fetchDashboard(),
+    refetchInterval: 15000,
   });
 
   function invalidate() {
@@ -167,6 +169,28 @@ function VendorDashboard() {
     void queryClient.invalidateQueries({ queryKey: ["restaurants"] });
     void queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
+
+  useEffect(() => {
+    if (!restaurantId) return;
+    const channel = supabase
+      .channel(`vendor-new-order:${restaurantId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "orders",
+          filter: `restaurant_id=eq.${restaurantId}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ["vendor-dashboard"] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient, restaurantId]);
 
   async function refreshPanel() {
     await refreshActivePanelQueries(queryClient);

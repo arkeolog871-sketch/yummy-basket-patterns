@@ -80,6 +80,7 @@ export function OverviewPanel() {
   const { data, isLoading } = useQuery({
     queryKey: ["founder-overview"],
     queryFn: () => fetchOverview(),
+    refetchInterval: 60000,
   });
 
   // Yüklenirken Bugün ekranı zaten "yükleniyor" yazıyor; ikinci kez yazmıyoruz.

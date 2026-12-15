@@ -386,6 +386,7 @@ function FounderDashboard({
     queryKey: ["founder-overview"],
     queryFn: () => fetchOverview(),
     enabled: isOwner,
+    refetchInterval: 60000,
   });
   const search = Route.useSearch();
   const navigate = useNavigate();

@@ -19,6 +19,7 @@ export function BusinessGapsBar() {
   const { data } = useQuery({
     queryKey: ["founder-overview"],
     queryFn: () => fetchOverview(),
+    refetchInterval: 60000,
   });
   const [detail, setDetail] = useState<OverviewMetric | null>(null);
   if (!data) return null;

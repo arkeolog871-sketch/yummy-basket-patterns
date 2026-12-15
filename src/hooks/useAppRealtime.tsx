@@ -3,8 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-// Yetkili panel anahtarları burada bilinçli olarak yok: panel verileri yalnız
-// kullanıcının Yenile düğmesine dokunmasıyla veya kendi kaydetme işlemiyle tazelenir.
 const CATALOG_KEYS = [
   ["home-businesses"],
   ["restaurants"],
@@ -12,11 +10,18 @@ const CATALOG_KEYS = [
   ["categories"],
   ["app-categories"],
   ["service-areas"],
+  ["vendor-dashboard"],
+  ["admin-data"],
 ] as const;
 
-const MEMBERSHIP_KEYS = [["access-context"], ["my-roles"]] as const;
+const MEMBERSHIP_KEYS = [
+  ["access-context"],
+  ["my-roles"],
+  ["admin-users"],
+  ["admin-data"],
+] as const;
 
-const ORDER_KEYS = [["orders"], ["order"]] as const;
+const ORDER_KEYS = [["orders"], ["order"], ["vendor-dashboard"], ["admin-data"]] as const;
 
 function invalidateAll(
   queryClient: ReturnType<typeof useQueryClient>,

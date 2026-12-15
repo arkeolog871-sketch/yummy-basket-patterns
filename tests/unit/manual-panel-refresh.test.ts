@@ -5,7 +5,7 @@ import { refreshActivePanelQueries } from "@/lib/manual-panel-refresh";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
-describe("yetkili panellerde elle yenileme", () => {
+describe("yetkili panellerde elle ve otomatik yenileme", () => {
   it("dokunuş açık bölümün verilerini yeniler, kapalı bölüm için istek atmaz", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     let activeReads = 0;
@@ -43,25 +43,30 @@ describe("yetkili panellerde elle yenileme", () => {
     }
   });
 
-  it("panel verileri zamanlayıcıyla veya ayrı canlı sipariş bağlantısıyla tazelenmez", () => {
-    const staffModules = [
-      "src/routes/kurucu.tsx",
-      "src/routes/vendor.dashboard.tsx",
-      "src/components/founder/TodayPanel.tsx",
-      "src/components/founder/OverviewPanel.tsx",
-      "src/components/founder/BusinessGapsBar.tsx",
-      "src/components/founder/WhatsAppInboxPanel.tsx",
-    ];
-    for (const path of staffModules) {
-      expect(read(path), path).not.toContain("refetchInterval");
+  it("panel verileri elle yenilemenin yanında zamanlayıcıyla da tazelenir", () => {
+    const expectedIntervals = {
+      "src/routes/kurucu.tsx": ["60000"],
+      "src/routes/vendor.dashboard.tsx": ["15000"],
+      "src/components/founder/TodayPanel.tsx": ["60000"],
+      "src/components/founder/OverviewPanel.tsx": ["60000"],
+      "src/components/founder/BusinessGapsBar.tsx": ["60000"],
+      "src/components/founder/WhatsAppInboxPanel.tsx": ["60_000", "10_000", "15_000"],
+    };
+    for (const [path, intervals] of Object.entries(expectedIntervals)) {
+      const source = read(path);
+      for (const interval of intervals) {
+        expect(source, path).toContain(`refetchInterval: ${interval}`);
+      }
     }
-    expect(read("src/routes/vendor.dashboard.tsx")).not.toContain("vendor-new-order");
+    const vendor = read("src/routes/vendor.dashboard.tsx");
+    expect(vendor).toContain("vendor-new-order");
+    expect(vendor).toContain("filter: `restaurant_id=eq.${restaurantId}`");
   });
 
-  it("genel canlı bağlantı panel anahtarlarını tazelemez, ziyaretçi akışını korur", () => {
+  it("genel canlı bağlantı panel anahtarlarını ve ziyaretçi akışını tazeler", () => {
     const realtime = read("src/hooks/useAppRealtime.tsx");
     for (const staffKey of ["vendor-dashboard", "admin-data", "admin-users"]) {
-      expect(realtime).not.toContain(`["${staffKey}"]`);
+      expect(realtime).toContain(`["${staffKey}"]`);
     }
     expect(realtime).toContain('["home-businesses"]');
     expect(realtime).toContain('["restaurants"]');

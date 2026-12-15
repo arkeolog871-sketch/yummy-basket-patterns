@@ -119,6 +119,7 @@ function ContactPressesCard({ onOpen }: { onOpen: Open }) {
   const counts = useQuery({
     queryKey: ["contact-press-counts"],
     queryFn: () => fetchCounts(),
+    refetchInterval: 60000,
   });
   return (
     <section data-testid="today-contact-presses">
@@ -164,6 +165,7 @@ export function TodayPanel({ onOpen }: { onOpen: Open }) {
   const { data, isLoading } = useQuery({
     queryKey: ["founder-overview"],
     queryFn: () => fetchOverview(),
+    refetchInterval: 60000,
   });
   const [featuredOpen, setFeaturedOpen] = useState(false);
   const navigate = useNavigate();
