@@ -63,13 +63,14 @@ describe("sayaç başlangıcı", () => {
   });
 });
 
-describe("Yönlendirmeler telefonda yana kaymaz", () => {
-  it("işletme ve müşteri listeleri tablo değil, sabit genişlik yok", async () => {
+describe("Yönlendirmeler tek ve sade tabloda birleşir", () => {
+  it("ayrı işletme, müşteri ve hareket listeleri yerine ortak tabloyu kullanır", async () => {
     const { readFileSync } = await import("node:fs");
     const panel = readFileSync("src/components/founder/ContactReportPanel.tsx", "utf8");
     expect(panel).not.toContain("overflow-x-auto");
     expect(panel).not.toMatch(/min-w-\[\d+px\]/);
-    expect(panel).toContain('data-testid="contact-report-businesses"');
-    expect(panel).toContain('data-testid="contact-report-customers"');
+    expect(panel).toContain('data-testid="contact-report-table"');
+    expect(panel).not.toContain('data-testid="contact-report-businesses"');
+    expect(panel).not.toContain('data-testid="contact-report-customers"');
   });
 });

@@ -25,7 +25,7 @@ const DAY_LABELS: Record<ContactReportDays, string> = {
   90: "90 gün",
 };
 
-function Stat({
+function SummaryItem({
   icon,
   label,
   value,
@@ -37,13 +37,13 @@ function Stat({
   hint?: string | undefined;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-4">
-      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+    <div className="min-w-0">
+      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {icon}
-        {label}
-      </div>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
+        <span className="min-w-0">{label}</span>
+      </dt>
+      <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
+      {hint ? <dd className="mt-0.5 text-xs text-muted-foreground">{hint}</dd> : null}
     </div>
   );
 }
@@ -124,83 +124,62 @@ function personLine(person: { phone: string | null; email: string | null } | nul
   return parts.length ? parts.join(" · ") : null;
 }
 
-function ActivityItem({ entry }: { entry: ContactActivityEntry }) {
-  const contact = personLine(entry.customer);
-  return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-medium">
-          {KIND_ICONS[entry.kind]}
-          {CONTACT_EVENT_KIND_LABELS[entry.kind]} · {entry.businessName}
-        </span>
-        <span className="text-xs text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
-      </div>
-      <p className="mt-1 text-sm">
-        <UserRound className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
-        {contactCustomerLabel(entry.customer)}
-        {contact ? <span className="text-muted-foreground"> · {contact}</span> : null}
-      </p>
-      {entry.kind === "whatsapp_order" ? (
-        <>
-          {entry.items.length ? (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {entry.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}
-            </p>
-          ) : null}
-          <p className="mt-1 text-sm">
-            <span className="tabular-nums">{formatPrice(entry.itemsTotal)}</span>
-            <span className="text-muted-foreground"> · {entry.itemCount} ürün</span>
-          </p>
-        </>
-      ) : null}
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {CONTACT_EVENT_SOURCE_LABELS[entry.source as ContactEventSource] ?? entry.source}
-      </p>
-    </li>
-  );
+function MobileLabel({ children }: { children: ReactNode }) {
+  return <span className="mb-1 block text-[11px] text-muted-foreground md:hidden">{children}</span>;
 }
 
-/** Tablo yerine satır içi sayılar: telefonda yana kaydırma gerekmez.
- * Sıfır olan sayı yazılmaz. */
-function CountChips({
-  orders,
-  ordersTotal,
-  calls,
-  chats,
-  extra,
-}: {
-  orders: number;
-  ordersTotal: number;
-  calls: number;
-  chats: number;
-  extra: string;
-}) {
-  const chip = "inline-flex items-center gap-1 tabular-nums";
+function ActivityRow({ entry }: { entry: ContactActivityEntry }) {
+  const contact = personLine(entry.customer);
   return (
-    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-      {orders ? (
-        <span className={`${chip} text-foreground`}>
-          <ShoppingBag className="size-3.5" aria-hidden />
-          {orders} sipariş · {formatPrice(ordersTotal)}
+    <tr className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 border-b border-border py-4 last:border-b-0 md:table-row">
+      <td className="col-span-2 min-w-0 px-4 align-top md:table-cell md:py-4">
+        <MobileLabel>Müşteri</MobileLabel>
+        <p className="flex min-w-0 items-start gap-1.5 text-sm font-medium">
+          <UserRound className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {contactCustomerLabel(entry.customer)}
+          </span>
+        </p>
+        {contact ? (
+          <p className="mt-0.5 pl-5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            {contact}
+          </p>
+        ) : null}
+      </td>
+      <td className="col-span-2 min-w-0 px-4 align-top md:table-cell md:py-4">
+        <MobileLabel>İşletme</MobileLabel>
+        <p className="text-sm font-medium [overflow-wrap:anywhere]">{entry.businessName}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {CONTACT_EVENT_SOURCE_LABELS[entry.source as ContactEventSource] ?? entry.source}
+        </p>
+      </td>
+      <td className="min-w-0 px-4 align-top md:table-cell md:py-4">
+        <MobileLabel>İşlem</MobileLabel>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
+          {KIND_ICONS[entry.kind]}
+          {CONTACT_EVENT_KIND_LABELS[entry.kind]}
         </span>
-      ) : null}
-      {calls ? (
-        <span className={chip}>
-          <Phone className="size-3.5" aria-hidden />
-          {calls} arama
-        </span>
-      ) : null}
-      {chats ? (
-        <span className={chip}>
-          <MessageCircle className="size-3.5" aria-hidden />
-          {chats} yazma
-        </span>
-      ) : null}
-      <span className={chip}>
-        <Users className="size-3.5" aria-hidden />
-        {extra}
-      </span>
-    </p>
+        {entry.kind === "whatsapp_order" ? (
+          <div className="mt-2 text-xs">
+            {entry.items.length ? (
+              <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                {entry.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}
+              </p>
+            ) : null}
+            <p className="mt-1 font-medium tabular-nums">
+              {formatPrice(entry.itemsTotal)}
+              <span className="font-normal text-muted-foreground"> · {entry.itemCount} ürün</span>
+            </p>
+          </div>
+        ) : null}
+      </td>
+      <td className="px-4 text-right align-top md:table-cell md:py-4 md:text-left">
+        <MobileLabel>Tarih</MobileLabel>
+        <time className="text-xs text-muted-foreground" dateTime={entry.createdAt}>
+          {formatDateTime(entry.createdAt)}
+        </time>
+      </td>
+    </tr>
   );
 }
 
@@ -208,129 +187,106 @@ function ReportBody({ report }: { report: ContactReport }) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const activity =
     filter === "all" ? report.activity : report.activity.filter((entry) => entry.kind === filter);
+
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat
-          icon={<ShoppingBag className="size-4" aria-hidden />}
-          label="WhatsApp siparişi"
-          value={String(report.totals.whatsappOrders)}
-          hint={`${report.totals.whatsappOrderPeople} kişi · ${formatPrice(report.totals.ordersTotal)}`}
-        />
-        <Stat
-          icon={<Phone className="size-4" aria-hidden />}
-          label="Arama"
-          value={String(report.totals.calls)}
-          hint={`${report.totals.callPeople} farklı kişi`}
-        />
-        <Stat
-          icon={<MessageCircle className="size-4" aria-hidden />}
-          label="WhatsApp'tan yazma"
-          value={String(report.totals.whatsappChats)}
-          hint={`${report.totals.whatsappChatPeople} farklı kişi`}
-        />
-        <Stat
-          icon={<Users className="size-4" aria-hidden />}
-          label="Farklı müşteri"
-          value={String(report.totals.customers)}
-          hint={report.totals.anonymous ? `${report.totals.anonymous} kayıt hesapsız` : undefined}
-        />
-      </div>
       {report.truncated ? (
         <p className="text-xs text-muted-foreground">
           Kayıt sayısı sınırına ulaşıldı; en eski kayıtlar bu döneme sayılmamış olabilir.
         </p>
       ) : null}
 
-      <div className="rounded-2xl border bg-card p-5">
-        <h3 className="text-lg">İşletmelere göre</h3>
-        {report.businesses.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Bu dönemde kayıt yok.</p>
-        ) : (
-          <ul className="mt-2 divide-y" data-testid="contact-report-businesses">
-            {report.businesses.map((row) => (
-              <li key={row.restaurantId} className="py-2.5">
-                <p className="text-sm font-medium [overflow-wrap:anywhere]">{row.name}</p>
-                <CountChips
-                  orders={row.whatsappOrders}
-                  ordersTotal={row.ordersTotal}
-                  calls={row.calls}
-                  chats={row.whatsappChats}
-                  extra={`${row.customers} kişi`}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="rounded-2xl border bg-card p-5">
-        <h3 className="text-lg">Müşterilere göre</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Kimin kaç kez sipariş verdiği, aradığı veya yazdığı; kaç farklı işletmeyle temas ettiği.
-        </p>
-        {report.customers.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Bu dönemde hesabı bilinen kayıt yok.</p>
-        ) : (
-          <ul className="mt-2 divide-y" data-testid="contact-report-customers">
-            {report.customers.map((row) => (
-              <li key={row.userId} className="py-2.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
-                    {contactCustomerLabel(row)}
-                  </p>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {formatDateTime(row.lastAt)}
-                  </span>
-                </div>
-                {personLine(row) ? (
-                  <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {personLine(row)}
-                  </p>
-                ) : null}
-                <CountChips
-                  orders={row.whatsappOrders}
-                  ordersTotal={row.ordersTotal}
-                  calls={row.calls}
-                  chats={row.whatsappChats}
-                  extra={`${row.businesses} işletme`}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="rounded-2xl border bg-card p-5">
-        <h3 className="text-lg">Son hareketler</h3>
-        <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Tür">
-          {(["all", "whatsapp_order", "call", "whatsapp_chat"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
-              className={`rounded-full border px-3 py-1 text-xs ${
-                filter === value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background"
-              }`}
+      <section
+        className="rounded-2xl border border-border bg-card"
+        aria-labelledby="activity-title"
+      >
+        <div className="grid gap-4 border-b border-border p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5">
+          <div className="min-w-0">
+            <h3 id="activity-title" className="text-lg">
+              Yönlendirme hareketleri
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Her satır bir müşteri dokunuşunu gösterir; en yeni hareket en üsttedir.
+            </p>
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor="contact-activity-filter" className="text-xs text-muted-foreground">
+              İşlem türü
+            </label>
+            <select
+              id="contact-activity-filter"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as ActivityFilter)}
+              className="h-9 rounded-md border border-border bg-background px-3 text-sm"
             >
-              {value === "all" ? "Hepsi" : CONTACT_EVENT_KIND_LABELS[value]}
-            </button>
-          ))}
+              <option value="all">Tüm işlemler</option>
+              <option value="whatsapp_order">WhatsApp siparişi</option>
+              <option value="call">Arama</option>
+              <option value="whatsapp_chat">WhatsApp'tan yazma</option>
+            </select>
+          </div>
         </div>
-        {activity.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">Bu dönemde kayıt yok.</p>
-        ) : (
-          <ul className="mt-2 divide-y">
-            {activity.map((entry) => (
-              <ActivityItem key={entry.id} entry={entry} />
-            ))}
-          </ul>
-        )}
-      </div>
+
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-b border-border p-4 md:grid-cols-4 md:p-5">
+          <SummaryItem
+            icon={<ShoppingBag className="size-4 shrink-0" aria-hidden />}
+            label="WhatsApp siparişi"
+            value={String(report.totals.whatsappOrders)}
+            hint={`${report.totals.whatsappOrderPeople} kişi · ${formatPrice(report.totals.ordersTotal)}`}
+          />
+          <SummaryItem
+            icon={<Phone className="size-4 shrink-0" aria-hidden />}
+            label="Arama"
+            value={String(report.totals.calls)}
+            hint={`${report.totals.callPeople} farklı kişi`}
+          />
+          <SummaryItem
+            icon={<MessageCircle className="size-4 shrink-0" aria-hidden />}
+            label="WhatsApp'tan yazma"
+            value={String(report.totals.whatsappChats)}
+            hint={`${report.totals.whatsappChatPeople} farklı kişi`}
+          />
+          <SummaryItem
+            icon={<Users className="size-4 shrink-0" aria-hidden />}
+            label="Farklı müşteri"
+            value={String(report.totals.customers)}
+            hint={report.totals.anonymous ? `${report.totals.anonymous} kayıt hesapsız` : undefined}
+          />
+        </dl>
+
+        <table className="w-full border-collapse md:table-fixed" data-testid="contact-report-table">
+          <thead className="hidden md:table-header-group">
+            <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+              <th className="w-[30%] px-4 py-3 font-medium" scope="col">
+                Müşteri
+              </th>
+              <th className="w-[24%] px-4 py-3 font-medium" scope="col">
+                İşletme
+              </th>
+              <th className="w-[28%] px-4 py-3 font-medium" scope="col">
+                İşlem
+              </th>
+              <th className="w-[18%] px-4 py-3 font-medium" scope="col">
+                Tarih
+              </th>
+            </tr>
+          </thead>
+          <tbody className="md:divide-y md:divide-border">
+            {activity.length === 0 ? (
+              <tr className="block md:table-row">
+                <td
+                  colSpan={4}
+                  className="block py-8 text-center text-sm text-muted-foreground md:table-cell"
+                >
+                  Bu dönemde kayıt yok.
+                </td>
+              </tr>
+            ) : (
+              activity.map((entry) => <ActivityRow key={entry.id} entry={entry} />)
+            )}
+          </tbody>
+        </table>
+      </section>
     </>
   );
 }
