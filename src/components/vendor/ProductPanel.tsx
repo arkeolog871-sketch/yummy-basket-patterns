@@ -40,6 +40,8 @@ import { groupByCategory } from "@/lib/menu-groups";
 import { EmptyState } from "@/components/vendor/EmptyState";
 import { ImageDropzone, readImageFile, type PickedImage } from "@/components/vendor/ImageDropzone";
 import { formatPrice } from "@/lib/format";
+import { parseSizes, sectorUsesSizes } from "@/lib/product-sizes";
+import { SizeStockEditor, sizeRowsTotal, type SizeRow } from "@/components/vendor/SizeStockEditor";
 import {
   createVendorCategory,
   createVendorProduct,
@@ -57,6 +59,8 @@ export type VendorProduct = {
   stock_quantity: number;
   is_available: boolean;
   is_popular: boolean;
+  /** Beden başına stok ([{ label, stock }]); bedensiz üründe null. */
+  sizes?: unknown;
 };
 
 export type VendorCategory = { id: string; name: string };
@@ -70,6 +74,8 @@ type FormState = {
   imageUrl: string;
   isAvailable: boolean;
   isPopular: boolean;
+  sizes: SizeRow[];
+  sizesOpen: boolean;
 };
 
 const EMPTY_FORM: FormState = {
@@ -81,15 +87,20 @@ const EMPTY_FORM: FormState = {
   imageUrl: "",
   isAvailable: true,
   isPopular: false,
+  sizes: [],
+  sizesOpen: false,
 };
 
 export function ProductPanel({
   items,
   categories,
+  sector,
   onChanged,
 }: {
   items: VendorProduct[];
   categories: VendorCategory[];
+  /** İşletmenin sektörü: giyimde beden alanı açık gelir. */
+  sector?: string | null;
   onChanged: () => void;
 }) {
   const createProduct = useServerFn(createVendorProduct);
@@ -117,7 +128,7 @@ export function ProductPanel({
 
   function openCreate() {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, sizesOpen: sectorUsesSizes(sector) });
     setPicked(null);
     setDialogOpen(true);
   }
@@ -133,6 +144,11 @@ export function ProductPanel({
       imageUrl: product.image_url ?? "",
       isAvailable: product.is_available,
       isPopular: product.is_popular,
+      sizes: (parseSizes(product.sizes) ?? []).map((size) => ({
+        label: size.label,
+        stock: String(size.stock),
+      })),
+      sizesOpen: sectorUsesSizes(sector) || parseSizes(product.sizes) !== null,
     });
     setPicked(null);
     setDialogOpen(true);
@@ -144,6 +160,10 @@ export function ProductPanel({
       const stock = Number(form.stockQuantity);
       if (!Number.isFinite(price) || price < 0) throw new Error("Geçerli bir fiyat girin.");
       if (!Number.isInteger(stock) || stock < 0) throw new Error("Geçerli bir stok miktarı girin.");
+      const sizes = form.sizes.map((row) => ({ label: row.label, stock: Number(row.stock) }));
+      if (sizes.some((size) => !Number.isInteger(size.stock) || size.stock < 0)) {
+        throw new Error("Her beden için geçerli bir stok girin.");
+      }
 
       const payload = {
         name: form.name.trim(),
@@ -161,6 +181,7 @@ export function ProductPanel({
           : null,
         isAvailable: form.isAvailable,
         isPopular: form.isPopular,
+        sizes: sizes.length > 0 ? sizes : null,
       };
 
       return editing
@@ -169,6 +190,7 @@ export function ProductPanel({
               ...payload,
               id: editing.id,
               previousStockQuantity: editing.stock_quantity ?? 0,
+              previousSizes: parseSizes(editing.sizes),
             },
           })
         : createProduct({ data: payload });
@@ -308,6 +330,14 @@ export function ProductPanel({
                       ? "Tükendi — sipariş alınamaz"
                       : "Satışta"}
                 </p>
+                {parseSizes(product.sizes) ? (
+                  <p className="text-xs text-muted-foreground">
+                    Bedenler:{" "}
+                    {(parseSizes(product.sizes) ?? [])
+                      .map((size) => `${size.label} (${size.stock})`)
+                      .join(" · ")}
+                  </p>
+                ) : null}
                 <div className="flex gap-2 pt-1">
                   <Button
                     size="sm"
@@ -385,7 +415,11 @@ export function ProductPanel({
                     }
                   }}
                 >
-                  {writing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                  {writing ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-4" />
+                  )}
                   Yapay zekâ ile yaz
                 </Button>
               </div>
@@ -419,18 +453,38 @@ export function ProductPanel({
                   required
                   type="number"
                   min={0}
-                  value={form.stockQuantity}
+                  disabled={form.sizes.length > 0}
+                  value={
+                    form.sizes.length > 0 ? String(sizeRowsTotal(form.sizes)) : form.stockQuantity
+                  }
                   onChange={(event) =>
                     setForm((prev) => ({ ...prev, stockQuantity: event.target.value }))
                   }
                   className="rounded-xl"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Stok 0 iken bu ürün sipariş edilemez. Hizmet satıyorsanız yüksek bir sayı girin
-                  (örn. 999).
+                  {form.sizes.length > 0
+                    ? "Toplam stok bedenlerin stoklarından hesaplanır."
+                    : "Stok 0 iken bu ürün sipariş edilemez. Hizmet satıyorsanız yüksek bir sayı girin (örn. 999)."}
                 </p>
               </div>
             </div>
+
+            {form.sizesOpen ? (
+              <SizeStockEditor
+                rows={form.sizes}
+                onChange={(sizes) => setForm((prev) => ({ ...prev, sizes }))}
+              />
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => setForm((prev) => ({ ...prev, sizesOpen: true }))}
+              >
+                <Plus className="size-4" /> Beden / numara seçeneği ekle
+              </Button>
+            )}
 
             <div className="space-y-2">
               <Label>Kategori</Label>

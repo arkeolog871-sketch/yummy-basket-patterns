@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { runServerFn, toPublicErrorMessage } from "./public-error";
 import { planStockDecrement } from "./orders-stock";
+import { cartLineKey, nameWithSize, parseSizes } from "./product-sizes";
 import {
   PHONE_VERIFICATION_REQUIRED_CODE,
   PHONE_VERIFICATION_REQUIRED_MESSAGE,
@@ -251,10 +252,20 @@ async function insertOrderRow(payload: Record<string, unknown>): Promise<{
  * değeri" geri yazmaz) — aksi halde eşzamanlı bir sipariş aradan stok
  * düşürmüşse, o düşüş bu geri alma tarafından silinip birimler dirilirdi.
  */
-async function restoreStockSnapshots(rows: Array<{ id: string; quantity: number }>): Promise<void> {
+async function restoreStockSnapshots(
+  rows: Array<{ id: string; quantity: number; size: string | null }>,
+): Promise<void> {
   if (rows.length === 0) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   for (const row of rows) {
+    if (row.size) {
+      await supabaseAdmin.rpc("adjust_menu_item_size_stock", {
+        p_id: row.id,
+        p_label: row.size,
+        p_delta: row.quantity,
+      });
+      continue;
+    }
     await supabaseAdmin.rpc("increment_menu_item_stock", { p_id: row.id, p_delta: row.quantity });
   }
 }
@@ -283,23 +294,44 @@ async function placeOrderFallback(
 
   const { data: menuItems, error: itemsError } = await supabaseAdmin
     .from("menu_items")
-    .select("id, name, price, restaurant_id, is_available, stock_quantity")
+    .select("id, name, price, restaurant_id, is_available, stock_quantity, sizes")
     .in("id", ids);
   if (itemsError) throw new Error(itemsError.message);
 
-  const merged = new Map<string, number>();
+  // Aynı ürünün farklı bedenleri ayrı kalemdir (place_customer_order ile aynı kural).
+  const merged = new Map<string, { menuItemId: string; size: string | null; quantity: number }>();
+  const perItem = new Map<string, number>();
   for (const line of data.items) {
-    merged.set(line.menu_item_id, (merged.get(line.menu_item_id) ?? 0) + line.quantity);
+    const size = line.size?.trim() || null;
+    const key = cartLineKey(line.menu_item_id, size);
+    const existing = merged.get(key);
+    merged.set(key, {
+      menuItemId: line.menu_item_id,
+      size,
+      quantity: (existing?.quantity ?? 0) + line.quantity,
+    });
+    perItem.set(line.menu_item_id, (perItem.get(line.menu_item_id) ?? 0) + line.quantity);
   }
-  for (const quantity of merged.values()) {
+  for (const quantity of perItem.values()) {
     if (quantity > 20) throw new Error("Bir üründen en fazla 20 adet sipariş edilebilir.");
   }
 
   const byId = new Map((menuItems ?? []).map((item) => [item.id, item]));
   let subtotal = 0;
-  const orderItems = [...merged.entries()].map(([menuItemId, quantity]) => {
+  const orderItems = [...merged.values()].map(({ menuItemId, size, quantity }) => {
     const item = byId.get(menuItemId);
     if (!item || !item.is_available || item.restaurant_id !== restaurant.id) {
+      throw new Error("Sepetteki ürünlerden biri artık geçerli değil.");
+    }
+    const sizes = parseSizes(item.sizes);
+    if (sizes) {
+      if (!size) throw new Error(`${item.name} için beden seçin.`);
+      const chosen = sizes.find((entry) => entry.label === size);
+      if (!chosen) throw new Error(`${item.name} için seçilen beden artık satışta değil.`);
+      if (chosen.stock < quantity) {
+        throw new Error(`${item.name} (${size}) için yeterli stok yok.`);
+      }
+    } else if (size) {
       throw new Error("Sepetteki ürünlerden biri artık geçerli değil.");
     }
     const plan = planStockDecrement(item.stock_quantity, quantity);
@@ -307,7 +339,8 @@ async function placeOrderFallback(
     subtotal += Number(item.price) * quantity;
     return {
       menu_item_id: item.id,
-      name: item.name,
+      name: nameWithSize(item.name, sizes ? size : null),
+      size: sizes ? size : null,
       unit_price: Number(item.price),
       quantity,
       stockPlan: plan,
@@ -324,10 +357,21 @@ async function placeOrderFallback(
 
   const deliveryFee = Number(restaurant.delivery_fee);
   const total = Number((subtotal + deliveryFee).toFixed(2));
-  const decremented: Array<{ id: string; quantity: number }> = [];
+  const decremented: Array<{ id: string; quantity: number; size: string | null }> = [];
 
   try {
     for (const line of orderItems) {
+      if (line.size) {
+        // Beden stoğu tek ifadede düşer; yetmiyorsa false döner.
+        const { data: taken, error: sizeError } = await supabaseAdmin.rpc(
+          "adjust_menu_item_size_stock",
+          { p_id: line.menu_item_id, p_label: line.size, p_delta: -line.quantity },
+        );
+        if (sizeError) throw new Error(sizeError.message);
+        if (!taken) throw new Error(`${line.name} için yeterli stok yok.`);
+        decremented.push({ id: line.menu_item_id, quantity: line.quantity, size: line.size });
+        continue;
+      }
       if (!("next" in line.stockPlan) || line.previousStock == null) continue;
       const { data: updated, error: stockError } = await supabaseAdmin
         .from("menu_items")
@@ -339,7 +383,7 @@ async function placeOrderFallback(
         .maybeSingle();
       if (stockError) throw new Error(stockError.message);
       if (!updated) throw new Error(`${line.name} için yeterli stok yok.`);
-      decremented.push({ id: line.menu_item_id, quantity: line.quantity });
+      decremented.push({ id: line.menu_item_id, quantity: line.quantity, size: null });
     }
 
     const insertPayload: Record<string, unknown> = {
@@ -387,6 +431,7 @@ async function placeOrderFallback(
         name: line.name,
         unit_price: line.unit_price,
         quantity: line.quantity,
+        size_label: line.size,
       })),
     );
     if (linesError) {

@@ -461,6 +461,7 @@ function VendorDashboard() {
             <ProductPanel
               items={items as never}
               categories={dashboard.data?.categories ?? []}
+              sector={restaurant?.sector ?? null}
               onChanged={invalidate}
             />
             {items.length > 0 ? (

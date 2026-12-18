@@ -32,7 +32,8 @@ import { BusinessMap } from "@/components/business/BusinessMap";
 import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
 import { groupByCategory } from "@/lib/menu-groups";
 import { useAuth } from "@/hooks/useAuth";
-import { useCart } from "@/hooks/useCart";
+import { lineKey, useCart } from "@/hooks/useCart";
+import { nameWithSize, type PublicProductSize } from "@/lib/product-sizes";
 import { formatPrice, formatDateTime, hasListedPrice, PRICE_ON_REQUEST_LABEL } from "@/lib/format";
 import { deliverySummary } from "@/lib/delivery";
 import { toPublicErrorMessage } from "@/lib/public-error";
@@ -172,7 +173,16 @@ function RestaurantDetail() {
     deliveryMinutes: restaurant.delivery_minutes,
   };
 
-  function add(item: { id: string; name: string; price: number; image_url: string | null }) {
+  // Bedenli üründe müşterinin seçtiği beden (ürün kimliği → beden).
+  const [chosenSizes, setChosenSizes] = useState<Record<string, string>>({});
+
+  function add(item: {
+    id: string;
+    name: string;
+    price: number;
+    image_url: string | null;
+    sizes?: PublicProductSize[] | null;
+  }) {
     if (!user) {
       void navigate({ to: "/auth", search: { redirect: `/restoran/${slug}` } });
       return;
@@ -188,14 +198,21 @@ function RestaurantDetail() {
       return;
     }
     if (!hasListedPrice(item.price)) return;
+    const hasSizes = Boolean(item.sizes && item.sizes.length > 0);
+    const size = hasSizes ? (chosenSizes[item.id] ?? null) : null;
+    if (hasSizes && !item.sizes?.some((entry) => entry.label === size && entry.in_stock)) {
+      toast.error("Önce beden seçin", { description: `${item.name} için bir beden seçmelisiniz.` });
+      return;
+    }
     const switching = cart.restaurant && cart.restaurant.id !== restaurant.id;
     cart.addItem(cartRestaurant, {
       menuItemId: item.id,
       name: item.name,
       price: Number(item.price),
       imageUrl: item.image_url,
+      size,
     });
-    toast.success(`${item.name} sepete eklendi`, {
+    toast.success(`${nameWithSize(item.name, size)} sepete eklendi`, {
       description: switching ? "Sepet yeni restorana göre sıfırlandı." : undefined,
     });
   }
@@ -465,6 +482,42 @@ function RestaurantDetail() {
                           Tükendi — şu an sipariş alınamıyor
                         </p>
                       ) : null}
+                      {item.sizes && item.sizes.length > 0 ? (
+                        <div
+                          role="group"
+                          aria-label={`${item.name} beden seçimi`}
+                          className="mt-3 flex flex-wrap gap-2"
+                        >
+                          {item.sizes.map((size) => {
+                            const selected = chosenSizes[item.id] === size.label;
+                            return (
+                              <button
+                                key={size.label}
+                                type="button"
+                                disabled={!size.in_stock}
+                                aria-pressed={selected}
+                                aria-label={
+                                  size.in_stock
+                                    ? `${size.label} beden`
+                                    : `${size.label} beden tükendi`
+                                }
+                                onClick={() =>
+                                  setChosenSizes((prev) => ({ ...prev, [item.id]: size.label }))
+                                }
+                                className={`min-h-9 min-w-9 rounded-full border px-3 text-sm font-medium transition-colors ${
+                                  selected
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : size.in_stock
+                                      ? "border-border bg-card text-foreground"
+                                      : "border-dashed border-border text-muted-foreground line-through"
+                                }`}
+                              >
+                                {size.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
                     </div>
                     <Button
                       size="icon"
@@ -498,9 +551,10 @@ function RestaurantDetail() {
               <>
                 <ul className="mt-4 space-y-3 text-sm">
                   {cart.lines.map((line) => (
-                    <li key={line.menuItemId} className="flex justify-between gap-3">
+                    <li key={lineKey(line)} className="flex justify-between gap-3">
                       <span className="min-w-0">
-                        <span className="font-medium">{line.quantity}×</span> {line.name}
+                        <span className="font-medium">{line.quantity}×</span>{" "}
+                        {nameWithSize(line.name, line.size)}
                       </span>
                       <span className="shrink-0 font-medium">
                         {formatPrice(line.price * line.quantity)}

@@ -1220,6 +1220,7 @@ export type Database = {
           name: string
           price: number
           restaurant_id: string
+          sizes: Json | null
           source: string | null
           stock_quantity: number
           synced_at: string | null
@@ -1241,6 +1242,7 @@ export type Database = {
           name: string
           price: number
           restaurant_id: string
+          sizes?: Json | null
           source?: string | null
           stock_quantity?: number
           synced_at?: string | null
@@ -1261,6 +1263,7 @@ export type Database = {
           name?: string
           price?: number
           restaurant_id?: string
+          sizes?: Json | null
           source?: string | null
           stock_quantity?: number
           synced_at?: string | null
@@ -1460,6 +1463,7 @@ export type Database = {
           name: string
           order_id: string
           quantity: number
+          size_label: string | null
           unit_price: number
         }
         ComputedFields: never
@@ -1470,6 +1474,7 @@ export type Database = {
           name: string
           order_id: string
           quantity: number
+          size_label?: string | null
           unit_price: number
         }
         Update: {
@@ -1479,6 +1484,7 @@ export type Database = {
           name?: string
           order_id?: string
           quantity?: number
+          size_label?: string | null
           unit_price?: number
         }
         Relationships: [
@@ -2694,6 +2700,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_menu_item_size_stock: {
+        Args: { p_delta: number; p_id: string; p_label: string }
+        Returns: boolean
+      }
       can_send_marketing: {
         Args: { _channel: string; _user_id: string }
         Returns: boolean

@@ -9,7 +9,8 @@ import { attachPreInformation } from "@/lib/compliance.functions";
 import { SellerDisclosure } from "@/components/legal/SellerDisclosure";
 import { usePlatformIdentity } from "@/components/legal/LegalDocument";
 import { LEGAL_VERSIONS } from "@/lib/legal";
-import { useCart } from "@/hooks/useCart";
+import { lineKey, useCart } from "@/hooks/useCart";
+import { nameWithSize } from "@/lib/product-sizes";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { formatPrice } from "@/lib/format";
 import { toPublicErrorMessage } from "@/lib/public-error";
@@ -105,6 +106,7 @@ function CheckoutPage() {
           items: cart.lines.map((line) => ({
             menu_item_id: line.menuItemId,
             quantity: line.quantity,
+            size: line.size ?? null,
           })),
           recipient_name: address.recipient_name,
           phone: address.phone,
@@ -131,7 +133,7 @@ function CheckoutPage() {
           snapshot: {
             seller: { id: cart.restaurant.id, name: cart.restaurant.name },
             items: cart.lines.map((line) => ({
-              name: line.name,
+              name: nameWithSize(line.name, line.size),
               quantity: line.quantity,
               unit_price: line.price,
             })),
@@ -193,7 +195,7 @@ function CheckoutPage() {
       orderToBusinessMessage({
         businessName: cart.restaurant.name,
         items: cart.lines.map((line) => ({
-          name: line.name,
+          name: nameWithSize(line.name, line.size),
           quantity: line.quantity,
           unitPrice: line.price,
         })),
@@ -302,9 +304,9 @@ function CheckoutPage() {
         </p>
         <div className="mt-5 space-y-2 rounded-3xl border border-border/70 bg-card p-4 text-sm shadow-card">
           {cart.lines.map((line) => (
-            <div key={line.menuItemId} className="flex justify-between gap-3">
+            <div key={lineKey(line)} className="flex justify-between gap-3">
               <span>
-                {line.quantity} × {line.name}
+                {line.quantity} × {nameWithSize(line.name, line.size)}
               </span>
               <span className="tabular-nums">{formatPrice(line.price * line.quantity)}</span>
             </div>
@@ -483,13 +485,14 @@ function CheckoutPage() {
             Ön bilgilendirme
           </summary>
           <p className="mt-2">
-            Ürünler: {cart.lines.map((l) => `${l.quantity} × ${l.name}`).join(", ")}. Toplam (KDV
-            dahil): {formatPrice(cart.total)}; bunun {formatPrice(cart.deliveryFee)} kısmı teslimat
-            ücretidir, başka ücret alınmaz. Ödeme: teslimatta satıcıya kapıda ödeme. Yemek ve çabuk
-            bozulan ürünlerde cayma hakkı yoktur (Mesafeli Sözleşmeler Yönetmeliği m. 15); ayıplı
-            ürün haklarınız saklıdır. Şikâyetlerinizi sipariş sayfasından iletebilir, Tüketici Hakem
-            Heyeti ve tüketici mahkemesine başvurabilirsiniz. Platform (aracı hizmet sağlayıcı):{" "}
-            {platformIdentity.data?.identity.legal_name || "SİLVAN CEBİMDE"}
+            Ürünler:{" "}
+            {cart.lines.map((l) => `${l.quantity} × ${nameWithSize(l.name, l.size)}`).join(", ")}.
+            Toplam (KDV dahil): {formatPrice(cart.total)}; bunun {formatPrice(cart.deliveryFee)}{" "}
+            kısmı teslimat ücretidir, başka ücret alınmaz. Ödeme: teslimatta satıcıya kapıda ödeme.
+            Yemek ve çabuk bozulan ürünlerde cayma hakkı yoktur (Mesafeli Sözleşmeler Yönetmeliği m.
+            15); ayıplı ürün haklarınız saklıdır. Şikâyetlerinizi sipariş sayfasından iletebilir,
+            Tüketici Hakem Heyeti ve tüketici mahkemesine başvurabilirsiniz. Platform (aracı hizmet
+            sağlayıcı): {platformIdentity.data?.identity.legal_name || "SİLVAN CEBİMDE"}
             {platformIdentity.data?.identity.email
               ? ` · ${platformIdentity.data.identity.email}`
               : ""}

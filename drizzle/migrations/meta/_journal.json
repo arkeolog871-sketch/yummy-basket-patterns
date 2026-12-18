@@ -134,6 +134,13 @@
       "when": 1797150645927,
       "tag": "0018_second_step_for_all_staff_policies_and_ad_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797580524851,
+      "tag": "0019_product_sizes_with_stock",
+      "breakpoints": true
     }
   ]
 }

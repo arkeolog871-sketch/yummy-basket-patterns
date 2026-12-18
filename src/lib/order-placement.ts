@@ -6,7 +6,14 @@ export const CASH_ON_DELIVERY_PAYMENT_METHOD = "cash_on_delivery" as const;
 export const createOrderSchema = z.object({
   restaurant_id: z.string().uuid(),
   items: z
-    .array(z.object({ menu_item_id: z.string().uuid(), quantity: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        menu_item_id: z.string().uuid(),
+        quantity: z.number().int().min(1).max(20),
+        /** Bedenli üründe seçilen beden; bedensiz üründe gönderilmez. */
+        size: z.string().trim().min(1).max(20).optional().nullable(),
+      }),
+    )
     .min(1)
     .max(40),
   recipient_name: z.string().trim().min(2).max(80),

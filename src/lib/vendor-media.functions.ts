@@ -1,6 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  MAX_SIZES,
+  MAX_SIZE_LABEL,
+  mergeSizeStocks,
+  parseSizes,
+  totalSizeStock,
+  type ProductSize,
+} from "./product-sizes";
 
 const imageSchema = z.object({
   fileName: z.string().trim().min(1).max(160),
@@ -10,6 +18,11 @@ const imageSchema = z.object({
     .regex(/^image\/(png|jpeg|jpg|webp|avif)$/, "Desteklenmeyen görsel türü"),
   /** data URL öneki olmadan base64, en fazla ~4MB */
   base64: z.string().min(16).max(6_000_000),
+});
+
+const sizeSchema = z.object({
+  label: z.string().trim().min(1).max(MAX_SIZE_LABEL),
+  stock: z.number().int().min(0).max(1_000_000),
 });
 
 const productSchema = z.object({
@@ -22,7 +35,16 @@ const productSchema = z.object({
   image: imageSchema.nullable().optional(),
   isAvailable: z.boolean().optional(),
   isPopular: z.boolean().optional(),
+  /** Beden başına stok; boş ya da yoksa ürün bedensizdir. */
+  sizes: z.array(sizeSchema).max(MAX_SIZES).optional().nullable(),
 });
+
+function uniqueSizes(sizes: ProductSize[] | null | undefined): ProductSize[] | null {
+  if (!sizes || sizes.length === 0) return null;
+  const labels = new Set(sizes.map((size) => size.label));
+  if (labels.size !== sizes.length) throw new Error("Aynı beden iki kez eklenemez.");
+  return sizes;
+}
 
 /** Ürün ekler (görsel yüklemesi opsiyoneldir). */
 export const createVendorProduct = createServerFn({ method: "POST" })
@@ -43,6 +65,7 @@ export const createVendorProduct = createServerFn({ method: "POST" })
       imageUrl = uploaded.url;
     }
 
+    const sizes = uniqueSizes(data.sizes);
     const { data: created, error } = await context.supabase
       .from("menu_items")
       .insert({
@@ -51,9 +74,11 @@ export const createVendorProduct = createServerFn({ method: "POST" })
         description: data.description?.trim() || null,
         price: data.price,
         category_id: data.categoryId ?? null,
-        stock_quantity: data.stockQuantity,
+        // Bedenli üründe toplam stoğu veritabanı bedenlerden hesaplar.
+        stock_quantity: sizes ? totalSizeStock(sizes) : data.stockQuantity,
+        sizes,
         image_url: imageUrl,
-        is_available: data.isAvailable ?? data.stockQuantity > 0,
+        is_available: data.isAvailable ?? (sizes ? totalSizeStock(sizes) : data.stockQuantity) > 0,
         is_popular: data.isPopular ?? false,
       })
       .select("id")
@@ -73,6 +98,8 @@ export const updateVendorProduct = createServerFn({ method: "POST" })
         // farkı (delta) uygulamak için gerekli — aksi halde form açıkken
         // gelen eşzamanlı siparişlerin düştüğü stok, bu kayıtla geri gelirdi.
         previousStockQuantity: z.number().int().min(0).max(1_000_000),
+        /** Form açıldığında görülen bedenler (aynı sebeple fark uygulanır). */
+        previousSizes: z.array(sizeSchema).max(MAX_SIZES).optional().nullable(),
       })
       .parse(input),
   )
@@ -91,10 +118,30 @@ export const updateVendorProduct = createServerFn({ method: "POST" })
       imageUrl = uploaded.url;
     }
 
+    const nextSizes = uniqueSizes(data.sizes);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Bedenlerin güncel stoğu (stok sütunları istemci rolüne kapalı). İşletme
+    // süzgeci, başka işletmenin ürününün okunmasını engeller.
+    const { data: live, error: liveError } = await supabaseAdmin
+      .from("menu_items")
+      .select("sizes")
+      .eq("id", data.id)
+      .eq("restaurant_id", restaurantId)
+      .maybeSingle();
+    if (liveError) throw new Error(liveError.message);
+    if (!live) throw new Error("Bu ürün işletmenize ait değil");
+    const hadSizes = parseSizes(live.sizes) !== null;
+    const sizes = nextSizes
+      ? mergeSizeStocks(parseSizes(live.sizes), data.previousSizes ?? null, nextSizes)
+      : null;
+
     const { data: updated, error } = await context.supabase
       .from("menu_items")
       .update({
         name: data.name,
+        sizes,
+        // Bedenler kaldırıldıysa toplam stok formdaki sayıyla başlar.
+        ...(hadSizes && !sizes ? { stock_quantity: data.stockQuantity } : {}),
         description: data.description?.trim() || null,
         price: data.price,
         category_id: data.categoryId ?? null,
@@ -109,9 +156,9 @@ export const updateVendorProduct = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (!updated) throw new Error("Bu ürün işletmenize ait değil");
 
-    const stockDelta = data.stockQuantity - data.previousStockQuantity;
+    // Bedenli üründe (ya da bedenler az önce kaldırıldıysa) toplam stok yukarıda belirlendi.
+    const stockDelta = sizes || hadSizes ? 0 : data.stockQuantity - data.previousStockQuantity;
     if (stockDelta !== 0) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { error: stockError } = await supabaseAdmin.rpc("increment_menu_item_stock", {
         p_id: data.id,
         p_delta: stockDelta,

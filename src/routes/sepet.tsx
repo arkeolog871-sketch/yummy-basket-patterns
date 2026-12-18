@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useCart } from "@/hooks/useCart";
+import { lineKey, useCart } from "@/hooks/useCart";
+import { nameWithSize } from "@/lib/product-sizes";
 import { useAuth } from "@/hooks/useAuth";
 import { formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -54,11 +55,14 @@ function CartPage() {
       <div className="mt-6 space-y-3">
         {cart.lines.map((line) => (
           <div
-            key={line.menuItemId}
+            key={lineKey(line)}
             className="flex items-center gap-4 rounded-3xl border border-border/70 bg-card p-4 shadow-card"
           >
             <div className="min-w-0 flex-1">
               <p className="font-semibold [overflow-wrap:anywhere]">{line.name}</p>
+              {line.size ? (
+                <p className="mt-1 text-sm font-medium text-primary">Beden: {line.size}</p>
+              ) : null}
               <p className="mt-1 text-sm text-muted-foreground">{formatPrice(line.price)} / adet</p>
             </div>
             <div className="flex items-center gap-2">
@@ -67,7 +71,7 @@ function CartPage() {
                 variant="outline"
                 className="size-9 rounded-full"
                 aria-label="Azalt"
-                onClick={() => cart.setQuantity(line.menuItemId, line.quantity - 1)}
+                onClick={() => cart.setQuantity(lineKey(line), line.quantity - 1)}
               >
                 <Minus className="size-4" />
               </Button>
@@ -77,7 +81,7 @@ function CartPage() {
                 variant="outline"
                 className="size-9 rounded-full"
                 aria-label="Artır"
-                onClick={() => cart.setQuantity(line.menuItemId, line.quantity + 1)}
+                onClick={() => cart.setQuantity(lineKey(line), line.quantity + 1)}
               >
                 <Plus className="size-4" />
               </Button>
@@ -89,8 +93,8 @@ function CartPage() {
               size="icon"
               variant="ghost"
               className="size-9 rounded-full text-muted-foreground"
-              aria-label={`${line.name} ürününü kaldır`}
-              onClick={() => cart.removeItem(line.menuItemId)}
+              aria-label={`${nameWithSize(line.name, line.size)} ürününü kaldır`}
+              onClick={() => cart.removeItem(lineKey(line))}
             >
               <Trash2 className="size-4" />
             </Button>

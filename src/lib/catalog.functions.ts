@@ -1,3 +1,4 @@
+import type { PublicProductSize } from "./product-sizes";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -266,7 +267,9 @@ export const getRestaurantBySlug = createServerFn({ method: "GET" })
       categories: categories ?? [],
       items: menuItems.map((item) => ({
         ...item,
-        in_stock: stockFlags.get(item.id) ?? true,
+        in_stock: stockFlags.get(item.id)?.sellable ?? true,
+        // Bedenli üründe müşteri beden seçer; stok sayısı gitmez, yalnız var/tükendi.
+        sizes: stockFlags.get(item.id)?.sizes ?? null,
       })),
       gallery: gallery ?? [],
       reviews: reviews ?? [],
@@ -283,8 +286,10 @@ export const getRestaurantBySlug = createServerFn({ method: "GET" })
  * Servis anahtarı yoksa harita boş döner ve çağıran taraf ürünü satılabilir
  * sayar: stok bilgisi eksikken vitrini kapatmak, mevcut davranışı bozar.
  */
-async function readStockFlags(restaurantId: string): Promise<Map<string, boolean>> {
-  const flags = new Map<string, boolean>();
+type StockFlag = { sellable: boolean; sizes: PublicProductSize[] | null };
+
+async function readStockFlags(restaurantId: string): Promise<Map<string, StockFlag>> {
+  const flags = new Map<string, StockFlag>();
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Vitrindeki ürünlerle aynı küme (işletme + satışta), kimlik listesi
@@ -292,12 +297,18 @@ async function readStockFlags(restaurantId: string): Promise<Map<string, boolean
     // aşabiliyordu; o durumda bilgi boş dönüp ürünler satılabilir sayılıyordu.
     const { data, error } = await supabaseAdmin
       .from("menu_items")
-      .select("id, stock_quantity")
+      .select("id, stock_quantity, sizes")
       .eq("restaurant_id", restaurantId)
       .eq("is_available", true);
     if (error || !data) return flags;
     const { isSellableStock } = await import("./orders-stock");
-    for (const row of data) flags.set(row.id, isSellableStock(row.stock_quantity));
+    const { parseSizes, toPublicSizes } = await import("./product-sizes");
+    for (const row of data) {
+      flags.set(row.id, {
+        sellable: isSellableStock(row.stock_quantity),
+        sizes: toPublicSizes(parseSizes(row.sizes)),
+      });
+    }
   } catch {
     // Servis anahtarı yok; stok bilgisi olmadan ürün gizlenmez.
   }

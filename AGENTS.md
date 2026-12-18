@@ -153,3 +153,5 @@ koda, yasal metinlere ya da görünür alanlara yazma.
 - Phone code rows belong to the requesting account: verify/failure writes need matching `user_id`, and another account's unexpired code is never overwritten.
 - A non-owner panel reviewer cannot decide their own application (`assertCanReviewApplication`); approval grants control of the business.
 - Browser error reports reach `app_errors` only from a caller with a verified session; signed-out reports go to the server log only, so the error list cannot be inflated anonymously.
+
+- Product sizes live in `menu_items.sizes` (`[{label, stock}]`, NULL = no sizes) and a DB trigger keeps `stock_quantity` equal to their sum; change a size's stock only through `adjust_menu_item_size_stock` or a full `sizes` write, and send customers only `PublicProductSize` (in stock or not), because writing `stock_quantity` on a sized product is overwritten and stock counts stay hidden from the storefront.

@@ -1,3 +1,4 @@
+import { cartLineKey } from "@/lib/product-sizes";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type CartLine = {
@@ -6,7 +7,13 @@ export type CartLine = {
   price: number;
   quantity: number;
   imageUrl: string | null;
+  /** Bedenli üründe seçilen beden; aynı ürünün her bedeni ayrı satırdır. */
+  size?: string | null;
 };
+
+export function lineKey(line: Pick<CartLine, "menuItemId" | "size">): string {
+  return cartLineKey(line.menuItemId, line.size);
+}
 
 export type CartRestaurant = {
   id: string;
@@ -34,8 +41,9 @@ type CartContextValue = CartState & {
     line: Omit<CartLine, "quantity">,
     quantity?: number,
   ) => void;
-  setQuantity: (menuItemId: string, quantity: number) => void;
-  removeItem: (menuItemId: string) => void;
+  /** `key`: `lineKey(line)` — ürün ve beden birlikte. */
+  setQuantity: (key: string, quantity: number) => void;
+  removeItem: (key: string) => void;
   clear: () => void;
 };
 
@@ -79,7 +87,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setState((prev) => {
           const sameRestaurant = prev.restaurant?.id === restaurant.id;
           const lines = sameRestaurant ? [...prev.lines] : [];
-          const existing = lines.findIndex((item) => item.menuItemId === line.menuItemId);
+          const existing = lines.findIndex((item) => lineKey(item) === lineKey(line));
           if (existing >= 0) {
             lines[existing] = {
               ...lines[existing]!,
@@ -90,20 +98,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
           }
           return { restaurant, lines };
         }),
-      setQuantity: (menuItemId, quantity) =>
+      setQuantity: (key, quantity) =>
         setState((prev) => {
           const lines = prev.lines
             .map((line) =>
-              line.menuItemId === menuItemId
+              lineKey(line) === key
                 ? { ...line, quantity: Math.min(20, Math.max(0, quantity)) }
                 : line,
             )
             .filter((line) => line.quantity > 0);
           return lines.length === 0 ? EMPTY : { ...prev, lines };
         }),
-      removeItem: (menuItemId) =>
+      removeItem: (key) =>
         setState((prev) => {
-          const lines = prev.lines.filter((line) => line.menuItemId !== menuItemId);
+          const lines = prev.lines.filter((line) => lineKey(line) !== key);
           return lines.length === 0 ? EMPTY : { ...prev, lines };
         }),
       clear: () => setState(EMPTY),

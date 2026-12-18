@@ -69,7 +69,7 @@ export const getVendorDashboard = createServerFn({ method: "GET" })
         supabaseAdmin
           .from("menu_items")
           .select(
-            "id, name, description, price, is_available, is_popular, category_id, image_url, stock_quantity",
+            "id, name, description, price, is_available, is_popular, category_id, image_url, stock_quantity, sizes",
           )
           .eq("restaurant_id", restaurantId)
           .order("name"),
@@ -156,10 +156,19 @@ export const setVendorOrderStatus = createServerFn({ method: "POST" })
           if (data.status === "cancelled" && !wasAlreadyCancelled) {
             const { data: items } = await supabaseAdmin
               .from("order_items")
-              .select("menu_item_id, quantity")
+              .select("menu_item_id, quantity, size_label")
               .eq("order_id", data.id);
             for (const item of items ?? []) {
               if (!item.menu_item_id) continue;
+              // Bedenli kalemde stok alındığı bedene döner.
+              if (item.size_label) {
+                await supabaseAdmin.rpc("adjust_menu_item_size_stock", {
+                  p_id: item.menu_item_id,
+                  p_label: item.size_label,
+                  p_delta: item.quantity,
+                });
+                continue;
+              }
               await supabaseAdmin.rpc("increment_menu_item_stock", {
                 p_id: item.menu_item_id,
                 p_delta: item.quantity,
