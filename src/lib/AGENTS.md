@@ -13,3 +13,4 @@
 - Ad impression/click counters and contact-event rows are written only for a verified session and deduplicated per account (`allowRateLimitedForAccount`), never per IP or for signed-out callers, because anonymous counts could be inflated at will.
 - A public GET never writes: ad expiry (`expire_stale_advertisements`) is service-role only and runs after the founder check.
 - Signed-out error reports log no caller-supplied text (only that one arrived), because an unverified sender can inject other people's personal details.
+- Product sizes live in `menu_items.sizes` (`[{label, stock}]`, NULL = no sizes) and a DB trigger keeps `stock_quantity` equal to their sum; change a size's stock only through `adjust_menu_item_size_stock` or a full `sizes` write, and send customers only `PublicProductSize` (in stock or not), because writing `stock_quantity` on a sized product is overwritten and stock counts stay hidden from the storefront.
