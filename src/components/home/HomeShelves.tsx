@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronRight, Clock, Store } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, Pause, Play, Store } from "lucide-react";
 import type { RestaurantSummary } from "@/components/restaurant/RestaurantCard";
 import type { AppCategory } from "@/hooks/useTaxonomy";
 import { CATEGORY_ICONS, FALLBACK_CATEGORY_ICON } from "@/lib/category-icons";
@@ -9,6 +9,7 @@ import { categoryChipText } from "@/lib/category-colors";
 import { isWithinHours } from "@/lib/hours";
 import { isOnsiteOnlyBusiness, type HomeShelf } from "@/lib/home-shelves";
 import { thumbnailUrl } from "@/lib/media-thumbs";
+import { advanceCarousel } from "@/lib/carousel-cycle";
 
 /**
  * Ana sayfa vitrini: kategori yuvarlakları, öne çıkanlar şeridi ve kategori
@@ -168,6 +169,7 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
   });
   const [active, setActive] = useState(0);
   const [holding, setHolding] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -185,16 +187,28 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
 
   // Her kayışta sayaç baştan başlar: elle kaydırılan kart da tam süre görünür.
   useEffect(() => {
-    if (holding || count <= 1 || !emblaApi) return;
+    if (paused || holding || count <= 1 || !emblaApi) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => emblaApi.scrollNext(), FEATURED_AUTOPLAY_MS);
+    const timer = window.setInterval(() => advanceCarousel(emblaApi), FEATURED_AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [holding, count, emblaApi, active]);
+  }, [paused, holding, count, emblaApi, active]);
 
   if (count === 0) return null;
   return (
     <section className="pt-6" aria-label="Öne çıkanlar" aria-roledescription="carousel">
-      <SectionTitle title="Öne çıkanlar" color={null} />
+      <div className="flex items-center justify-between">
+        <SectionTitle title="Öne çıkanlar" color={null} />
+        {count > 1 ? (
+          <button
+            type="button"
+            className="mr-4 flex size-8 items-center justify-center rounded-full border border-border bg-background text-foreground"
+            aria-label={paused ? "Sponsorlu işletmeleri kaydırmayı başlat" : "Sponsorlu işletmeleri kaydırmayı durdur"}
+            onClick={() => setPaused((value) => !value)}
+          >
+            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+          </button>
+        ) : null}
+      </div>
       <div
         className="mt-3 overflow-hidden"
         ref={emblaRef}
@@ -259,7 +273,10 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
               type="button"
               aria-label={`${index + 1}. öne çıkan işletme`}
               aria-current={index === active}
-              onClick={() => emblaApi?.scrollTo(index)}
+              onClick={() => {
+                setPaused(true);
+                emblaApi?.scrollTo(index);
+              }}
               className={`h-1.5 rounded-full transition-all ${
                 index === active ? "w-5 bg-primary" : "w-1.5 bg-border"
               }`}

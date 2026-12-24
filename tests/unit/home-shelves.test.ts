@@ -123,9 +123,9 @@ describe("ana sayfa düzeni", () => {
     expect(shelves).toContain("const FEATURED_AUTOPLAY_MS = 5000;");
     expect(shelves).toMatch(/loop: count > 1/);
     expect(shelves).toContain(
-      "window.setInterval(() => emblaApi.scrollNext(), FEATURED_AUTOPLAY_MS)",
+      "window.setInterval(() => advanceCarousel(emblaApi), FEATURED_AUTOPLAY_MS)",
     );
-    expect(shelves).toContain("if (holding || count <= 1 || !emblaApi) return;");
+    expect(shelves).toContain("if (paused || holding || count <= 1 || !emblaApi) return;");
     expect(shelves).toContain('window.matchMedia("(prefers-reduced-motion: reduce)").matches');
   });
 

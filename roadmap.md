@@ -1,5 +1,9 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Sponsorlu alan döngüsü (24 Aralık 2026)
+- [x] Sponsorlu işletme ve reklam şeritlerinde son karttan ilk karta dönüşü güvenceye al.
+- [x] 15 birim testi geçti; iki sponsorlu kart telefon/bilgisayarda iki kez başa döndü ve yeniden ilerledi. Reklam panosunda tek reklam olduğu için çoklu reklam geçişi tarayıcıda denenemedi.
+
 ## Resmî il/ilçe ve konum verisi (10 Aralık 2026)
 
 - [ ] MİDAS doğrulamasının başarılı gerçek veri akışını tamamla (engel: resmî WFS çağrıları HTTP 400 döndürüyor; erişim bağlantısı oluşturma oturum istiyor). OpenStreetMap bölge kanıtından çıkarıldı.

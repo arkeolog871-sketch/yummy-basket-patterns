@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { AdMedia } from "@/components/home/AdMedia";
 import { openExternalUrl } from "@/lib/maps";
 import { openTelHref, toTelHref } from "@/lib/phone";
+import { advanceCarousel } from "@/lib/carousel-cycle";
 
 function activateBanner(banner: PublicBanner, navigate: ReturnType<typeof useNavigate>) {
   trackBanner(banner.id, "click");
@@ -110,7 +111,7 @@ export function HeroBannerSlider({
   });
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const holding = useRef(false);
+  const [holding, setHolding] = useState(false);
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
@@ -129,11 +130,11 @@ export function HeroBannerSlider({
   }, [count, emblaApi]);
 
   useEffect(() => {
-    if (paused || holding.current || count <= 1 || !emblaApi) return;
+    if (paused || holding || count <= 1 || !emblaApi) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => emblaApi.scrollNext(), BANNER_AUTOPLAY_MS);
+    const timer = window.setInterval(() => advanceCarousel(emblaApi), BANNER_AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [paused, count, emblaApi, index]);
+  }, [paused, holding, count, emblaApi, index]);
 
   const current = banners[index];
   useEffect(() => {
@@ -146,8 +147,7 @@ export function HeroBannerSlider({
   }, [current?.id, preview]);
 
   const hold = useCallback((down: boolean) => {
-    holding.current = down;
-    setPaused(down);
+    setHolding(down);
   }, []);
 
   if (count === 0) return null;
@@ -165,14 +165,17 @@ export function HeroBannerSlider({
       onPointerDown={() => hold(true)}
       onPointerUp={() => hold(false)}
       onPointerCancel={() => hold(false)}
+      onPointerLeave={() => hold(false)}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") {
           event.preventDefault();
+          setPaused(true);
           emblaApi?.scrollPrev();
         }
         if (event.key === "ArrowRight") {
           event.preventDefault();
-          emblaApi?.scrollNext();
+          setPaused(true);
+          if (emblaApi) advanceCarousel(emblaApi);
         }
         if (event.key === "Enter" && current) {
           event.preventDefault();
@@ -210,7 +213,10 @@ export function HeroBannerSlider({
             type="button"
             className="absolute left-2 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm backdrop-blur hover:bg-background sm:left-3"
             aria-label="Önceki reklam"
-            onClick={() => emblaApi?.scrollPrev()}
+            onClick={() => {
+              setPaused(true);
+              emblaApi?.scrollPrev();
+            }}
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -218,7 +224,10 @@ export function HeroBannerSlider({
             type="button"
             className="absolute right-2 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm backdrop-blur hover:bg-background sm:right-3"
             aria-label="Sonraki reklam"
-            onClick={() => emblaApi?.scrollNext()}
+            onClick={() => {
+              setPaused(true);
+              if (emblaApi) advanceCarousel(emblaApi);
+            }}
           >
             <ChevronRight className="size-4" />
           </button>
@@ -232,7 +241,10 @@ export function HeroBannerSlider({
                 className={`h-1.5 rounded-full transition-all ${
                   i === index ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
                 }`}
-                onClick={() => emblaApi?.scrollTo(i)}
+                onClick={() => {
+                  setPaused(true);
+                  emblaApi?.scrollTo(i);
+                }}
               />
             ))}
           </div>
