@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Trash2,
   Loader2,
+  ZoomIn,
 } from "lucide-react";
 import { toast } from "sonner";
 import { restaurantDetailQuery } from "@/lib/catalog.queries";
@@ -137,12 +138,14 @@ function RestaurantDetail() {
   const navigate = useNavigate();
   const { categories: sectors } = useAppCategories();
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
+  const [productView, setProductView] = useState<{ id: string; photoOnly: boolean } | null>(null);
 
   if (!data?.restaurant) return <RestaurantNotFound />;
   const restaurant = data.restaurant;
   const categoryColor = sectors.find((sector) => sector.slug === restaurant.sector)?.color;
   const categories = Array.isArray(data.categories) ? data.categories : [];
   const items = Array.isArray(data.items) ? data.items : [];
+  const viewedProduct = items.find((item) => item.id === productView?.id);
   // Hiç ürün eklenmemiş işletme zaten sipariş alamaz (sepete eklenecek bir
   // şey yok); "yerinde hizmet" bayrağı elle işaretlenmemiş olsa bile aynı
   // şekilde gösterilir — teslimat süresi/ücreti gibi bilgiler yanıltıcı olur.
@@ -412,6 +415,65 @@ function RestaurantDetail() {
           </DialogContent>
         </Dialog>
 
+        <Dialog open={Boolean(viewedProduct)} onOpenChange={(next) => { if (!next) setProductView(null); }}>
+          <DialogContent
+            aria-describedby={undefined}
+            className="max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-3xl overflow-y-auto rounded-2xl p-5 sm:p-6"
+          >
+            {viewedProduct ? (
+              <>
+                <DialogTitle className="pr-8 leading-snug">{viewedProduct.name}</DialogTitle>
+                {viewedProduct.image_url ? (
+                  <img
+                    src={viewedProduct.image_url}
+                    alt={`${viewedProduct.name} büyük fotoğraf`}
+                    width={1000}
+                    height={1000}
+                    className={`${productView?.photoOnly ? "max-h-[65dvh]" : "max-h-[45dvh]"} w-full rounded-xl object-contain`}
+                  />
+                ) : null}
+                {productView?.photoOnly ? (
+                  <Button variant="outline" onClick={() => setProductView({ id: viewedProduct.id, photoOnly: false })}>
+                    Ürün ayrıntılarını göster
+                  </Button>
+                ) : (
+                  <div className="space-y-4">
+                    <p className="text-xl font-semibold text-primary">
+                      {hasListedPrice(viewedProduct.price) ? formatPrice(Number(viewedProduct.price)) : PRICE_ON_REQUEST_LABEL}
+                    </p>
+                    {viewedProduct.description ? (
+                      <div>
+                        <h4 className="mb-2 font-semibold">Ürün hakkında</h4>
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{viewedProduct.description}</p>
+                      </div>
+                    ) : <p className="text-sm text-muted-foreground">Bu ürün için ek açıklama bulunmuyor.</p>}
+                    {viewedProduct.in_stock === false ? (
+                      <p className="text-sm font-medium text-destructive">Tükendi — şu an sipariş alınamıyor</p>
+                    ) : null}
+                    {viewedProduct.sizes && viewedProduct.sizes.length > 0 ? (
+                      <div>
+                        <h4 className="mb-2 font-semibold">Beden / numara seçenekleri</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {viewedProduct.sizes.map((size) => (
+                            <span key={size.label} className={`rounded-full border px-3 py-2 text-sm ${size.in_stock ? "border-border" : "border-dashed text-muted-foreground"}`}>
+                              {size.label}{size.in_stock ? "" : " — Tükendi"}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {viewedProduct.image_url ? (
+                      <Button variant="outline" onClick={() => setProductView({ id: viewedProduct.id, photoOnly: true })}>
+                        <ZoomIn className="mr-2 size-4" /> Fotoğrafı büyüt
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
+              </>
+            ) : null}
+          </DialogContent>
+        </Dialog>
+
         <div className="grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
           {/* min-w-0: grid öğelerinin varsayılan min-width'i "auto"dur, yani
               içeriğin min-content genişliği kadar küçülebilirler. Ürün adı
@@ -442,14 +504,22 @@ function RestaurantDetail() {
                 renderItem={(item) => (
                   <div className="flex items-center gap-3 rounded-3xl border border-border/70 bg-background p-4 sm:gap-4">
                     {item.image_url ? (
-                      <img
+                      <button
+                        type="button"
+                        aria-label={`${item.name} fotoğrafını büyüt`}
+                        onClick={() => setProductView({ id: item.id, photoOnly: true })}
+                        className="relative shrink-0 overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <img
                         src={item.image_url}
                         alt={item.name}
                         loading="lazy"
                         width={80}
                         height={80}
                         className="size-16 shrink-0 rounded-2xl object-cover sm:size-20"
-                      />
+                        />
+                        <span className="absolute bottom-1 right-1 rounded-full bg-background/90 p-1 text-foreground"><ZoomIn className="size-3.5" /></span>
+                      </button>
                     ) : null}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start gap-2">
@@ -459,7 +529,14 @@ function RestaurantDetail() {
                                 şişirmediği için satırın sağındaki sepet butonu
                                 ekranda kalmaya devam eder. */}
                         <h3 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">
-                          {item.name}
+                          <button
+                            type="button"
+                            aria-label={`${item.name} ayrıntılarını göster`}
+                            onClick={() => setProductView({ id: item.id, photoOnly: false })}
+                            className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {item.name}
+                          </button>
                         </h3>
                         {item.is_popular ? (
                           <span className="shrink-0 rounded-full bg-warm px-2 py-0.5 text-[11px] font-semibold text-warm-foreground">
@@ -472,6 +549,14 @@ function RestaurantDetail() {
                           {item.description}
                         </p>
                       ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setProductView({ id: item.id, photoOnly: false })}
+                        aria-label={`${item.name} ürün detayları`}
+                        className="mt-1 rounded-sm text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        Ayrıntıları gör
+                      </button>
                       <p className="mt-2 font-semibold">
                         {hasListedPrice(item.price)
                           ? formatPrice(Number(item.price))
