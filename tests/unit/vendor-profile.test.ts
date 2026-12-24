@@ -90,11 +90,13 @@ describe("işletmenin kendi bilgilerini düzenlemesi", () => {
 describe("sade işletme paneli", () => {
   const dashboard = read("src/routes/vendor.dashboard.tsx");
 
-  it("dört sekme: Siparişler, Ürünler, İşletmem, Hesap (Duyurular kaldırıldı)", () => {
-    for (const label of ["Siparişler", "Ürünler", "İşletmem", "Hesap"]) {
-      expect(dashboard).toContain(`label="${label}"`);
+  it("bölümler: Özet, Siparişler, Ürünler, İşletmem, Hesap (Duyurular kaldırıldı)", () => {
+    const nav = read("src/lib/vendor-panel.ts");
+    for (const label of ["Özet", "Siparişler", "Ürünler", "İşletmem", "Hesap"]) {
+      expect(nav).toContain(`label: "${label}"`);
     }
-    expect(dashboard).not.toContain('label="Duyurular"');
+    expect(nav).not.toContain('label: "Duyurular"');
+    expect(dashboard).toContain("<VendorSectionNav");
     expect(dashboard).toContain("<VendorProfileForm");
   });
 

@@ -21,6 +21,7 @@ export function CategoryAccordion<T>({
   /** Varsayılan açık kategoriler; verilmezse ilk kategori açık başlar. */
   defaultOpenIds,
   itemsClassName,
+  itemsHeader,
   className,
   countLabel = (count) => `${count} ürün`,
 }: {
@@ -29,6 +30,8 @@ export function CategoryAccordion<T>({
   itemKey: (item: T) => string;
   defaultOpenIds?: string[];
   itemsClassName?: string;
+  /** Açık kategorinin ürünlerinden önce gösterilen satır (tablo başlığı gibi). */
+  itemsHeader?: ReactNode;
   className?: string;
   countLabel?: (count: number) => string;
 }) {
@@ -91,6 +94,7 @@ export function CategoryAccordion<T>({
                   itemsClassName,
                 )}
               >
+                {itemsHeader}
                 {group.items.map((item) => (
                   <Fragment key={itemKey(item)}>{renderItem(item)}</Fragment>
                 ))}

@@ -60,6 +60,8 @@ describe("vitrin stok durumu", () => {
   it("işletme paneli stok 0 iken 'Stokta var' yazmaz", () => {
     const source = stripComments(read("src/components/vendor/ProductPanel.tsx"));
     expect(source).not.toContain('"Stokta var"');
-    expect(source).toContain("Tükendi — sipariş alınamaz");
+    // Cümle artık ortak yardımcıdan gelir (vendor-panel.ts); panel onu kullanır.
+    expect(source).toContain("productSaleStatus(product.is_available, product.stock_quantity)");
+    expect(stripComments(read("src/lib/vendor-panel.ts"))).toContain("Tükendi — sipariş alınamaz");
   });
 });

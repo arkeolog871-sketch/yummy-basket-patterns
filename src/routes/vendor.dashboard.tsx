@@ -8,13 +8,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Store,
   LogOut,
-  ClipboardList,
   Package,
   ExternalLink,
-  KeyRound,
   FileText,
   Image as ImageIcon,
-  UserRound,
+  AlertCircle,
 } from "lucide-react";
 import { ShareBusinessButton } from "@/components/share/ShareBusinessButton";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,13 +41,7 @@ import {
   setVendorOrderStatus,
   setVendorStoreOpen,
 } from "@/lib/vendor.functions";
-import {
-  formatPrice,
-  formatDateTime,
-  ORDER_STATUS_LABELS,
-  ORDER_TRACK_STEPS,
-  orderStepIndex,
-} from "@/lib/format";
+import { formatPrice, formatDateTime, ORDER_STATUS_LABELS } from "@/lib/format";
 import { isBusinessOpen } from "@/lib/hours";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,12 +49,40 @@ import { Label } from "@/components/ui/label";
 import { changeVendorPassword } from "@/lib/vendor-auth.functions";
 import { listMyVendorRestaurants, selectVendorRestaurant } from "@/lib/vendor-selection.functions";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  VendorList,
+  VendorListRow,
+  VendorPageBack,
+  VendorPageList,
+  VendorSectionNav,
+} from "@/components/vendor/VendorNav";
+import {
+  VENDOR_SECTIONS,
+  resolveVendorView,
+  vendorPagesOf,
+  vendorTasks,
+  type VendorPageId,
+  type VendorSearch,
+  type VendorSectionId,
+} from "@/lib/vendor-panel";
 import { VendorCompliancePanel } from "@/components/vendor/VendorCompliancePanel";
 import { ManualRefreshButton } from "@/components/panel/ManualRefreshButton";
 import { refreshActivePanelQueries } from "@/lib/manual-panel-refresh";
 
 export const Route = createFileRoute("/vendor/dashboard")({
+  validateSearch: (search: Record<string, unknown>): VendorSearch => {
+    const next: VendorSearch = {};
+    if (typeof search["bolum"] === "string" && search["bolum"]) next.bolum = search["bolum"];
+    if (typeof search["sayfa"] === "string" && search["sayfa"]) next.sayfa = search["sayfa"];
+    return next;
+  },
   head: () => ({
     meta: [
       { title: "İşletme Paneli — SİLVAN CEBİMDE" },
@@ -153,6 +173,8 @@ function VendorDashboard() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { restaurantId } = useAccess();
+  const search = Route.useSearch();
+  const [orderFilter, setOrderFilter] = useState<"all" | "active">("all");
   const fetchDashboard = useServerFn(getVendorDashboard);
   const updateStatus = useServerFn(setVendorOrderStatus);
   const updateStore = useServerFn(setVendorStoreOpen);
@@ -270,10 +292,34 @@ function VendorDashboard() {
     );
   }
 
+  const view = resolveVendorView(search);
+  const sectionLabel =
+    VENDOR_SECTIONS.find((section) => section.id === view.section)?.label ?? "Özet";
+  const visibleOrders = orderFilter === "active" ? activeOrders : orders;
+  const tasks = vendorTasks({
+    newOrders: newOrderIds.size,
+    productCount: items.length,
+    soldOutCount: items.filter((item) => item.is_available && Number(item.stock_quantity ?? 0) <= 0)
+      .length,
+    hasHours: Boolean(restaurant.opens_at && restaurant.closes_at),
+    hasLogo: Boolean(restaurant.logo_url),
+  });
+
+  function openView(section: VendorSectionId, page?: VendorPageId) {
+    void navigate({
+      to: "/vendor/dashboard",
+      search: {
+        ...(section !== "ozet" ? { bolum: section } : {}),
+        ...(page ? { sayfa: page } : {}),
+      },
+    });
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="border-b border-border/70 bg-card/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-warm text-primary-foreground">
               <Store className="size-4" />
@@ -305,231 +351,338 @@ function VendorDashboard() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-3xl px-4 py-6">
-        <div className="mb-4 flex justify-end">
+      {/* Alt boşluk: telefonda altta sabit duran bölüm menüsü içeriği örtmesin. */}
+      <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 md:pb-10">
+        <VendorSectionNav
+          sections={VENDOR_SECTIONS}
+          active={view.section}
+          onSelect={(id) => openView(id)}
+          badges={{ siparisler: newOrderIds.size }}
+        />
+
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:mt-6">
+          {view.page ? (
+            <VendorPageBack
+              sectionLabel={sectionLabel}
+              title={view.page.label}
+              onBack={() => openView(view.section)}
+            />
+          ) : (
+            <h1 className="min-w-0 truncate text-2xl">{sectionLabel}</h1>
+          )}
           <ManualRefreshButton onRefresh={refreshPanel} />
         </div>
-        {/* Günlük kullanılan tek anahtar en üstte: mağaza açık/kapalı ve özet. */}
-        <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="font-semibold">
-                {openNow ? "Sipariş alıyorsunuz" : "Şu an kapalısınız"}
-              </p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {restaurant.opens_at && restaurant.closes_at
-                  ? `Çalışma saatleri ${restaurant.opens_at.slice(0, 5)} – ${restaurant.closes_at.slice(0, 5)}`
-                  : "Çalışma saati girilmemiş"}
-              </p>
-            </div>
-            <label className="flex shrink-0 items-center gap-2 text-sm">
-              <span className={restaurant.is_open_manual ? "font-medium" : "text-muted-foreground"}>
-                {restaurant.is_open_manual ? "Açık" : "Kapalı"}
-              </span>
-              <Switch
-                checked={restaurant.is_open_manual}
-                disabled={storeMutation.isPending}
-                onCheckedChange={(value) => storeMutation.mutate(value)}
-                aria-label="Mağazayı açık/kapalı yap"
-              />
-            </label>
-          </div>
-          <dl className="mt-4 grid grid-cols-3 divide-x divide-border rounded-2xl bg-muted/50 py-2 text-center">
-            <StatCard label="Aktif sipariş" value={String(activeOrders.length)} />
-            <StatCard label="Toplam sipariş" value={String(orders.length)} />
-            <StatCard label="Ürün" value={String(items.length)} />
-          </dl>
-        </section>
 
-        <Tabs defaultValue="siparisler" className="mt-6">
-          <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1">
-            <PanelTab
-              value="siparisler"
-              icon={<ClipboardList className="size-4" />}
-              label="Siparişler"
-              count={newOrderIds.size}
-            />
-            <PanelTab value="urunler" icon={<Package className="size-4" />} label="Ürünler" />
-            <PanelTab value="isletmem" icon={<Store className="size-4" />} label="İşletmem" />
-            <PanelTab value="hesap" icon={<UserRound className="size-4" />} label="Hesap" />
-          </TabsList>
+        <div className="mt-5 space-y-5">
+          {view.section === "ozet" ? (
+            <>
+              {/* Günlük kullanılan tek anahtar en üstte: mağaza açık/kapalı ve özet. */}
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {openNow ? "Sipariş alıyorsunuz" : "Şu an kapalısınız"}
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {restaurant.opens_at && restaurant.closes_at
+                        ? `Çalışma saatleri ${restaurant.opens_at.slice(0, 5)} – ${restaurant.closes_at.slice(0, 5)}`
+                        : "Çalışma saati girilmemiş"}
+                    </p>
+                  </div>
+                  <label className="flex shrink-0 items-center gap-2 text-sm">
+                    <span
+                      className={
+                        restaurant.is_open_manual ? "font-medium" : "text-muted-foreground"
+                      }
+                    >
+                      {restaurant.is_open_manual ? "Açık" : "Kapalı"}
+                    </span>
+                    <Switch
+                      checked={restaurant.is_open_manual}
+                      disabled={storeMutation.isPending}
+                      onCheckedChange={(value) => storeMutation.mutate(value)}
+                      aria-label="Mağazayı açık/kapalı yap"
+                    />
+                  </label>
+                </div>
+                <dl className="mt-4 grid grid-cols-3 divide-x divide-border rounded-xl bg-muted/50 py-2 text-center">
+                  <StatCard label="Aktif sipariş" value={String(activeOrders.length)} />
+                  <StatCard label="Toplam sipariş" value={String(orders.length)} />
+                  <StatCard label="Ürün" value={String(items.length)} />
+                </dl>
+              </section>
 
-          <TabsContent value="siparisler" className="mt-5 space-y-3">
-            {orders.length === 0 ? (
+              {tasks.length > 0 ? (
+                <VendorList title="Yapılacaklar">
+                  {tasks.map((task) => (
+                    <VendorListRow
+                      key={task.key}
+                      testId={`vendor-task-${task.key}`}
+                      icon={<AlertCircle className="size-4" />}
+                      title={task.title}
+                      hint={task.hint}
+                      onClick={() => openView(task.target.section, task.target.page)}
+                    />
+                  ))}
+                </VendorList>
+              ) : (
+                <p className="rounded-2xl border border-border bg-card px-4 py-3.5 text-sm text-muted-foreground">
+                  Bekleyen bir işiniz yok.
+                </p>
+              )}
+
+              <VendorList title="Kısayollar">
+                <VendorListRow
+                  testId="vendor-shortcut-urunler"
+                  icon={<Package className="size-4" />}
+                  title="Ürün ekle veya düzenle"
+                  hint="Fiyat, stok ve görsel"
+                  onClick={() => openView("urunler")}
+                />
+                <VendorListRow
+                  testId="vendor-shortcut-bilgiler"
+                  icon={<FileText className="size-4" />}
+                  title="İşletme bilgileri"
+                  hint="Telefon, adres, çalışma saatleri ve teslimat"
+                  onClick={() => openView("isletmem", "bilgiler")}
+                />
+                <VendorListRow
+                  testId="vendor-shortcut-gorseller"
+                  icon={<ImageIcon className="size-4" />}
+                  title="Logo ve görseller"
+                  hint="Logo, kapak görseli ve galeri"
+                  onClick={() => openView("isletmem", "gorseller")}
+                />
+                <VendorListRow
+                  testId="vendor-shortcut-sayfam"
+                  icon={<ExternalLink className="size-4" />}
+                  title="Sayfamı gör"
+                  hint="Müşterilerin gördüğü işletme sayfanız"
+                  onClick={() =>
+                    void navigate({ to: "/restoran/$slug", params: { slug: restaurant.slug } })
+                  }
+                />
+              </VendorList>
+            </>
+          ) : null}
+
+          {view.section === "siparisler" ? (
+            orders.length === 0 ? (
               <EmptyState
                 title="Henüz sipariş yok"
                 description="Müşteriler siparişi kendi WhatsApp'larından doğrudan işletme telefonunuza yazar; bu siparişler burada görünmez. Lütfen WhatsApp'ınızı takip edin."
               />
             ) : (
-              orders.map((order) => (
+              <section className="rounded-2xl border border-border bg-card">
                 <div
-                  key={order.id}
-                  className={`rounded-3xl border bg-card p-5 shadow-card ${
-                    newOrderIds.has(order.id) ? "border-primary/50" : "border-border"
-                  }`}
+                  role="tablist"
+                  aria-label="Sipariş listesi"
+                  className="flex gap-1.5 overflow-x-auto border-b border-border p-3"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold">{order.recipient_name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {formatDateTime(order.created_at)} ·{" "}
-                        <a href={`tel:${order.phone}`} className="underline">
-                          {order.phone}
-                        </a>
-                        {" · "}Kod {orderCode(order.id)}
-                      </p>
-                      <CustomerContactButtons
-                        phone={order.phone}
-                        recipientName={order.recipient_name}
-                        businessName={restaurant.name}
-                        orderId={order.id}
-                        statusMessages={customerStatusMessages({
-                          businessName: restaurant.name,
-                          recipientName: order.recipient_name,
-                          orderId: order.id,
-                          deliveryType: restaurant.delivery_type ?? null,
-                        })}
-                      />
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {order.street}, {order.district} / {order.city}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold">{formatPrice(Number(order.total))}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {ORDER_STATUS_LABELS[order.status] ?? order.status}
-                      </p>
-                    </div>
-                  </div>
-
-                  {order.status === "cancelled" ? null : (
-                    <div className="mt-4 flex gap-1.5" aria-hidden>
-                      {ORDER_TRACK_STEPS.map((step, index) => (
-                        <span
-                          key={step.label}
-                          className={`h-1.5 flex-1 rounded-full ${
-                            index <= orderStepIndex(order.status) ? "bg-primary" : "bg-border"
+                  {(
+                    [
+                      { id: "all", label: `Tümü (${orders.length})` },
+                      { id: "active", label: `Devam eden (${activeOrders.length})` },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={orderFilter === option.id}
+                      onClick={() => setOrderFilter(option.id)}
+                      className={`shrink-0 rounded-full border px-4 py-1.5 text-sm transition ${
+                        orderFilter === option.id
+                          ? "border-transparent bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <table
+                  className="w-full border-collapse md:table-fixed"
+                  data-testid="vendor-orders-table"
+                >
+                  <thead className="hidden md:table-header-group">
+                    <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+                      <th className="w-[32%] px-4 py-3 font-medium" scope="col">
+                        Müşteri
+                      </th>
+                      <th className="w-[32%] px-4 py-3 font-medium" scope="col">
+                        Sipariş
+                      </th>
+                      <th className="w-[12%] px-4 py-3 font-medium" scope="col">
+                        Tutar
+                      </th>
+                      <th className="w-[24%] px-4 py-3 font-medium" scope="col">
+                        Durum
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="md:divide-y md:divide-border">
+                    {visibleOrders.length === 0 ? (
+                      <tr className="block md:table-row">
+                        <td
+                          colSpan={4}
+                          className="block py-8 text-center text-sm text-muted-foreground md:table-cell"
+                        >
+                          Devam eden sipariş yok.
+                        </td>
+                      </tr>
+                    ) : (
+                      visibleOrders.map((order) => (
+                        <tr
+                          key={order.id}
+                          className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 border-b border-border py-4 last:border-b-0 md:table-row ${
+                            newOrderIds.has(order.id) ? "bg-primary/5" : ""
                           }`}
-                        />
-                      ))}
-                    </div>
-                  )}
+                        >
+                          <td className="col-span-2 min-w-0 px-4 align-top md:table-cell md:py-4">
+                            <MobileLabel>Müşteri</MobileLabel>
+                            <p className="font-semibold [overflow-wrap:anywhere]">
+                              {order.recipient_name}
+                              {newOrderIds.has(order.id) ? (
+                                <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                                  Yeni
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {formatDateTime(order.created_at)} · Kod {orderCode(order.id)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              <a href={`tel:${order.phone}`} className="underline">
+                                {order.phone}
+                              </a>
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                              {order.street}, {order.district} / {order.city}
+                            </p>
+                            <CustomerContactButtons
+                              phone={order.phone}
+                              recipientName={order.recipient_name}
+                              businessName={restaurant.name}
+                              orderId={order.id}
+                              statusMessages={customerStatusMessages({
+                                businessName: restaurant.name,
+                                recipientName: order.recipient_name,
+                                orderId: order.id,
+                                deliveryType: restaurant.delivery_type ?? null,
+                              })}
+                            />
+                          </td>
+                          <td className="col-span-2 min-w-0 px-4 align-top md:table-cell md:py-4">
+                            <MobileLabel>Sipariş</MobileLabel>
+                            {(order.order_items ?? []).length === 0 ? (
+                              <p className="text-xs text-muted-foreground">
+                                Ürün bilgisi bulunamadı.
+                              </p>
+                            ) : (
+                              <ul className="space-y-1 text-sm">
+                                {(order.order_items ?? []).map((line) => (
+                                  <li
+                                    key={line.id}
+                                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-3"
+                                  >
+                                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                                      {line.quantity}× {line.name}
+                                    </span>
+                                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                                      {formatPrice(Number(line.unit_price) * line.quantity)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            {order.note ? (
+                              <p className="mt-2 rounded-xl bg-muted/60 p-2.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                                Not: {order.note}
+                              </p>
+                            ) : null}
+                          </td>
+                          <td className="px-4 align-top md:table-cell md:py-4">
+                            <MobileLabel>Tutar</MobileLabel>
+                            <p className="font-semibold tabular-nums">
+                              {formatPrice(Number(order.total))}
+                            </p>
+                          </td>
+                          <td className="px-4 align-top md:table-cell md:py-4">
+                            <MobileLabel>Durum</MobileLabel>
+                            <Select
+                              value={order.status}
+                              disabled={statusMutation.isPending}
+                              onValueChange={(value) => {
+                                if (value !== order.status) {
+                                  statusMutation.mutate({
+                                    id: order.id,
+                                    status: value as VendorStatus,
+                                  });
+                                }
+                              }}
+                            >
+                              <SelectTrigger
+                                aria-label={`${order.recipient_name} sipariş durumu`}
+                                className="w-40 rounded-xl md:w-full"
+                              >
+                                <SelectValue
+                                  placeholder={ORDER_STATUS_LABELS[order.status] ?? order.status}
+                                />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {VENDOR_STATUS_FLOW.map((step) => (
+                                  <SelectItem key={step.value} value={step.value}>
+                                    {step.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </section>
+            )
+          ) : null}
 
-                  {(order.order_items ?? []).length === 0 ? (
-                    <p className="mt-4 text-xs text-muted-foreground">Ürün bilgisi bulunamadı.</p>
-                  ) : (
-                    <ul className="mt-4 space-y-1 text-sm">
-                      {(order.order_items ?? []).map((line) => (
-                        <li key={line.id} className="flex justify-between gap-3">
-                          <span className="min-w-0 [overflow-wrap:anywhere]">
-                            {line.quantity}× {line.name}
-                          </span>
-                          <span className="shrink-0 text-muted-foreground">
-                            {formatPrice(Number(line.unit_price) * line.quantity)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+          {view.section === "urunler" && !view.page ? (
+            <>
+              <ProductPanel
+                items={items as never}
+                categories={dashboard.data?.categories ?? []}
+                sector={restaurant?.sector ?? null}
+                onChanged={invalidate}
+                onToggleAvailable={(id, isAvailable) => itemMutation.mutate({ id, isAvailable })}
+                togglePending={itemMutation.isPending}
+              />
+              {/* Market gibi yüzlerce ürünlü işletmeler ürünleri tek tek
+                  giremez; kendi programlarından aldıkları listeyi buradan
+                  yükleyebilsinler. */}
+              <VendorPageList
+                pages={vendorPagesOf("urunler")}
+                onSelect={(page) => openView("urunler", page)}
+              />
+            </>
+          ) : null}
+          {view.page?.id === "toplu" ? (
+            <div className="space-y-4">
+              <ProductImportPanel restaurantId={restaurant.id} />
+              <SyncTokenPanel restaurantId={restaurant.id} />
+            </div>
+          ) : null}
 
-                  {order.note ? (
-                    <p className="mt-3 rounded-2xl bg-muted/60 p-3 text-xs text-muted-foreground">
-                      Not: {order.note}
-                    </p>
-                  ) : null}
-
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {VENDOR_STATUS_FLOW.map((step) => (
-                      <Button
-                        key={step.value}
-                        size="sm"
-                        variant={order.status === step.value ? "secondary" : "outline"}
-                        className="rounded-full"
-                        disabled={statusMutation.isPending || order.status === step.value}
-                        onClick={() => statusMutation.mutate({ id: order.id, status: step.value })}
-                      >
-                        {step.label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              ))
-            )}
-          </TabsContent>
-
-          <TabsContent value="urunler" className="mt-5 space-y-4">
-            <ProductPanel
-              items={items as never}
-              categories={dashboard.data?.categories ?? []}
-              sector={restaurant?.sector ?? null}
-              onChanged={invalidate}
+          {view.section === "isletmem" && !view.page ? (
+            <VendorPageList
+              pages={vendorPagesOf("isletmem")}
+              onSelect={(page) => openView("isletmem", page)}
             />
-            {items.length > 0 ? (
-              <details className="overflow-hidden rounded-3xl border border-border bg-card">
-                <summary className="cursor-pointer p-4 text-sm font-semibold">
-                  Hızlı stok durumu
-                  <span className="ml-2 font-normal text-muted-foreground">
-                    ({items.filter((item) => !item.is_available).length} ürün stokta yok)
-                  </span>
-                </summary>
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 p-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="whitespace-normal font-medium [overflow-wrap:anywhere]">
-                        {item.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatPrice(Number(item.price))}
-                      </p>
-                    </div>
-                    <label className="flex items-center gap-3 text-sm">
-                      <span className={item.is_available ? "font-medium" : "text-muted-foreground"}>
-                        {item.is_available ? "Stokta var" : "Stokta yok"}
-                      </span>
-                      <Switch
-                        checked={item.is_available}
-                        disabled={itemMutation.isPending}
-                        onCheckedChange={(value) =>
-                          itemMutation.mutate({ id: item.id, isAvailable: value })
-                        }
-                        aria-label={`${item.name} stok durumu`}
-                      />
-                    </label>
-                  </div>
-                ))}
-              </details>
-            ) : null}
-            {/* Market gibi yüzlerce ürünlü işletmeler ürünleri tek tek
-                giremez; kendi programlarından aldıkları listeyi buradan
-                yükleyebilsinler. Çoğu işletme kullanmadığı için kapalı. */}
-            <details className="rounded-3xl border border-border bg-card">
-              <summary className="cursor-pointer p-4 text-sm font-semibold">
-                Toplu ürün yükleme
-                <span className="ml-2 font-normal text-muted-foreground">(market vb. için)</span>
-              </summary>
-              <div className="space-y-4 border-t border-border/60 p-4">
-                <ProductImportPanel restaurantId={restaurant.id} />
-                <SyncTokenPanel restaurantId={restaurant.id} />
-              </div>
-            </details>
-          </TabsContent>
-
-          <TabsContent value="isletmem" className="mt-5 space-y-4">
-            <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                  <ImageIcon className="size-4" />
-                </span>
-                <div>
-                  <h2 className="font-semibold">Logo ve görseller</h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    Yüklediğiniz anda kaydedilir.
-                  </p>
-                </div>
-              </div>
+          ) : null}
+          {view.page?.id === "gorseller" ? (
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <p className="text-sm text-muted-foreground">Yüklediğiniz anda kaydedilir.</p>
               <div className="mt-4">
                 <MediaPanel
                   logoUrl={restaurant.logo_url ?? null}
@@ -539,61 +692,44 @@ function VendorDashboard() {
                 />
               </div>
             </section>
-            <VendorProfileForm onSaved={invalidate} />
-            <SellerIdentityCard variant="vendor" />
-          </TabsContent>
+          ) : null}
+          {view.page?.id === "bilgiler" ? <VendorProfileForm onSaved={invalidate} /> : null}
+          {view.page?.id === "kimlik" ? <SellerIdentityCard variant="vendor" /> : null}
 
-          <TabsContent value="hesap" className="mt-5 space-y-4">
-            {/* 0850 hattı pasifken bildirim ayarı gösterilmez. */}
-            {PLATFORM_WHATSAPP_ACTIVE ? <VendorWhatsAppAlerts /> : null}
-            <details className="rounded-3xl border border-border bg-card">
-              <summary className="flex cursor-pointer items-center gap-2 p-4 text-sm font-semibold">
-                <KeyRound className="size-4" /> Şifre değiştir
-              </summary>
-              <div className="border-t border-border/60 p-4">
-                <PasswordPanel />
-              </div>
-            </details>
-            <details className="rounded-3xl border border-border bg-card">
-              <summary className="flex cursor-pointer items-center gap-2 p-4 text-sm font-semibold">
-                <FileText className="size-4" /> Sözleşme ve bedeller
-              </summary>
-              <div className="border-t border-border/60 p-4">
-                <VendorCompliancePanel />
-              </div>
-            </details>
-          </TabsContent>
-        </Tabs>
+          {view.section === "hesap" && !view.page ? (
+            <>
+              <VendorPageList
+                pages={vendorPagesOf("hesap")}
+                onSelect={(page) => openView("hesap", page)}
+              />
+              <VendorList>
+                <VendorListRow
+                  testId="vendor-sign-out"
+                  icon={<LogOut className="size-4" />}
+                  title="Çıkış yap"
+                  onClick={() => void handleSignOut()}
+                />
+              </VendorList>
+            </>
+          ) : null}
+          {/* 0850 hattı pasifken bildirim ayarı gösterilmez. */}
+          {view.page?.id === "bildirim" ? (
+            <>{PLATFORM_WHATSAPP_ACTIVE ? <VendorWhatsAppAlerts /> : null}</>
+          ) : null}
+          {view.page?.id === "sifre" ? <PasswordPanel /> : null}
+          {view.page?.id === "sozlesme" ? (
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <VendorCompliancePanel />
+            </section>
+          ) : null}
+        </div>
       </div>
     </div>
   );
 }
 
-function PanelTab({
-  value,
-  icon,
-  label,
-  count = 0,
-}: {
-  value: string;
-  icon: ReactNode;
-  label: string;
-  count?: number;
-}) {
-  return (
-    <TabsTrigger
-      value={value}
-      className="relative flex h-auto flex-col gap-1 px-1 py-2 text-[11px] sm:flex-row sm:text-sm"
-    >
-      {icon}
-      <span className="truncate">{label}</span>
-      {count > 0 ? (
-        <span className="absolute right-1 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground sm:static">
-          {count}
-        </span>
-      ) : null}
-    </TabsTrigger>
-  );
+function MobileLabel({ children }: { children: ReactNode }) {
+  return <span className="mb-1 block text-[11px] text-muted-foreground md:hidden">{children}</span>;
 }
 
 function PasswordPanel() {

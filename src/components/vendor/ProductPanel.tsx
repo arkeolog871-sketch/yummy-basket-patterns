@@ -41,6 +41,7 @@ import { EmptyState } from "@/components/vendor/EmptyState";
 import { ImageDropzone, readImageFile, type PickedImage } from "@/components/vendor/ImageDropzone";
 import { formatPrice } from "@/lib/format";
 import { parseSizes, sectorUsesSizes } from "@/lib/product-sizes";
+import { productSaleStatus, vendorToneClass } from "@/lib/vendor-panel";
 import { SizeStockEditor, sizeRowsTotal, type SizeRow } from "@/components/vendor/SizeStockEditor";
 import {
   createVendorCategory,
@@ -91,17 +92,26 @@ const EMPTY_FORM: FormState = {
   sizesOpen: false,
 };
 
+/** Ürün satırı: telefonda görsel · ad · düğmeler; geniş ekranda tablo sütunları. */
+const PRODUCT_ROW_GRID =
+  "grid-cols-[3rem_minmax(0,1fr)_auto] gap-x-3 px-4 md:grid-cols-[3rem_minmax(0,1fr)_6rem_4rem_7rem_8.5rem]";
+
 export function ProductPanel({
   items,
   categories,
   sector,
   onChanged,
+  onToggleAvailable,
+  togglePending = false,
 }: {
   items: VendorProduct[];
   categories: VendorCategory[];
   /** İşletmenin sektörü: giyimde beden alanı açık gelir. */
   sector?: string | null;
   onChanged: () => void;
+  /** Verilirse her satırda "satışta" anahtarı görünür. */
+  onToggleAvailable?: (id: string, isAvailable: boolean) => void;
+  togglePending?: boolean;
 }) {
   const createProduct = useServerFn(createVendorProduct);
   const updateProduct = useServerFn(updateVendorProduct);
@@ -116,11 +126,6 @@ export function ProductPanel({
   const [writing, setWriting] = useState(false);
   const writeDescriptionFn = useServerFn(writeProductDescription);
   const [newCategory, setNewCategory] = useState("");
-
-  const categoryNames = useMemo(
-    () => new Map(categories.map((category) => [category.id, category.name])),
-    [categories],
-  );
 
   // Ürünler kategori başlıkları altında toplanır: market panelinde 5.000 ürün
   // tek düz ızgarada listelenirse ne taranabiliyor ne de kaydırılabiliyor.
@@ -237,50 +242,21 @@ export function ProductPanel({
   const previewSrc = picked?.previewUrl ?? (form.imageUrl.trim() || null);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 shadow-card">
-        <div>
-          <p className="font-semibold">Ürün yönetimi</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Ürün ekleyin, fiyat ve stok bilgisini güncelleyin, görsel yükleyin.
-          </p>
-        </div>
-        <Button className="rounded-full" onClick={openCreate}>
+    <div className="space-y-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <p className="min-w-0 text-sm text-muted-foreground">
+          {items.length > 0
+            ? `${items.length} ürün · satışta olanı sağdaki anahtarla açıp kapatın`
+            : "Ürünleriniz burada listelenir"}
+        </p>
+        <Button
+          className="shrink-0 rounded-full"
+          onClick={openCreate}
+          data-testid="vendor-new-product"
+        >
           <Plus className="size-4" /> Yeni ürün
         </Button>
       </div>
-
-      <form
-        className="flex flex-wrap items-end gap-3 rounded-3xl border border-border bg-card p-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (newCategory.trim().length < 2) {
-            toast.error("Kategori adı en az 2 karakter olmalı.");
-            return;
-          }
-          categoryMutation.mutate(newCategory.trim());
-        }}
-      >
-        <div className="min-w-[220px] flex-1 space-y-2">
-          <Label htmlFor="new-category">Yeni kategori</Label>
-          <Input
-            id="new-category"
-            placeholder="Örn. Ana yemekler"
-            value={newCategory}
-            onChange={(event) => setNewCategory(event.target.value)}
-            className="rounded-xl"
-          />
-        </div>
-        <Button
-          type="submit"
-          variant="outline"
-          className="rounded-full"
-          disabled={categoryMutation.isPending}
-        >
-          {categoryMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-          Kategori ekle
-        </Button>
-      </form>
 
       {items.length === 0 ? (
         <EmptyState
@@ -292,75 +268,137 @@ export function ProductPanel({
         <CategoryAccordion
           groups={productGroups}
           itemKey={(product) => product.id}
-          itemsClassName="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          renderItem={(product) => (
-            <div className="overflow-hidden rounded-3xl border border-border bg-background">
-              <div className="aspect-square w-full bg-muted">
-                {product.image_url ? (
-                  <img
-                    src={product.image_url}
-                    alt={`${product.name} ürün görseli`}
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-                    Görsel yok
-                  </div>
-                )}
-              </div>
-              <div className="space-y-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 font-medium [overflow-wrap:anywhere]">{product.name}</p>
-                  <p className="whitespace-nowrap font-semibold">
-                    {formatPrice(Number(product.price))}
+          itemsClassName="divide-y divide-border/60 p-0 sm:p-0"
+          itemsHeader={
+            <div
+              className={`${PRODUCT_ROW_GRID} hidden bg-muted/40 py-2 text-xs font-medium text-muted-foreground md:grid`}
+            >
+              <span />
+              <span>Ürün</span>
+              <span>Fiyat</span>
+              <span>Stok</span>
+              <span>Durum</span>
+              <span className="text-right">İşlem</span>
+            </div>
+          }
+          renderItem={(product) => {
+            const status = productSaleStatus(product.is_available, product.stock_quantity);
+            const sizes = parseSizes(product.sizes);
+            return (
+              <div
+                className={`${PRODUCT_ROW_GRID} grid items-center py-3`}
+                data-testid="vendor-product-row"
+              >
+                <div className="size-12 overflow-hidden rounded-xl bg-muted">
+                  {product.image_url ? (
+                    <img
+                      src={product.image_url}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-muted-foreground">
+                      <Package className="size-4" aria-hidden />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-medium [overflow-wrap:anywhere]">{product.name}</p>
+                  <p className="text-xs text-muted-foreground md:hidden">
+                    {formatPrice(Number(product.price))} · Stok: {product.stock_quantity ?? 0}
+                  </p>
+                  {sizes ? (
+                    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                      Bedenler: {sizes.map((size) => `${size.label} (${size.stock})`).join(" · ")}
+                    </p>
+                  ) : null}
+                  <p className={`text-xs font-medium md:hidden ${vendorToneClass(status.tone)}`}>
+                    {status.label}
                   </p>
                 </div>
-                <p className="line-clamp-2 text-xs text-muted-foreground">
-                  {product.description || "Açıklama eklenmemiş"}
+                <p className="hidden text-sm font-semibold tabular-nums md:block">
+                  {formatPrice(Number(product.price))}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {product.category_id
-                    ? (categoryNames.get(product.category_id) ?? "Kategori")
-                    : "Kategorisiz"}{" "}
-                  · Stok: {product.stock_quantity ?? 0} ·{" "}
-                  {!product.is_available
-                    ? "Satışa kapalı"
-                    : Number(product.stock_quantity ?? 0) <= 0
-                      ? "Tükendi — sipariş alınamaz"
-                      : "Satışta"}
+                <p className="hidden text-sm tabular-nums md:block">
+                  {product.stock_quantity ?? 0}
                 </p>
-                {parseSizes(product.sizes) ? (
-                  <p className="text-xs text-muted-foreground">
-                    Bedenler:{" "}
-                    {(parseSizes(product.sizes) ?? [])
-                      .map((size) => `${size.label} (${size.stock})`)
-                      .join(" · ")}
-                  </p>
-                ) : null}
-                <div className="flex gap-2 pt-1">
+                <p
+                  className={`hidden text-sm font-medium md:block ${vendorToneClass(status.tone)}`}
+                >
+                  {status.label}
+                </p>
+                <div className="flex shrink-0 items-center justify-end gap-1">
+                  {onToggleAvailable ? (
+                    <Switch
+                      checked={product.is_available}
+                      disabled={togglePending}
+                      onCheckedChange={(value) => onToggleAvailable(product.id, value)}
+                      aria-label={`${product.name} satışta`}
+                      className="mr-1"
+                    />
+                  ) : null}
                   <Button
-                    size="sm"
-                    variant="outline"
-                    className="rounded-full"
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 rounded-full"
+                    aria-label={`${product.name} düzenle`}
                     onClick={() => openEdit(product)}
                   >
-                    <Pencil className="size-4" /> Düzenle
+                    <Pencil className="size-4" />
                   </Button>
                   <Button
-                    size="sm"
-                    variant="outline"
-                    className="rounded-full text-destructive"
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 rounded-full text-destructive"
+                    aria-label={`${product.name} sil`}
                     onClick={() => setDeleteTarget(product)}
                   >
-                    <Trash2 className="size-4" /> Sil
+                    <Trash2 className="size-4" />
                   </Button>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          }}
         />
       )}
+
+      <details className="rounded-2xl border border-border bg-card">
+        <summary className="cursor-pointer px-4 py-3.5 text-sm font-medium">
+          Yeni kategori ekle
+        </summary>
+        <form
+          className="grid gap-3 border-t border-border/60 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (newCategory.trim().length < 2) {
+              toast.error("Kategori adı en az 2 karakter olmalı.");
+              return;
+            }
+            categoryMutation.mutate(newCategory.trim());
+          }}
+        >
+          <div className="min-w-0 space-y-2">
+            <Label htmlFor="new-category">Kategori adı</Label>
+            <Input
+              id="new-category"
+              placeholder="Örn. Ana yemekler"
+              value={newCategory}
+              onChange={(event) => setNewCategory(event.target.value)}
+              className="rounded-xl"
+            />
+          </div>
+          <Button
+            type="submit"
+            variant="outline"
+            className="rounded-full"
+            disabled={categoryMutation.isPending}
+          >
+            {categoryMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            Kategori ekle
+          </Button>
+        </form>
+      </details>
 
       <Dialog modal={false} open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
