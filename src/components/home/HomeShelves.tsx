@@ -207,21 +207,21 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
           {businesses.map((business) => (
             <div
               key={business.id}
-              className="min-w-0 shrink-0 grow-0 basis-[88%] pl-3 sm:basis-[26rem]"
+              className="min-w-0 shrink-0 grow-0 basis-[59%] pl-3 sm:basis-[17.5rem]"
             >
               <Link
                 key={business.id}
                 to="/restoran/$slug"
                 params={{ slug: business.slug }}
                 data-testid="home-featured-card"
-                className="relative block overflow-hidden rounded-3xl shadow-lifted"
+                className="relative block overflow-hidden rounded-2xl shadow-lifted"
               >
                 <Cover business={business} color={null} className="aspect-[16/10] w-full" />
                 <span className="absolute right-3 top-3">
                   <OpenBadge business={business} />
                 </span>
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 to-transparent p-4 pt-14">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1.5 bg-gradient-to-t from-black/85 to-transparent p-2.5 pt-9">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     {business.logo_url ? (
                       <img
                         src={thumbnailUrl(business.logo_url, "logo")}
@@ -229,21 +229,21 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
                         loading="lazy"
                         width={40}
                         height={40}
-                        className="size-10 shrink-0 rounded-full border-2 border-white/80 bg-white object-cover"
+                        className="size-7 shrink-0 rounded-full border-2 border-white/80 bg-white object-cover"
                       />
                     ) : null}
                     <div className="min-w-0">
-                      <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
+                      <span className="rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
                         Sponsorlu
                       </span>
-                      <p className="mt-1 truncate text-lg font-semibold text-white">
+                      <p className="mt-1 line-clamp-2 text-sm font-semibold leading-tight text-white">
                         {business.name}
                       </p>
                       <p className="truncate text-xs text-white/80">{business.category}</p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900">
-                    İncele
+                  <span aria-label="İncele" className="shrink-0 rounded-full bg-white p-1.5 text-neutral-900">
+                    <ChevronRight className="size-3.5" aria-hidden />
                   </span>
                 </div>
               </Link>
@@ -276,10 +276,10 @@ function ShelfCard({ business, color }: { business: RestaurantSummary; color: st
     <Link
       to="/restoran/$slug"
       params={{ slug: business.slug }}
-      className="w-[62%] shrink-0 snap-start overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card sm:w-64"
+      className="w-[42%] shrink-0 snap-start overflow-hidden rounded-xl border border-border/70 bg-card shadow-card sm:w-44"
     >
       <div className="relative">
-        <Cover business={business} color={color} className="aspect-video w-full" />
+        <Cover business={business} color={color} className="aspect-[5/2] w-full" />
         <span className="absolute right-2 top-2">
           <OpenBadge business={business} />
         </span>
@@ -290,13 +290,13 @@ function ShelfCard({ business, color }: { business: RestaurantSummary; color: st
             loading="lazy"
             width={36}
             height={36}
-            className="absolute -bottom-4 left-3 size-9 rounded-full border-2 border-card bg-card object-cover"
+            className="absolute -bottom-2.5 left-2 size-6 rounded-full border-2 border-card bg-card object-cover"
           />
         ) : null}
       </div>
-      <div className={`px-3 pb-3 ${business.logo_url ? "pt-5" : "pt-2.5"}`}>
+      <div className={`px-2 pb-2 ${business.logo_url ? "pt-3.5" : "pt-1.5"}`}>
         <p className="truncate text-sm font-semibold">{business.name}</p>
-        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-muted-foreground">
           <span className="truncate">{business.category}</span>
           {isOnsiteOnlyBusiness(business) ? (
             <span className="shrink-0">· Yerinde hizmet</span>
