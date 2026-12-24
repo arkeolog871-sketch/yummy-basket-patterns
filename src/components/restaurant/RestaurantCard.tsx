@@ -5,6 +5,7 @@ import { deliverySummary } from "@/lib/delivery";
 import { LocationButton } from "@/components/business/LocationButton";
 import { isWithinHours, hoursLabel } from "@/lib/hours";
 import { thumbnailUrl } from "@/lib/media-thumbs";
+import { BusinessCover, BusinessMonogram } from "@/components/business/BusinessVisual";
 
 export type RestaurantSummary = {
   id: string;
@@ -44,11 +45,10 @@ export type RestaurantSummary = {
 
 export function RestaurantCard({
   restaurant,
-  categoryColor,
   compact = false,
 }: {
   restaurant: RestaurantSummary;
-  /** Görseli olmayan işletmelerde zemin rengi olarak kullanılır (bkz. kategori renkleri). */
+  /** Kept for callers; standard covers use the app's brand color. */
   categoryColor?: string | null | undefined;
   compact?: boolean;
 }) {
@@ -68,21 +68,9 @@ export function RestaurantCard({
       className={`group min-w-0 overflow-hidden border border-border/70 bg-card shadow-card transition-all hover:-translate-y-1 hover:shadow-lifted ${compact ? "rounded-lg" : "rounded-3xl"}`}
     >
       <div className="relative aspect-video overflow-hidden">
-        {restaurant.cover_image_url ? (
-          <img
-            src={thumbnailUrl(restaurant.cover_image_url, "card")}
-            alt={`${restaurant.name} yemekleri`}
-            loading="lazy"
-            width={1280}
-            height={720}
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div
-            className={categoryColor ? "size-full" : "size-full bg-warm"}
-            style={categoryColor ? { backgroundColor: `${categoryColor}33` } : undefined}
-          />
-        )}
+        <BusinessCover name={restaurant.name}
+          src={restaurant.cover_image_url ? thumbnailUrl(restaurant.cover_image_url, "card") : null}
+          className="size-full transition-transform duration-500 group-hover:scale-105" />
         {!compact ? (
           <span className="absolute left-3 top-3 rounded-full bg-background/90 px-3 py-1 text-xs font-semibold">
             {restaurant.category}
@@ -150,7 +138,7 @@ export function RestaurantCard({
                 height={40}
                 className={`${compact ? "hidden size-7 sm:block" : "size-10"} shrink-0 rounded-full border border-border/70 bg-card object-cover`}
               />
-            ) : null}
+            ) : <BusinessMonogram name={restaurant.name} className={`${compact ? "hidden size-7 sm:flex text-xs" : "size-10 text-sm"} rounded-full`} />}
             <div className="min-w-0">
               <h3
                 className={

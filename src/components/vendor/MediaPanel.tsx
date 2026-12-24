@@ -6,6 +6,7 @@ import { toPublicErrorMessage } from "@/lib/public-error";
 import { ImageIcon, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/vendor/EmptyState";
+import { BusinessCover, BusinessMonogram } from "@/components/business/BusinessVisual";
 import { ImageDropzone, readImageFile } from "@/components/vendor/ImageDropzone";
 import {
   addVendorGalleryImages,
@@ -17,11 +18,13 @@ import {
 export type VendorMedia = { id: string; url: string; kind: string };
 
 export function MediaPanel({
+  businessName,
   logoUrl,
   coverUrl,
   media,
   onChanged,
 }: {
+  businessName: string;
   logoUrl: string | null;
   coverUrl: string | null;
   media: VendorMedia[];
@@ -105,6 +108,7 @@ export function MediaPanel({
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <BrandCard
+          businessName={businessName}
           title="İşletme logosu"
           description="Kare oranlı, arka planı temiz bir logo önerilir. Müşterilere yuvarlak rozet olarak gösterilir."
           url={logoUrl}
@@ -115,8 +119,9 @@ export function MediaPanel({
           removing={brandRemoveMutation.isPending}
         />
         <BrandCard
+          businessName={businessName}
           title="Kapak görseli"
-          description="Müşterilerin işletme sayfanızda gördüğü geniş (16:9) görsel."
+          description="Fotoğraf yüklemediğinizde marka renginde işletme adınız gösterilir. Yüklediğiniz fotoğraf standart kapağın yerini alır."
           url={coverUrl}
           aspect="video"
           busy={busyKind === "cover"}
@@ -183,6 +188,7 @@ export function MediaPanel({
 }
 
 function BrandCard({
+  businessName,
   title,
   description,
   url,
@@ -192,6 +198,7 @@ function BrandCard({
   onRemove,
   removing,
 }: {
+  businessName: string;
   title: string;
   description: string;
   url: string | null;
@@ -225,7 +232,11 @@ function BrandCard({
             Kaldır
           </Button>
         </div>
-      ) : null}
+      ) : aspect === "video" ? (
+        <BusinessCover name={businessName} className="aspect-video w-full rounded-2xl" />
+      ) : (
+        <BusinessMonogram name={businessName} className="size-20 rounded-full text-xl" />
+      )}
       <ImageDropzone busy={busy} onFiles={onFiles} />
     </div>
   );

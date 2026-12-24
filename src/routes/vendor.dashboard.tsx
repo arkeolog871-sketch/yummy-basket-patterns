@@ -685,6 +685,7 @@ function VendorDashboard() {
               <p className="text-sm text-muted-foreground">Yüklediğiniz anda kaydedilir.</p>
               <div className="mt-4">
                 <MediaPanel
+                  businessName={restaurant.name}
                   logoUrl={restaurant.logo_url ?? null}
                   coverUrl={restaurant.cover_image_url ?? null}
                   media={dashboard.data?.media ?? []}

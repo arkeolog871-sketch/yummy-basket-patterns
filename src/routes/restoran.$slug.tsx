@@ -39,7 +39,7 @@ import { formatPrice, formatDateTime, hasListedPrice, PRICE_ON_REQUEST_LABEL } f
 import { deliverySummary } from "@/lib/delivery";
 import { toPublicErrorMessage } from "@/lib/public-error";
 import { isBusinessOpen, isWithinHours, hoursLabel, closedReason } from "@/lib/hours";
-import { useAppCategories } from "@/hooks/useTaxonomy";
+import { BusinessCover, BusinessMonogram } from "@/components/business/BusinessVisual";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -136,13 +136,11 @@ function RestaurantDetail() {
   const cart = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { categories: sectors } = useAppCategories();
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
   const [productView, setProductView] = useState<{ id: string; photoOnly: boolean } | null>(null);
 
   if (!data?.restaurant) return <RestaurantNotFound />;
   const restaurant = data.restaurant;
-  const categoryColor = sectors.find((sector) => sector.slug === restaurant.sector)?.color;
   const categories = Array.isArray(data.categories) ? data.categories : [];
   const items = Array.isArray(data.items) ? data.items : [];
   const viewedProduct = items.find((item) => item.id === productView?.id);
@@ -227,23 +225,7 @@ function RestaurantDetail() {
           kullanabiliyor. İşletme adı/etiket/tanıtım yazısı fotoğrafın
           altındaki kendi satırına taşındı. */}
       <div className="relative h-56 w-full overflow-hidden sm:h-72">
-        {restaurant.cover_image_url ? (
-          <img
-            src={restaurant.cover_image_url}
-            alt={`${restaurant.name} mutfağı`}
-            width={1024}
-            height={640}
-            // Sayfanın en büyük öğesi. Öncelik verilmeyince tarayıcı isteği
-            // betikler bitene kadar bekletiyordu (canlı, 4G: 1,5–2 sn).
-            fetchPriority="high"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div
-            className={categoryColor ? "size-full" : "size-full bg-warm"}
-            style={categoryColor ? { backgroundColor: `${categoryColor}33` } : undefined}
-          />
-        )}
+        <BusinessCover name={restaurant.name} src={restaurant.cover_image_url} priority className="size-full" />
       </div>
 
       <div className="mx-auto w-full max-w-6xl px-4">
@@ -260,7 +242,7 @@ function RestaurantDetail() {
                 height={56}
                 className="size-14 shrink-0 rounded-full border border-border/70 object-cover shadow-card"
               />
-            ) : null}
+            ) : <BusinessMonogram name={restaurant.name} className="size-14 rounded-full text-lg shadow-card" />}
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2.5">
                 <h1 className="truncate text-3xl sm:text-4xl">{restaurant.name}</h1>

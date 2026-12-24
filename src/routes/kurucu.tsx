@@ -45,6 +45,7 @@ import { readTwoFactorState, clearTwoFactorFlag } from "@/lib/two-factor";
 import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
 import { groupByCategory } from "@/lib/menu-groups";
 import { OverviewPanel } from "@/components/founder/OverviewPanel";
+import { BusinessCover } from "@/components/business/BusinessVisual";
 import { TodayPanel } from "@/components/founder/TodayPanel";
 import { founderSectionBadges } from "@/lib/founder-today";
 import { getFounderOverview } from "@/lib/founder.functions";
@@ -1401,13 +1402,11 @@ function BusinessPanel({
                 </Button>
               )}
             </div>
-            {(pickedCover?.previewUrl || form.cover_image_url) && (
-              <img
-                src={pickedCover?.previewUrl || form.cover_image_url}
-                alt="İşletme kapak önizleme"
-                className="h-32 w-full rounded-xl border border-border object-cover"
-              />
-            )}
+            <BusinessCover
+              name={form.name || "İşletme adı"}
+              src={pickedCover?.previewUrl || form.cover_image_url}
+              className="h-32 w-full rounded-xl border border-border"
+            />
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 py-3 text-sm text-muted-foreground hover:bg-muted/40">
               <ImagePlus className="size-4" />
               {pickedCover ? "Farklı görsel seç" : "Telefondan/galeriden kapak görseli yükle"}

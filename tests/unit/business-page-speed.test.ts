@@ -8,8 +8,9 @@ const catalog = read("src/lib/catalog.functions.ts");
 
 describe("işletme sayfası hızı", () => {
   it("kapak fotoğrafı öncelikli, galeri düşük öncelikli", () => {
-    const cover = page.slice(page.indexOf("mutfağı`}"), page.indexOf("mutfağı`}") + 400);
-    expect(cover).toContain('fetchPriority="high"');
+    expect(page).toContain('src={restaurant.cover_image_url} priority');
+    const cover = read("src/components/business/BusinessVisual.tsx");
+    expect(cover).toContain('fetchPriority={priority ? "high" : "auto"}');
     const gallery = page.slice(
       page.indexOf("işletme fotoğrafı`}"),
       page.indexOf("işletme fotoğrafı`}") + 400,

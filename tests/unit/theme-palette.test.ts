@@ -390,7 +390,8 @@ describe("kapak fotoğrafının üstünde yazı yok", () => {
   });
 
   it("ad ve slogan fotoğrafın altında, temaya uyan renklerle gösteriliyor", () => {
-    const imgEnd = page.indexOf("alt={`${restaurant.name} mutfağı`}");
+    const imgEnd = page.indexOf("<BusinessCover name={restaurant.name}");
+    expect(imgEnd).toBeGreaterThan(0);
     const h1Index = page.indexOf("<h1", imgEnd);
     expect(h1Index).toBeGreaterThan(imgEnd);
     expect(page.slice(h1Index, h1Index + 80)).toContain(

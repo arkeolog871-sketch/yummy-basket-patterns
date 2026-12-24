@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Star, Store } from "lucide-react";
+import { Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { listAdminData, setBusinessFeatured } from "@/lib/founder.functions";
 import { toPublicErrorMessage } from "@/lib/public-error";
@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { thumbnailUrl } from "@/lib/media-thumbs";
+import { BusinessMonogram } from "@/components/business/BusinessVisual";
 
 type Business = {
   id: string;
@@ -57,16 +58,14 @@ function Row({
           className="size-11 shrink-0 rounded-lg object-cover"
         />
       ) : (
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          <Store className="size-5" />
-        </span>
+        <BusinessMonogram name={business.name} className="size-11 rounded-lg text-sm" />
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{business.name}</span>
         <span className="block truncate text-xs text-muted-foreground">
           {business.category}
           {business.is_active ? "" : " · gizli (ana sayfada görünmez)"}
-          {business.cover_image_url ? "" : " · kapak görseli yok"}
+          {business.cover_image_url ? "" : " · standart kapak"}
         </span>
       </span>
       <Switch

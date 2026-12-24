@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Check, Search, Store, X } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { BusinessMonogram } from "@/components/business/BusinessVisual";
 
 export type PickableBusiness = {
   id: string;
@@ -32,9 +33,7 @@ function Thumb({ business }: { business: PickableBusiness }) {
       className="size-10 shrink-0 rounded-lg object-cover"
     />
   ) : (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-      <Store className="size-4" />
-    </span>
+    <BusinessMonogram name={business.name} className="size-10 rounded-lg text-sm" />
   );
 }
 

@@ -20,6 +20,7 @@ import { openWhatsAppHref } from "@/lib/open-contact";
 import { trackContact } from "@/lib/contact-track";
 import { PRODUCTION_OAUTH_ORIGIN } from "@/lib/google-oauth";
 import { thumbnailUrl } from "@/lib/media-thumbs";
+import { BusinessMonogram } from "@/components/business/BusinessVisual";
 
 type Action = { key: string; icon: ReactNode; label: string; run: () => void };
 
@@ -156,9 +157,7 @@ export function AdPageView({ ad, preview = false }: { ad: AdPageData; preview?: 
                 className="size-12 shrink-0 rounded-xl object-cover"
               />
             ) : (
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted">
-                <Store className="size-5" />
-              </span>
+              <BusinessMonogram name={business.name} className="size-12 rounded-xl text-base" />
             )}
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{business.name}</span>

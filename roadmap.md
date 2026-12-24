@@ -1,5 +1,9 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Otomatik işletme kapağı (24 Aralık 2026)
+- [x] Listeler, ana sayfa ve işletme sayfasında marka tonunda isimli standart kapak; yüklenen görsel öncelikli.
+- [x] Panel önizlemelerine standart görünüm eklendi; telefon/bilgisayarda gerçek işletmelerle standart kapak ve mevcut fotoğraf önceliği doğrulandı. 83 test geçti; panelde yeni fotoğraf yükleme işlemi yapılmadı.
+
 ## Sponsorlu alan döngüsü (24 Aralık 2026)
 - [x] Sponsorlu işletme ve reklam şeritlerinde son karttan ilk karta dönüşü güvenceye al.
 - [x] 15 birim testi geçti; iki sponsorlu kart telefon/bilgisayarda iki kez başa döndü ve yeniden ilerledi. Reklam panosunda tek reklam olduğu için çoklu reklam geçişi tarayıcıda denenemedi.

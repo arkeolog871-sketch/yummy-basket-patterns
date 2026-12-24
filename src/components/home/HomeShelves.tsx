@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronRight, Clock, Pause, Play, Store } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, Pause, Play } from "lucide-react";
 import type { RestaurantSummary } from "@/components/restaurant/RestaurantCard";
 import type { AppCategory } from "@/hooks/useTaxonomy";
 import { CATEGORY_ICONS, FALLBACK_CATEGORY_ICON } from "@/lib/category-icons";
@@ -10,6 +10,7 @@ import { isWithinHours } from "@/lib/hours";
 import { isOnsiteOnlyBusiness, type HomeShelf } from "@/lib/home-shelves";
 import { thumbnailUrl } from "@/lib/media-thumbs";
 import { advanceCarousel } from "@/lib/carousel-cycle";
+import { BusinessCover, BusinessMonogram } from "@/components/business/BusinessVisual";
 
 /**
  * Ana sayfa vitrini: kategori yuvarlakları, öne çıkanlar şeridi ve kategori
@@ -28,32 +29,16 @@ function tone(color: string | null | undefined, pageBackground: string) {
 
 function Cover({
   business,
-  color,
   className,
 }: {
   business: RestaurantSummary;
   color: string | null;
   className: string;
 }) {
-  if (business.cover_image_url) {
-    return (
-      <img
-        src={thumbnailUrl(business.cover_image_url, "card")}
-        alt=""
-        loading="lazy"
-        width={640}
-        height={360}
-        className={`${className} object-cover`}
-      />
-    );
-  }
   return (
-    <div
-      className={`${className} flex items-center justify-center ${color ? "" : "bg-warm text-warm-foreground"}`}
-      style={color ? { backgroundColor: `${color}26`, color } : undefined}
-    >
-      <Store className="size-7 opacity-70" />
-    </div>
+    <BusinessCover name={business.name}
+      src={business.cover_image_url ? thumbnailUrl(business.cover_image_url, "card") : null}
+      className={className} />
   );
 }
 
@@ -245,7 +230,7 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
                         height={40}
                         className="size-7 shrink-0 rounded-full border-2 border-white/80 bg-white object-cover"
                       />
-                    ) : null}
+                    ) : <BusinessMonogram name={business.name} className="size-7 rounded-full text-[10px]" />}
                     <div className="min-w-0">
                       <span className="rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
                         Sponsorlu
@@ -309,9 +294,9 @@ function ShelfCard({ business, color }: { business: RestaurantSummary; color: st
             height={36}
             className="absolute -bottom-2.5 left-2 size-6 rounded-full border-2 border-card bg-card object-cover"
           />
-        ) : null}
+        ) : <BusinessMonogram name={business.name} className="absolute -bottom-2.5 left-2 size-6 rounded-full border-2 border-card text-[9px]" />}
       </div>
-      <div className={`px-2 pb-2 ${business.logo_url ? "pt-3.5" : "pt-1.5"}`}>
+      <div className="px-2 pb-2 pt-3.5">
         <p className="truncate text-sm font-semibold">{business.name}</p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-muted-foreground">
           <span className="truncate">{business.category}</span>
