@@ -262,6 +262,24 @@ export function HeroBannerSlider({
   );
 }
 
+/**
+ * Reklamlar yüklenirken afişin yerini tutar; ölçüleri tek slaytlı afişle aynı
+ * olmalı (yükseklik değişirse sayfa yine kayar).
+ */
+export function HeroBannerPlaceholder() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="hero-banner-placeholder"
+      className="overflow-hidden rounded-3xl border border-border/60"
+    >
+      <div className="mx-auto w-[85%] px-1.5 sm:w-[86%]">
+        <div className="aspect-video max-h-[240px] w-full rounded-2xl bg-muted sm:aspect-[3/1] sm:max-h-[280px]" />
+      </div>
+    </div>
+  );
+}
+
 /** Eski JSONB slaytlarını public banner şekline çevirir (yedek). */
 export function legacySlidesToBanners(
   slides: { id: string; title: string; imageUrl: string; href: string }[],

@@ -40,7 +40,7 @@ export function CallButton({
   const { telHref, waHref } = contactTargetsFor(Boolean(user), {
     telHref: `tel:${telefonNumarasi}`,
     waHref: whatsapp
-      ? whatsappChatLink(phone, `Merhaba ${businessName}, Silvan Cebimde'den ulaşıyorum.`)
+      ? whatsappChatLink(phone, `Merhaba ${businessName}, SİLVAN CEBİMDE'den ulaşıyorum.`)
       : null,
   });
 

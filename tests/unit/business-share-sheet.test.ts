@@ -62,7 +62,7 @@ describe("işletme paylaşımı: adresler ve önizleme metni", () => {
       { name: "Palaz" },
     ]);
     expect(description).toContain("Hindi besi çiftliği");
-    expect(description).toContain("Menü: Dişi hindi, Erkek hindi, Hindi yumurtası ve 1 ürün daha");
+    expect(description).toContain("Ürünler: Dişi hindi, Erkek hindi, Hindi yumurtası ve 1 ürün daha");
     expect(description).toContain("Tel: 0541 334 16 94");
   });
 

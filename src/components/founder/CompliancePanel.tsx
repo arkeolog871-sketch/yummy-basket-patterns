@@ -2,7 +2,7 @@ import {
   LEGAL_CENTER_ORDER,
   LEGAL_DOCUMENTS,
   LEGAL_PACKAGE_LABEL,
-  LEGAL_VERSIONS,
+  legalVersionLabel,
 } from "@/lib/legal";
 import { ComplianceReviewQueue } from "./ComplianceReviewQueue";
 import { useEffect, useState } from "react";
@@ -185,7 +185,7 @@ export function CompliancePanel() {
                 {LEGAL_DOCUMENTS[id].title}
               </a>
               <span className="text-muted-foreground">
-                Sürüm {LEGAL_VERSIONS[id]}.0 · manuel doğrulama
+                {`${legalVersionLabel(id)} · manuel doğrulama`}
               </span>
             </li>
           ))}

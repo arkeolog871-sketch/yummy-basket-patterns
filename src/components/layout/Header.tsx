@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   ShoppingBag,
-  UtensilsCrossed,
   User,
   LogOut,
   MapPin,
@@ -16,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { isIosNativeShell } from "@/lib/native-shell";
-import { brandLogoSrc } from "@/lib/brand-logo";
+import { brandLogoSrc, DEFAULT_LOGO } from "@/lib/brand-logo";
 import { useCart } from "@/hooks/useCart";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useServiceAreas, areaLabel } from "@/hooks/useTaxonomy";
@@ -57,12 +56,13 @@ export function Header() {
   const [city, setCity] = useState<string>("");
   const [hydrated, setHydrated] = useState(false);
   const [term, setTerm] = useState("");
-  // Ana sayfada hero bölümünde zaten büyük bir arama çubuğu var. Mobilde
-  // üst çubuktaki arama ayrı bir satıra düşüyor ve ikisi alt alta iki arama
-  // çubuğu gibi görünüyordu; mobilde ana sayfada üstteki gizlenir.
+  // Ana sayfada zaten büyük bir arama çubuğu ("Ne arıyorsun?") var; üst
+  // çubuktaki ikinci arama orada her ekran boyutunda gizlenir (tek arama).
   const isHome = useRouterState({ select: (state) => state.location.pathname === "/" });
   const areaOptions = areas.map(areaLabel);
   const activeCity = (hydrated && city) || areaOptions[0] || "Bölge seçin";
+  const [activeDistrict = activeCity, ...provinceParts] = activeCity.split(",");
+  const activeProvince = provinceParts.join(",").trim();
 
   useEffect(() => {
     setHydrated(true);
@@ -140,19 +140,18 @@ export function Header() {
           className="flex shrink-0 items-center gap-2"
           aria-label={`${settings.brand_name} ana sayfa`}
         >
-          {settings.logo_url ? (
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm sm:size-14">
-              <img
-                src={brandLogoSrc(settings.logo_url)}
-                alt={`${settings.brand_name} logosu`}
-                className="size-10 object-contain sm:size-12"
-              />
-            </span>
-          ) : (
-            <span className="flex size-8 items-center justify-center rounded-2xl bg-gradient-warm text-primary-foreground shadow-glow sm:size-9">
-              <UtensilsCrossed className="size-5" />
-            </span>
-          )}
+          {/* Amblemin yeri ayar yüklenmeden de aynı ölçüde: önce küçük
+              yedek simge çizilip sonra büyük amblem gelince başlık uzuyor,
+              bütün sayfa aşağı kayıyordu (CLS, her sayfada). */}
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background shadow-sm sm:size-14">
+            <img
+              src={brandLogoSrc(settings.logo_url ?? DEFAULT_LOGO)}
+              alt={`${settings.brand_name} logosu`}
+              width={48}
+              height={48}
+              className="size-10 object-contain sm:size-12"
+            />
+          </span>
           <span className="hidden font-display text-lg font-semibold tracking-tight sm:inline">
             {settings.brand_name}
           </span>
@@ -174,11 +173,13 @@ export function Header() {
                 <MapPin className="size-4 text-primary" />
                 {/* Mobilde yalnızca ilçe: "SİLVAN, DİYAR…" diye kesilmesin. Tam ad
                   masaüstünde ve açılır menüde. */}
-                <span className="min-w-0 truncate sm:hidden" suppressHydrationWarning>
-                  {activeCity.split(",")[0]}
-                </span>
-                <span className="hidden max-w-[9rem] truncate sm:inline" suppressHydrationWarning>
-                  {activeCity}
+                {/* Tek yazı: iki ayrı (biri gizli) yazı sayfa metninde
+                    "SİLVAN SİLVAN, DİYARBAKIR" diye çift okunuyordu. */}
+                <span className="min-w-0 truncate sm:max-w-[9rem]" suppressHydrationWarning>
+                  {activeDistrict}
+                  {activeProvince ? (
+                    <span className="hidden sm:inline">, {activeProvince}</span>
+                  ) : null}
                 </span>
                 <ChevronDown className="hidden size-3.5 opacity-60 sm:block" />
               </Button>
@@ -206,7 +207,7 @@ export function Header() {
 
         <form
           className={`order-last w-full min-w-0 basis-full sm:order-none sm:w-auto sm:flex-1 sm:basis-0${
-            isHome ? " hidden sm:block" : ""
+            isHome ? " hidden" : ""
           }`}
           onSubmit={(event) => {
             event.preventDefault();

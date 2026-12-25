@@ -433,7 +433,7 @@ function CheckoutPage() {
             <span className="block font-semibold">Sipariş durumunu WhatsApp'tan bildir</span>
             <span className="block text-xs text-muted-foreground">
               Siparişiniz hazırlanmaya başlayınca, yola çıkınca ya da iptal olursa adresteki telefon
-              numarasına Silvan Cebimde (0850 885 43 98) WhatsApp hesabından mesaj gelir.
+              numarasına SİLVAN CEBİMDE (0850 885 43 98) WhatsApp hesabından mesaj gelir.
             </span>
           </span>
         </label>

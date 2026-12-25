@@ -81,9 +81,6 @@ export function ProfileSection() {
                 placeholder="05xx xxx xx xx"
                 className="rounded-xl"
               />
-              <p className="text-xs text-muted-foreground">
-                SMS ile telefon doğrulaması yakında eklenecek.
-              </p>
             </div>
           </div>
 

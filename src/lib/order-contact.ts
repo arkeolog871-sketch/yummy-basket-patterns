@@ -40,7 +40,7 @@ export function contactLinks(phone: string | null | undefined, text?: string): C
 
 /** Müşterinin işletmeye yazacağı hazır mesaj. */
 export function customerToBusinessText(input: { businessName: string; orderId: string }): string {
-  return `Merhaba ${input.businessName}, Silvan Cebimde üzerinden verdiğim ${orderCode(input.orderId)} kodlu sipariş hakkında yazıyorum.`;
+  return `Merhaba ${input.businessName}, SİLVAN CEBİMDE üzerinden verdiğim ${orderCode(input.orderId)} kodlu sipariş hakkında yazıyorum.`;
 }
 
 /** İşletmenin müşteriye yazacağı hazır mesaj. */
@@ -50,7 +50,7 @@ export function businessToCustomerText(input: {
   orderId: string;
 }): string {
   const name = input.recipientName?.trim() ? ` ${input.recipientName.trim()}` : "";
-  return `Merhaba${name}, ${input.businessName} olarak Silvan Cebimde üzerinden verdiğiniz ${orderCode(input.orderId)} kodlu sipariş hakkında yazıyoruz.`;
+  return `Merhaba${name}, ${input.businessName} olarak SİLVAN CEBİMDE üzerinden verdiğiniz ${orderCode(input.orderId)} kodlu sipariş hakkında yazıyoruz.`;
 }
 
 // ------------------------------------------------------------------
@@ -109,7 +109,7 @@ export type OrderSummaryInput = {
  */
 export function orderToBusinessMessage(input: OrderSummaryInput): string {
   const lines = [
-    `Merhaba ${input.businessName}, Silvan Cebimde'den sipariş veriyorum.`,
+    `Merhaba ${input.businessName}, SİLVAN CEBİMDE'den sipariş veriyorum.`,
     ...(input.orderId ? [`Sipariş kodu: ${orderCode(input.orderId)}`] : []),
     "",
     "Ürünler:",

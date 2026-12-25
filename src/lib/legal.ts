@@ -40,6 +40,11 @@ export const LEGAL_VERSIONS: Record<LegalDocId, number> = {
 };
 
 export const LEGAL_PACKAGE_LABEL = "Hukuki Metin Paketi v3.0";
+
+/** Belgenin ziyaretçiye gösterilen tek sürüm yazısı ("Sürüm 7"). */
+export function legalVersionLabel(id: LegalDocId): string {
+  return `Sürüm ${LEGAL_VERSIONS[id]}`;
+}
 export const LEGAL_EFFECTIVE_LABEL = "Yürürlük: yayınlandığı tarih (24 Eylül 2026)";
 
 export type LegalDocument = {

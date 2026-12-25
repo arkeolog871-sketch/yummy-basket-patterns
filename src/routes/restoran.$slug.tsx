@@ -59,7 +59,7 @@ export const Route = createFileRoute("/restoran/$slug")({
     if (!loaderData) {
       return {
         meta: [
-          { title: "Restoran bulunamadı — SİLVAN CEBİMDE" },
+          { title: "İşletme bulunamadı — SİLVAN CEBİMDE" },
           { name: "robots", content: "noindex" },
         ],
       };
@@ -81,7 +81,7 @@ export const Route = createFileRoute("/restoran/$slug")({
         { title },
         { name: "description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "Uygulamam cebimde" },
+        { property: "og:site_name", content: "SİLVAN CEBİMDE" },
         { property: "og:url", content: shareLink },
         { property: "og:title", content: business.name },
         { property: "og:description", content: description },
@@ -89,7 +89,7 @@ export const Route = createFileRoute("/restoran/$slug")({
         { property: "og:image:type", content: "image/jpeg" },
         { property: "og:image:width", content: String(SHARE_CARD_SIZE.width) },
         { property: "og:image:height", content: String(SHARE_CARD_SIZE.height) },
-        { property: "og:image:alt", content: `${business.name} sayfası: menü ve iletişim` },
+        { property: "og:image:alt", content: `${business.name} sayfası: ürünler ve iletişim` },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: business.name },
         { name: "twitter:description", content: description },
@@ -102,7 +102,7 @@ export const Route = createFileRoute("/restoran/$slug")({
   notFoundComponent: RestaurantNotFound,
   errorComponent: () => (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <p className="font-semibold">Restoran şu anda yüklenemedi</p>
+      <p className="font-semibold">İşletme şu anda yüklenemedi</p>
       <p className="mt-2 text-sm text-muted-foreground">
         Lütfen sayfayı yenileyin veya birazdan tekrar deneyin.
       </p>
@@ -113,12 +113,12 @@ export const Route = createFileRoute("/restoran/$slug")({
 function RestaurantNotFound() {
   return (
     <div className="mx-auto max-w-lg px-4 py-24 text-center">
-      <h1 className="text-2xl">Restoran bulunamadı</h1>
+      <h1 className="text-2xl">İşletme bulunamadı</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        Bu restoran kapanmış veya bağlantı hatalı olabilir.
+        Bu işletme yayından kalkmış veya bağlantı hatalı olabilir.
       </p>
       <Button asChild className="mt-6 rounded-full">
-        <Link to="/restoranlar">Restoranlara dön</Link>
+        <Link to="/restoranlar">İşletmelere dön</Link>
       </Button>
     </div>
   );
@@ -148,6 +148,7 @@ function RestaurantDetail() {
   // şey yok); "yerinde hizmet" bayrağı elle işaretlenmemiş olsa bile aynı
   // şekilde gösterilir — teslimat süresi/ücreti gibi bilgiler yanıltıcı olur.
   const isOnsiteOnly = Boolean(restaurant.onsite_only) || items.length === 0;
+  const hasReviews = Number(restaurant.review_count) > 0;
   const gallery = Array.isArray(data.gallery) ? data.gallery : [];
   const reviews = Array.isArray(data.reviews) ? data.reviews : [];
   // "open" sipariş alıp alamayacağını belirler (manuel anahtar + çalışma
@@ -214,7 +215,7 @@ function RestaurantDetail() {
       size,
     });
     toast.success(`${nameWithSize(item.name, size)} sepete eklendi`, {
-      description: switching ? "Sepet yeni restorana göre sıfırlandı." : undefined,
+      description: switching ? "Sepet yeni işletmeye göre sıfırlandı." : undefined,
     });
   }
 
@@ -230,7 +231,9 @@ function RestaurantDetail() {
 
       <div className="mx-auto w-full max-w-6xl px-4">
         <div className="pt-4">
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+          {/* inline-flex + sabit satır yüksekliği: etiketin satırı yazı tipi
+              yüklenince kısalıp altındaki her şeyi yukarı çekiyordu. */}
+          <span className="inline-flex h-6 items-center rounded-full bg-muted px-3 align-top text-xs font-semibold text-muted-foreground">
             {restaurant.category}
           </span>
           <div className="mt-3 flex items-center gap-3">
@@ -256,10 +259,17 @@ function RestaurantDetail() {
         <div className="relative z-10 mt-4 flex flex-wrap gap-4 rounded-3xl border border-border/70 bg-card p-4 text-sm shadow-card">
           <span className="flex items-center gap-1.5 font-semibold">
             <Star className="size-4 fill-primary text-primary" />
-            {Number(restaurant.rating).toFixed(1)}
-            <span className="font-normal text-muted-foreground">
-              ({restaurant.review_count} değerlendirme)
-            </span>
+            {/* Değerlendirmesi olmayan işletmede "0.0 (0 değerlendirme)" yerine. */}
+            {hasReviews ? (
+              <>
+                {Number(restaurant.rating).toFixed(1)}
+                <span className="font-normal text-muted-foreground">
+                  ({restaurant.review_count} değerlendirme)
+                </span>
+              </>
+            ) : (
+              "Yeni işletme"
+            )}
           </span>
           {isOnsiteOnly ? null : (
             <>
@@ -456,7 +466,7 @@ function RestaurantDetail() {
           </DialogContent>
         </Dialog>
 
-        <div className="grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
+        <div className={`grid gap-8 py-10 ${isOnsiteOnly ? "" : "lg:grid-cols-[1fr_320px]"}`}>
           {/* min-w-0: grid öğelerinin varsayılan min-width'i "auto"dur, yani
               içeriğin min-content genişliği kadar küçülebilirler. Ürün adı
               bir zamanlar `truncate` (white-space: nowrap) olduğu için tam
@@ -472,11 +482,26 @@ function RestaurantDetail() {
               görünmez — tek işaret bu soluklaşmadır. */}
           <div className={`min-w-0 ${open ? "" : "opacity-50"}`}>
             {menuGroups.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-                <p className="font-semibold">Bu işletmede şu an menü yok</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Ürünler eklendiğinde burada görünecek.
+              <div
+                className="rounded-3xl border border-border/70 bg-card p-6 text-center shadow-card sm:p-10"
+                data-testid="business-empty-showcase"
+              >
+                <p className="font-semibold">
+                  {restaurant.name} ürün ve hizmet listesini henüz paylaşmadı
                 </p>
+                {/* Arama ve WhatsApp düğmeleri sayfanın üstünde zaten duruyor;
+                    burada ikinci kez çizilmez, oraya yönlendirilir. */}
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                  {restaurant.contact_phone
+                    ? "Bilgi, fiyat ve randevu için yukarıdaki arama ve WhatsApp düğmelerinden işletmeye doğrudan ulaşabilirsiniz."
+                    : "Bilgi için işletmeyi adresinde ziyaret edebilirsiniz."}
+                </p>
+                <div className="mt-4 flex justify-center">
+                  <LocationButton
+                    business={restaurant}
+                    className="max-w-full text-sm text-muted-foreground"
+                  />
+                </div>
               </div>
             ) : (
               <CategoryAccordion
@@ -606,13 +631,14 @@ function RestaurantDetail() {
             )}
           </div>
 
+          {/* Sipariş alınmayan (ürünsüz / yerinde hizmet) işletmede sepet
+              kutusu hiç çizilmez. */}
+          {isOnsiteOnly ? null : (
           <aside className="h-fit min-w-0 rounded-3xl border border-border/70 bg-card p-5 shadow-card lg:sticky lg:top-24">
             <h2 className="text-lg">Sepetim</h2>
-            {isOnsiteOnly ? (
-              <p className="mt-3 text-sm text-muted-foreground">Yerinde hizmet</p>
-            ) : cart.lines.length === 0 || cart.restaurant?.id !== restaurant.id ? (
+            {cart.lines.length === 0 || cart.restaurant?.id !== restaurant.id ? (
               <p className="mt-3 text-sm text-muted-foreground">
-                Sepetiniz bu restoran için henüz boş. Menüden ürün ekleyin.
+                Sepetiniz bu işletme için henüz boş. Listeden ürün ekleyin.
               </p>
             ) : (
               <>
@@ -657,6 +683,7 @@ function RestaurantDetail() {
               </>
             )}
           </aside>
+          )}
 
           {/* Tek kopya: iki kez basılırsa iki harita örneği ve iki konum
               izleyicisi (watchPosition) aynı anda çalışır. */}

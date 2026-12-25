@@ -329,7 +329,7 @@ export function ShareCard({ data }: { data: ShareCardData }) {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <Icon paths={ICONS.star} size={30} color={C.primary} fill={C.primary} />
             <span style={{ fontSize: 28, fontWeight: 800 }}>
-              {data.reviewCount > 0 ? data.rating.toFixed(1).replace(".", ",") : "Yeni"}
+              {data.reviewCount > 0 ? data.rating.toFixed(1).replace(".", ",") : "Yeni işletme"}
             </span>
             {data.reviewCount > 0 ? (
               <span style={{ fontSize: 26, color: C.mutedForeground }}>
@@ -429,7 +429,7 @@ export function ShareCard({ data }: { data: ShareCardData }) {
             />
           ) : null}
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 32, fontWeight: 800 }}>Uygulamam cebimde</span>
+            <span style={{ fontSize: 32, fontWeight: 800 }}>SİLVAN CEBİMDE</span>
             <span style={{ fontSize: 24, color: "#e8dcc4" }}>{data.host}</span>
           </div>
         </div>

@@ -21,3 +21,11 @@ describe("sitemap", () => {
     expect(xml.match(/<loc>https:\/\/uygulamamcebimde\.online\/<\/loc>/g)).toHaveLength(1);
   });
 });
+
+describe("indirme adresi", () => {
+  it("site haritası APK sayfasını değil mağaza bağlantıları sayfasını verir", () => {
+    const paths = staticSitemapEntries().map((entry) => entry.path);
+    expect(paths).toContain("/uygulama");
+    expect(paths).not.toContain("/indir");
+  });
+});

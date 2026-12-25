@@ -1,7 +1,7 @@
 {
   "name": "SİLVAN CEBİMDE",
-  "short_name": "Silvan Cebimde",
-  "description": "Silvan'daki işletmelerden yemek, market ve daha fazlası kapınızda.",
+  "short_name": "SİLVAN CEBİMDE",
+  "description": "Silvan'ın yerel işletmeleri tek uygulamada: yemek, market, giyim, usta, taksi ve daha fazlası.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

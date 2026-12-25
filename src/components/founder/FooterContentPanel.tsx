@@ -64,7 +64,7 @@ export function FooterContentPanel() {
         {field(
           "footer_tagline",
           "Tanıtım cümlesi",
-          "Marka adının altında gösterilir. Örn: “Mahallenin en iyi ustalarından sıcak yemekler, kapınıza kadar.”",
+          "Marka adının altında gösterilir. Örn: “Silvan'ın yerel işletmeleri tek uygulamada.”",
         )}
         {field(
           "footer_delivery_hours",

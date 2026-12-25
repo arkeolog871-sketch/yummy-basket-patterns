@@ -97,10 +97,10 @@ function IphonePage() {
           <p className="mt-8 text-sm leading-6 text-[#cbb8a8]">
             Bu sayfa iPhone içindir. Android için{" "}
             <a
-              href="/indir"
+              href="/uygulama"
               className="font-semibold text-[#ff8c42] underline-offset-4 hover:underline"
             >
-              APK indirme sayfasını
+              Google Play bağlantısını
             </a>{" "}
             kullanın.
           </p>

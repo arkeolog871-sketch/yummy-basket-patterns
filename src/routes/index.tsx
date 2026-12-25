@@ -15,7 +15,11 @@ import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { categoryChipText } from "@/lib/category-colors";
 import { seedFromHex, themeBackgroundHex } from "@/lib/theme-palette";
 import { fetchPublicBanners } from "@/lib/advertisements";
-import { HeroBannerSlider, legacySlidesToBanners } from "@/components/home/HeroBannerSlider";
+import {
+  HeroBannerPlaceholder,
+  HeroBannerSlider,
+  legacySlidesToBanners,
+} from "@/components/home/HeroBannerSlider";
 import { BusinessApplyCta } from "@/components/home/BusinessApplyCta";
 import { CategoryCircles, CategoryShelves, FeaturedStrip } from "@/components/home/HomeShelves";
 import { buildHomeShelves, featuredBusinesses } from "@/lib/home-shelves";
@@ -71,18 +75,19 @@ export const Route = createFileRoute("/")({
   ),
   head: () => ({
     meta: [
-      { title: "SİLVAN CEBİMDE — Yemek, market, kafe ve daha fazlası" },
+      { title: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada" },
       {
         name: "description",
         content:
-          "Yemek, restoran, kafe, eğlence, market ve giyim: mahallenizdeki tüm işletmeler tek uygulamada, dakikalar içinde kapınızda.",
+          "Silvan'daki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
-      { property: "og:title", content: "SİLVAN CEBİMDE — Yemek, market, kafe ve daha fazlası" },
+      { property: "og:title", content: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
-        content: "Mahallenizdeki tüm işletmeler tek uygulamada, dakikalar içinde kapınızda.",
+        content:
+          "Silvan'daki yerel işletmeleri tek yerde bulun; arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
     ],
   }),
@@ -209,9 +214,15 @@ function Index() {
             </div>
           </form>
 
+          {/* Reklam listesi gelene kadar aynı ölçüde boş yer tutulur: afiş
+              sonradan belirince altındaki her şey aşağı itiliyordu (CLS). */}
           {bannerSlides.length > 0 ? (
             <div className="mt-4 lg:max-w-4xl">
               <HeroBannerSlider banners={bannerSlides} />
+            </div>
+          ) : bannersQuery.isPending ? (
+            <div className="mt-4 lg:max-w-4xl">
+              <HeroBannerPlaceholder />
             </div>
           ) : null}
         </div>

@@ -6,8 +6,7 @@ import {
   fillLegalText,
   LEGAL_DOCUMENTS,
   LEGAL_EFFECTIVE_LABEL,
-  LEGAL_PACKAGE_LABEL,
-  LEGAL_VERSIONS,
+  legalVersionLabel,
   missingTokensForDoc,
   visibleLegalParagraphs,
   type LegalDocId,
@@ -70,8 +69,14 @@ export function LegalDocumentBody({ docId }: { docId: LegalDocId }) {
   return (
     <div className="space-y-4 text-sm leading-6 text-muted-foreground">
       <p className="text-xs">
-        {LEGAL_PACKAGE_LABEL} · Sürüm {LEGAL_VERSIONS[docId]}.0 · {LEGAL_EFFECTIVE_LABEL} ·{" "}
-        {doc.updatedLabel} · Hedef kitle: {doc.audience}
+        {[
+          legalVersionLabel(docId),
+          LEGAL_EFFECTIVE_LABEL,
+          doc.updatedLabel,
+          `Hedef kitle: ${doc.audience}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
       {paragraphs.map((paragraph, index) =>
         paragraph.startsWith("## ") ? (
@@ -107,13 +112,16 @@ export function LegalDocumentPage({ docId }: { docId: LegalDocId }) {
       <div className="mt-8">
         <LegalDocumentBody docId={docId} />
       </div>
-      <p className="mt-10 text-xs text-muted-foreground">
-        İletişim ve platform kimliği için{" "}
-        <a href="/hizmet-saglayici-bilgileri" className="underline underline-offset-4">
-          Hizmet Sağlayıcı Bilgileri
-        </a>
-        .
-      </p>
+      {/* Hizmet Sağlayıcı Bilgileri sayfasında kendisine giden bağlantı gösterilmez. */}
+      {docId === "provider" ? null : (
+        <p className="mt-10 text-xs text-muted-foreground">
+          İletişim ve platform kimliği için{" "}
+          <a href="/hizmet-saglayici-bilgileri" className="underline underline-offset-4">
+            Hizmet Sağlayıcı Bilgileri
+          </a>
+          .
+        </p>
+      )}
     </article>
   );
 }

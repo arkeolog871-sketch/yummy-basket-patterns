@@ -174,7 +174,7 @@ export function ContactDirectoryPanel() {
           Kampanya, indirim, reklam gibi <b>ticari ileti</b> ise müşteriye yalnız önceden izin
           verdiyse gönderilebilir (6563 sayılı Kanun; İYS kaydı gerekir). İşletmelere (tacir/esnaf)
           önceden izin gerekmez ama mesajda "almak istemiyorum" deme yolu bulunmalı. Bu numaraları
-          yalnız Silvan Cebimde ile ilgili mesajlar için kullanın ve başkasıyla paylaşmayın.
+          yalnız SİLVAN CEBİMDE ile ilgili mesajlar için kullanın ve başkasıyla paylaşmayın.
         </p>
       </div>
 

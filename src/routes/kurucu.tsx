@@ -1594,7 +1594,7 @@ function BusinessPanel({
                 <span className="block text-xs text-muted-foreground">
                   Siparişler artık müşterinin WhatsApp'ından doğrudan işletmenin cep numarasına
                   gidiyor; bunun için bu ayar gerekmez. Ayar yalnız uygulamada oluşan siparişlerde
-                  (eski uygulama sürümü) Silvan Cebimde hesabından bildirim gönderir.
+                  (eski uygulama sürümü) SİLVAN CEBİMDE hesabından bildirim gönderir.
                 </span>
               </span>
               <Switch

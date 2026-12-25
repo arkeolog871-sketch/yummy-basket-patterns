@@ -61,14 +61,14 @@ export function businessShareDescription(
 ): string {
   const parts: string[] = [];
   const tagline = business.tagline?.trim();
-  parts.push(tagline || business.category?.trim() || `${business.name} Uygulamam cebimde'de`);
+  parts.push(tagline || business.category?.trim() || `${business.name} SİLVAN CEBİMDE'de`);
   const menu = items
     .map((item) => item.name.trim())
     .filter(Boolean)
     .slice(0, 3);
   if (menu.length > 0) {
     const more = items.length > menu.length ? ` ve ${items.length - menu.length} ürün daha` : "";
-    parts.push(`Menü: ${menu.join(", ")}${more}`);
+    parts.push(`Ürünler: ${menu.join(", ")}${more}`);
   }
   const phone = business.contact_phone?.trim();
   if (phone) parts.push(`Tel: ${phone}`);
@@ -150,8 +150,8 @@ export const APP_SHARE_DESCRIPTION =
 
 export function appSharePayload(): SharePayload {
   return {
-    title: "Silvan Cebimde",
-    text: "Silvan Cebimde — Silvan'ın yerel işletmeleri tek uygulamada",
+    title: "SİLVAN CEBİMDE",
+    text: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada",
     url: APP_SHARE_URL,
   };
 }

@@ -94,7 +94,7 @@ export function OpenInAppPrompt() {
             className="mt-5 size-[72px] rounded-[20px] shadow-card"
           />
           <Drawer.Title className="mt-4 text-xl font-semibold">
-            Silvan Cebimde uygulamasında açın
+            SİLVAN CEBİMDE uygulamasında açın
           </Drawer.Title>
           <Drawer.Description className="mt-2 text-sm text-muted-foreground">
             {android

@@ -7,7 +7,7 @@ export type SitemapEntry = { path: string; lastmod?: string | null };
 /** Arama motorlarına açık sabit sayfalar (giriş, sepet, panel gibi sayfalar hariç). */
 export function staticSitemapEntries(): SitemapEntry[] {
   const legal = Object.values(LEGAL_DOCUMENTS).map((doc) => doc.path);
-  return ["/", "/restoranlar", "/isletme-basvuru", "/indir", ...legal].map((path) => ({ path }));
+  return ["/", "/restoranlar", "/isletme-basvuru", "/uygulama", ...legal].map((path) => ({ path }));
 }
 
 function escapeXml(value: string): string {

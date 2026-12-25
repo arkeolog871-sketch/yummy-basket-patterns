@@ -107,7 +107,7 @@ export function StaffNotificationsCard({ compact = false }: { compact?: boolean 
       const { token, denied } = await obtainNativePushToken();
       if (denied) {
         toast.error(
-          "Bildirim izni kapalı. Telefonun Ayarlar > Bildirimler bölümünden Silvan Cebimde için açın.",
+          "Bildirim izni kapalı. Telefonun Ayarlar > Bildirimler bölümünden SİLVAN CEBİMDE için açın.",
         );
         return;
       }
@@ -209,7 +209,7 @@ export function StaffNotificationsCard({ compact = false }: { compact?: boolean 
 
       {!available ? (
         <p className="mt-3 text-sm text-muted-foreground">
-          Bildirimi açmak için paneli telefondaki Silvan Cebimde uygulamasından açın (tarayıcıda
+          Bildirimi açmak için paneli telefondaki SİLVAN CEBİMDE uygulamasından açın (tarayıcıda
           çalışmaz).
         </p>
       ) : null}
