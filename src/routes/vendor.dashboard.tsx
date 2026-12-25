@@ -65,6 +65,7 @@ import {
 } from "@/components/vendor/VendorNav";
 import {
   VENDOR_SECTIONS,
+  profileCompleteness,
   resolveVendorView,
   vendorPagesOf,
   vendorTasks,
@@ -303,6 +304,13 @@ function VendorDashboard() {
       .length,
     hasHours: Boolean(restaurant.opens_at && restaurant.closes_at),
     hasLogo: Boolean(restaurant.logo_url),
+    hasCover: Boolean(restaurant.cover_image_url),
+  });
+  const profile = profileCompleteness({
+    hasLogo: Boolean(restaurant.logo_url),
+    hasCover: Boolean(restaurant.cover_image_url),
+    hasHours: Boolean(restaurant.opens_at && restaurant.closes_at),
+    productCount: items.length,
   });
 
   function openView(section: VendorSectionId, page?: VendorPageId) {
@@ -410,6 +418,39 @@ function VendorDashboard() {
                   <StatCard label="Toplam sipariş" value={String(orders.length)} />
                   <StatCard label="Ürün" value={String(items.length)} />
                 </dl>
+              </section>
+
+              <section
+                className="rounded-2xl border border-border bg-card p-5"
+                data-testid="vendor-profile-completeness"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-semibold">Profil doluluğu</p>
+                  <p className="text-sm font-semibold tabular-nums text-primary">
+                    %{profile.percent}
+                  </p>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Profil doluluğu"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={profile.percent}
+                  className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-300"
+                    style={{ width: `${profile.percent}%` }}
+                  />
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {profile.done === profile.total
+                    ? "Sayfanız eksiksiz görünüyor."
+                    : `${profile.total} adımdan ${profile.done} tanesi tamam. Eksikler: ${profile.steps
+                        .filter((step) => !step.done)
+                        .map((step) => step.label)
+                        .join(", ")}.`}
+                </p>
               </section>
 
               {tasks.length > 0 ? (

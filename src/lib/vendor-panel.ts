@@ -128,6 +128,7 @@ export function vendorTasks(input: {
   soldOutCount: number;
   hasHours: boolean;
   hasLogo: boolean;
+  hasCover: boolean;
 }): VendorTask[] {
   const tasks: VendorTask[] = [];
   if (input.newOrders > 0) {
@@ -170,5 +171,35 @@ export function vendorTasks(input: {
       target: { section: "isletmem", page: "gorseller" },
     });
   }
+  if (!input.hasCover) {
+    tasks.push({
+      key: "kapak-yok",
+      title: "Kapak fotoğrafı yüklenmemiş",
+      hint: "Şu an marka renginde adınız görünüyor; fotoğraf daha çok ilgi çeker",
+      target: { section: "isletmem", page: "gorseller" },
+    });
+  }
   return tasks;
+}
+
+export type ProfileStep = { key: string; label: string; done: boolean };
+
+/**
+ * Özet ekranındaki "Profil doluluğu": müşterinin işletme sayfasında gördüğü
+ * dört temel parça. Yüzde, tamamlanan adımların oranıdır.
+ */
+export function profileCompleteness(input: {
+  hasLogo: boolean;
+  hasCover: boolean;
+  hasHours: boolean;
+  productCount: number;
+}): { percent: number; done: number; total: number; steps: ProfileStep[] } {
+  const steps: ProfileStep[] = [
+    { key: "logo", label: "Logo", done: input.hasLogo },
+    { key: "kapak", label: "Kapak fotoğrafı", done: input.hasCover },
+    { key: "saat", label: "Çalışma saatleri", done: input.hasHours },
+    { key: "urun", label: "Ürün veya hizmet listesi", done: input.productCount > 0 },
+  ];
+  const done = steps.filter((step) => step.done).length;
+  return { percent: Math.round((done / steps.length) * 100), done, total: steps.length, steps };
 }

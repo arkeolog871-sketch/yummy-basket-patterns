@@ -311,11 +311,12 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
       if (application.status !== "pending") throw new Error("Bu başvuru zaten sonuçlandırılmış");
       // Bölge yöneticisi yalnızca kendi bölgesine yapılan başvuruyu sonuçlandırabilir.
       assertRegionAllowed(access, application.city, application.district);
-      // Bölge yöneticisi kendi başvurusunu sonuçlandıramaz (bağımsız inceleme).
+      // Hiçbir yetkili kendi başvurusunu sonuçlandıramaz (bağımsız inceleme).
       assertCanReviewApplication({
-        reviewerIsOwner: access.isOwner,
         reviewerId: context.userId,
+        reviewerEmail: (context.claims as { email?: string } | null)?.email ?? null,
         applicantUserId: application.applicant_user_id,
+        contactEmail: application.contact_email,
       });
       if (data.action === "approve") {
         await assertBusinessPhoneAvailable(application.contact_phone, application.id);

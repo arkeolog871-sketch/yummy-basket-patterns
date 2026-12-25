@@ -49,7 +49,7 @@ export function OrdersSection() {
           sohbetinizden takip edersiniz.
         </p>
         <Button asChild className="mt-5 rounded-full">
-          <Link to="/restoranlar">Restoranları keşfet</Link>
+          <Link to="/restoranlar">İşletmeleri keşfet</Link>
         </Button>
       </div>
     );

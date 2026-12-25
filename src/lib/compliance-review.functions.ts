@@ -226,6 +226,24 @@ export const decideBusinessDocument = createServerFn({ method: "POST" })
     runServerFn(async () => {
       await founderGuard(context as never);
       if (data.decision === "rejected" && !data.note) throw new Error("Red gerekçesi zorunlu.");
+      // İşletmenin yetkilisi olan yönetici kendi işletmesinin belgesini
+      // sonuçlandıramaz (bağımsız inceleme).
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: target, error: targetError } = await supabaseAdmin
+        .from("business_documents")
+        .select("restaurant_id")
+        .eq("id", data.id)
+        .maybeSingle();
+      if (targetError) throw new Error(targetError.message);
+      if (!target) throw new Error("Belge bulunamadı.");
+      const { count: ownCount, error: ownError } = await supabaseAdmin
+        .from("vendor_assignments")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId)
+        .eq("restaurant_id", target.restaurant_id);
+      if (ownError) throw new Error(ownError.message);
+      const { assertCanReviewDocument } = await import("./application-review");
+      assertCanReviewDocument((ownCount ?? 0) > 0);
       const { data: doc, error } = await context.supabase
         .from("business_documents")
         .update({

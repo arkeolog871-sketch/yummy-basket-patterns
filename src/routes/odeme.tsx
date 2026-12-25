@@ -287,7 +287,7 @@ function CheckoutPage() {
       <div className="mx-auto max-w-lg px-4 py-24 text-center">
         <h1 className="text-3xl">Sepetiniz boş</h1>
         <Button asChild className="mt-6 rounded-full">
-          <Link to="/restoranlar">Restoranları keşfet</Link>
+          <Link to="/restoranlar">İşletmeleri keşfet</Link>
         </Button>
       </div>
     );

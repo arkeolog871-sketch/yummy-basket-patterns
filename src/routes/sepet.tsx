@@ -30,7 +30,7 @@ function CartPage() {
           Mahallenin en iyi mutfaklarına göz atın ve favori tabaklarınızı ekleyin.
         </p>
         <Button asChild className="mt-6 rounded-full">
-          <Link to="/restoranlar">Restoranları keşfet</Link>
+          <Link to="/restoranlar">İşletmeleri keşfet</Link>
         </Button>
       </div>
     );

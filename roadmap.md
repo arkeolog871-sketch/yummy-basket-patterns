@@ -1,5 +1,14 @@
 # Yol haritası — bölgesel sayfa yöneticiliği
 
+## Modernizasyon paketi (25 Aralık 2026)
+- [x] /android, /mobil, /iphone → mağaza bağlantılı /uygulama sayfasına yönleniyor (telefonda denendi).
+- [x] Dört güvenlik uyarısı kapatıldı: bildirim cihazı yalnız kendi kaydından silinir; kimse kendi başvurusunu ya da yetkilisi olduğu işletmenin belgesini sonuçlandıramaz; yayından kalkan işletmenin görselleri sunulmaz (404 doğrulandı).
+- [x] İşletme listesi: "İşletmeler" dili, "Şu an açık / Sipariş alır / Adrese gelir" süzgeçleri (22 adrese gelen işletme doğrulandı).
+- [x] Boş vitrinde çalışma saati ve iletişim düğmeleri, ilk değerlendirme çağrısı, kartlarda "0.0" yerine "Yeni".
+- [x] İşletme panelinde profil doluluğu çubuğu ve kapak fotoğrafı hatırlatması (girişli denendi).
+- [x] İşletme sayfası açılış uyarısı giderildi; rehber dışa aktarımında marka adı birleştirildi.
+- [ ] Ana sayfadaki reklam görselinde eski marka yazımı (engel: yeni görseli sahibinin onaylaması gerekiyor).
+
 ## Otomatik işletme kapağı (24 Aralık 2026)
 - [x] Listeler, ana sayfa ve işletme sayfasında marka tonunda isimli standart kapak; yüklenen görsel öncelikli.
 - [x] Panel önizlemelerine standart görünüm eklendi; telefon/bilgisayarda gerçek işletmelerle standart kapak ve mevcut fotoğraf önceliği doğrulandı. 83 test geçti; panelde yeni fotoğraf yükleme işlemi yapılmadı.

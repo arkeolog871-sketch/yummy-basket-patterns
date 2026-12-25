@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useId, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CategoryGroup } from "@/lib/menu-groups";
@@ -24,6 +24,7 @@ export function CategoryAccordion<T>({
   itemsHeader,
   className,
   countLabel = (count) => `${count} ürün`,
+  idPrefix = "kategori",
 }: {
   groups: CategoryGroup<T>[];
   renderItem: (item: T) => ReactNode;
@@ -34,13 +35,18 @@ export function CategoryAccordion<T>({
   itemsHeader?: ReactNode;
   className?: string;
   countLabel?: (count: number) => string;
+  /**
+   * Panel kimliklerinin ön eki. `useId` kullanılmaz: sunucu ve tarayıcı
+   * ağaçları farklı derinlikte kurulduğunda farklı kimlik üretip açılışta
+   * uyuşmazlık uyarısı veriyordu; kimlik kategori kimliğinden türetilir.
+   */
+  idPrefix?: string;
 }) {
   // İlk kategori açık başlar: sayfa hiç boş görünmesin, akordeonun açılır
   // olduğu ilk bakışta anlaşılsın. Geri kalanı kapalı.
   const [openIds, setOpenIds] = useState<Set<string>>(
     () => new Set(defaultOpenIds ?? (groups[0] ? [groups[0].id] : [])),
   );
-  const headingId = useId();
 
   const toggle = useCallback((id: string) => {
     setOpenIds((previous) => {
@@ -55,7 +61,7 @@ export function CategoryAccordion<T>({
     <div className={cn("space-y-3", className)}>
       {groups.map((group) => {
         const isOpen = openIds.has(group.id);
-        const panelId = `${headingId}-${group.id}`;
+        const panelId = `${idPrefix}-panel-${group.id}`;
         return (
           <section
             key={group.id}

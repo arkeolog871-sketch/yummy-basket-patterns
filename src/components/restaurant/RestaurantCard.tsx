@@ -162,8 +162,15 @@ export function RestaurantCard({
             </div>
           </div>
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-warm px-2 py-1 text-xs font-semibold text-warm-foreground">
-            <Star className="size-3 fill-current" />
-            {Number(restaurant.rating).toFixed(1)}
+            {/* Değerlendirmesi olmayan işletmede "0.0" yerine (işletme sayfasıyla aynı). */}
+            {Number(restaurant.review_count) > 0 ? (
+              <>
+                <Star className="size-3 fill-current" />
+                {Number(restaurant.rating).toFixed(1)}
+              </>
+            ) : (
+              "Yeni"
+            )}
           </span>
         </div>
 

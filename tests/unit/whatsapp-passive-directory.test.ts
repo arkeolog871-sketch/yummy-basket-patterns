@@ -167,7 +167,7 @@ describe("Rehber: WhatsApp Business için numaralar", () => {
         name: "Ali; Veli",
         phone: "+905321112233",
         organization: null,
-        note: "Silvan Cebimde müşterisi",
+        note: "SİLVAN CEBİMDE müşterisi",
         marketingConsent: null,
       },
     ];
@@ -175,11 +175,11 @@ describe("Rehber: WhatsApp Business için numaralar", () => {
     expect(vcf).toContain(String.raw`FN:Ali\; Veli`);
     expect(vcf.startsWith("BEGIN:VCARD\r\nVERSION:3.0\r\n")).toBe(true);
     expect(vcf).toContain("TEL;TYPE=CELL:+905321112233");
-    expect(vcf).toContain("CATEGORIES:Silvan Cebimde Müşteriler");
+    expect(vcf).toContain("CATEGORIES:SİLVAN CEBİMDE Müşteriler");
     const csv = buildCsv(entries, "customers");
     expect(csv.startsWith("﻿Name,")).toBe(true);
     expect(csv).toContain(
-      '"Ali; Veli",,Mobile,+905321112233,Silvan Cebimde Müşteriler ::: * myContacts',
+      '"Ali; Veli",,Mobile,+905321112233,SİLVAN CEBİMDE Müşteriler ::: * myContacts',
     );
     expect(csv).toContain("Bilinmiyor");
     // Excel formül enjeksiyonu engellenir.

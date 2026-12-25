@@ -489,13 +489,36 @@ function RestaurantDetail() {
                 <p className="font-semibold">
                   {restaurant.name} ürün ve hizmet listesini henüz paylaşmadı
                 </p>
-                {/* Arama ve WhatsApp düğmeleri sayfanın üstünde zaten duruyor;
-                    burada ikinci kez çizilmez, oraya yönlendirilir. */}
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
                   {restaurant.contact_phone
-                    ? "Bilgi, fiyat ve randevu için yukarıdaki arama ve WhatsApp düğmelerinden işletmeye doğrudan ulaşabilirsiniz."
+                    ? "Bilgi, fiyat ve randevu için aşağıdaki düğmelerden işletmeye doğrudan ulaşabilirsiniz."
                     : "Bilgi için işletmeyi adresinde ziyaret edebilirsiniz."}
                 </p>
+                {hours || restaurant.mobile_service ? (
+                  <dl className="mx-auto mt-4 flex max-w-md flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+                    {hours ? (
+                      <div className="flex items-center gap-1.5">
+                        <dt className="text-muted-foreground">Çalışma saatleri</dt>
+                        <dd className="font-semibold tabular-nums">{hours}</dd>
+                      </div>
+                    ) : null}
+                    {restaurant.mobile_service ? (
+                      <div className="flex items-center gap-1.5">
+                        <dt className="text-muted-foreground">Hizmet</dt>
+                        <dd className="font-semibold">Adrese gelir</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : null}
+                {/* Hizmet işletmesinde asıl işlem iletişimdir: düğmeler kartın
+                    içinde de durur (sahibin isteği, 25 Aralık 2026). */}
+                <CallButton
+                  phone={restaurant.contact_phone}
+                  businessName={restaurant.name}
+                  className="mt-5 justify-center"
+                  whatsapp
+                  restaurantId={restaurant.id}
+                />
                 <div className="mt-4 flex justify-center">
                   <LocationButton
                     business={restaurant}
@@ -850,9 +873,26 @@ function ReviewsSection({
       ) : null}
 
       {reviews.length === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Bu işletme için henüz değerlendirme yapılmamış.
-        </p>
+        formOpen ? null : (
+          <div
+            className="mt-4 rounded-3xl border border-dashed border-border bg-card p-5 text-center"
+            data-testid="first-review-invite"
+          >
+            <p className="font-semibold">Bu işletmeyi ilk siz değerlendirin</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+              Deneyiminizi paylaşmanız, doğru işletmeyi arayan komşularınıza yol gösterir.
+            </p>
+            {user ? (
+              <Button type="button" className="mt-4 rounded-full" onClick={openForm}>
+                İlk değerlendirmeyi yap
+              </Button>
+            ) : (
+              <Button asChild className="mt-4 rounded-full">
+                <Link to="/auth">Değerlendirmek için giriş yapın</Link>
+              </Button>
+            )}
+          </div>
+        )
       ) : (
         <ul className="mt-4 space-y-3">
           {reviews.map((review) => (

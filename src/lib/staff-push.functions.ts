@@ -48,14 +48,16 @@ export const registerStaffDevice = createServerFn({ method: "POST" })
       await assertPanelAccess(context.supabase, context.userId, context.claims as never);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-      // Bir cihazın tek güncel sahibi vardır: aynı cihazın eski jetonları ve
-      // aynı jetonun başka hesaptaki kaydı silinir (hesap değiştirilen telefon
-      // eski sahibin bildirimini almaz, aynı bildirim iki kez düşmez).
+      // Aynı cihazın eski jetonları yalnız çağıranın KENDİ kayıtlarından
+      // silinir: cihaz kimliği istemciden gelir, başka bir yetkilinin cihaz
+      // kimliğini gönderen kişi onun bildirim kaydını silememeli. Hesap
+      // değiştirilen telefonda aynı jetonun eski sahibi aşağıda temizlenir.
       if (data.deviceId) {
         const { error } = await supabaseAdmin
           .from("fcm_tokens")
           .delete()
           .eq("device_id", data.deviceId)
+          .eq("user_id", context.userId)
           .neq("token", data.token);
         if (error) console.error("[staff-push] eski cihaz jetonu silinemedi");
       }

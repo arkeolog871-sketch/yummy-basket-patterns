@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { businessCoverSource, businessInitials } from "@/lib/business-visual";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +11,13 @@ export function BusinessCover({
   priority?: boolean;
 }) {
   const photo = businessCoverSource(src);
-  if (photo) return (
+  // Görsel açılamazsa (ör. yayından kaldırılan işletmenin görseli sunulmaz)
+  // kırık resim yerine standart kapak gösterilir.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (photo && failedSrc !== photo) return (
     <img src={photo} alt={`${name} kapak görseli`} width={1280} height={720}
       loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
+      onError={() => setFailedSrc(photo)}
       className={cn("object-cover", className)} />
   );
   return (

@@ -1,7 +1,13 @@
 import { createFileRoute, useNavigate, ClientOnly } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, Suspense, lazy } from "react";
-import { Search } from "lucide-react";
+import { Clock, MapPinned, Search, ShoppingBag } from "lucide-react";
+import {
+  QUICK_FILTERS,
+  matchesQuickFilters,
+  type QuickFilterId,
+  type QuickFilterState,
+} from "@/lib/business-filters";
 import { restaurantsQuery, categoriesQuery, type RestoranSearch } from "@/lib/catalog.queries";
 import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
@@ -9,15 +15,40 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAppCategories } from "@/hooks/useTaxonomy";
 
+/** Liste adresi: arama, kategori ve tek dokunuşluk süzgeçler (?adres=true). */
+type ListSearch = RestoranSearch & {
+  acik?: true | undefined;
+  siparis?: true | undefined;
+  adres?: true | undefined;
+};
+
+const QUICK_FILTER_ICONS: Record<QuickFilterId, typeof Clock> = {
+  acik: Clock,
+  siparis: ShoppingBag,
+  adres: MapPinned,
+};
+
 const AllBusinessesMap = lazy(() => import("@/components/business/AllBusinessesMap"));
 
 export const Route = createFileRoute("/restoranlar")({
-  validateSearch: (search: Record<string, unknown>): RestoranSearch => ({
-    q: typeof search["q"] === "string" && search["q"] ? search["q"] : undefined,
-    kategori:
-      typeof search["kategori"] === "string" && search["kategori"] ? search["kategori"] : undefined,
-  }),
-  loaderDeps: ({ search }) => search,
+  validateSearch: (search: Record<string, unknown>): ListSearch => {
+    const flag = (key: string) => {
+      const value = search[key];
+      return value === true || value === "1" || value === 1 ? (true as const) : undefined;
+    };
+    return {
+      q: typeof search["q"] === "string" && search["q"] ? search["q"] : undefined,
+      kategori:
+        typeof search["kategori"] === "string" && search["kategori"]
+          ? search["kategori"]
+          : undefined,
+      acik: flag("acik"),
+      siparis: flag("siparis"),
+      adres: flag("adres"),
+    };
+  },
+  // Süzgeçler tarayıcıda uygulanır; liste yalnız arama ve kategoriyle çekilir.
+  loaderDeps: ({ search }) => ({ q: search.q, kategori: search.kategori }),
   loader: async ({ context, deps }) => {
     // bkz. index.tsx: anasayfayla aynı gerekçe, oturum ipucu yoksa listeyi
     // sunucu yanıtına gömmeden geç.
@@ -35,7 +66,7 @@ export const Route = createFileRoute("/restoranlar")({
   },
   errorComponent: () => (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <p className="font-semibold">Restoranlar şu anda yüklenemedi</p>
+      <p className="font-semibold">İşletmeler şu anda yüklenemedi</p>
       <p className="mt-2 text-sm text-muted-foreground">
         Lütfen sayfayı yenileyin veya birazdan tekrar deneyin.
       </p>
@@ -43,17 +74,19 @@ export const Route = createFileRoute("/restoranlar")({
   ),
   head: () => ({
     meta: [
-      { title: "Restoranlar — SİLVAN CEBİMDE" },
+      { title: "İşletmeler — SİLVAN CEBİMDE" },
       {
         name: "description",
         content:
-          "Kategoriye göre filtreleyin, arama yapın ve mahallenizin en iyi mutfaklarını keşfedin.",
+          "Silvan'daki işletmeleri arayın; kategoriye, açık olanlara, sipariş alanlara ve adrese gelenlere göre süzün.",
       },
-      { property: "og:title", content: "Restoranlar — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "İşletmeler — SİLVAN CEBİMDE" },
       {
         property: "og:description",
-        content: "Kategoriye göre filtreleyin ve mahallenizin en iyi mutfaklarını keşfedin.",
+        content: "Silvan'daki yerel işletmeleri kategoriye ve ihtiyacınıza göre bulun.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: RestaurantsPage,
@@ -62,29 +95,44 @@ export const Route = createFileRoute("/restoranlar")({
 function RestaurantsPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { data: restaurants } = useSuspenseQuery(restaurantsQuery(search));
+  const { data: allRestaurants } = useSuspenseQuery(
+    restaurantsQuery({ q: search.q, kategori: search.kategori }),
+  );
+  const quick: QuickFilterState = {
+    acik: Boolean(search.acik),
+    siparis: Boolean(search.siparis),
+    adres: Boolean(search.adres),
+  };
+  const restaurants = allRestaurants.filter((restaurant) =>
+    matchesQuickFilters(restaurant, quick),
+  );
   const { data: categories } = useSuspenseQuery(categoriesQuery);
   const { categories: sectors } = useAppCategories();
   const [term, setTerm] = useState(search.q ?? "");
 
   useEffect(() => setTerm(search.q ?? ""), [search.q]);
 
-  function apply(next: RestoranSearch) {
-    navigate({ search: next });
+  /** Verilen alanları değiştirir, diğerlerini (süzgeçler dahil) korur. */
+  function apply(patch: ListSearch) {
+    void navigate({ search: (previous) => ({ ...previous, ...patch }) });
+  }
+
+  function clearAll() {
+    void navigate({ search: {} });
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <h1 className="text-3xl">Restoranlar</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {restaurants.length} restoran listeleniyor
+      <h1 className="text-3xl">İşletmeler</h1>
+      <p className="mt-2 text-sm text-muted-foreground" data-testid="business-count">
+        {restaurants.length} işletme listeleniyor
       </p>
 
       <form
         className="mt-6 flex max-w-xl gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          apply({ q: term.trim() || undefined, kategori: search.kategori });
+          apply({ q: term.trim() || undefined });
         }}
       >
         <div className="relative flex-1">
@@ -93,8 +141,8 @@ function RestaurantsPage() {
             name="q"
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder="Restoran, mutfak veya yemek ara"
-            aria-label="Restoran ara"
+            placeholder="İşletme, hizmet veya ürün ara"
+            aria-label="İşletme ara"
             className="h-11 rounded-full bg-card pl-9"
           />
         </div>
@@ -106,7 +154,7 @@ function RestaurantsPage() {
       <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
-          onClick={() => apply({ q: search.q })}
+          onClick={() => apply({ kategori: undefined })}
           className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
             search.kategori
               ? "border-border bg-card hover:bg-warm hover:text-warm-foreground"
@@ -121,7 +169,7 @@ function RestaurantsPage() {
             <button
               key={category.name}
               type="button"
-              onClick={() => apply({ q: search.q, kategori: active ? undefined : category.name })}
+              onClick={() => apply({ kategori: active ? undefined : category.name })}
               className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                 active
                   ? "border-transparent bg-primary text-primary-foreground"
@@ -129,6 +177,33 @@ function RestaurantsPage() {
               }`}
             >
               {category.name}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1"
+        role="group"
+        aria-label="Hızlı süzgeçler"
+      >
+        {QUICK_FILTERS.map((filter) => {
+          const active = Boolean(quick[filter.id]);
+          const Icon = QUICK_FILTER_ICONS[filter.id];
+          return (
+            <button
+              key={filter.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => apply({ [filter.id]: active ? undefined : true })}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                active
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {filter.label}
             </button>
           );
         })}
@@ -144,12 +219,12 @@ function RestaurantsPage() {
 
       {restaurants.length === 0 ? (
         <div className="mt-12 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-          <p className="font-semibold">Aramanıza uygun restoran bulamadık</p>
+          <p className="font-semibold">Aramanıza uygun işletme bulamadık</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Farklı bir kelime deneyin veya kategori filtresini kaldırın.
+            Farklı bir kelime deneyin veya seçili süzgeçleri kaldırın.
           </p>
-          <Button className="mt-5 rounded-full" onClick={() => apply({})}>
-            Filtreleri temizle
+          <Button className="mt-5 rounded-full" onClick={clearAll}>
+            Süzgeçleri temizle
           </Button>
         </div>
       ) : (

@@ -141,6 +141,13 @@
       "when": 1797580524851,
       "tag": "0019_product_sizes_with_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798213098667,
+      "tag": "0020_media_requires_published_business",
+      "breakpoints": true
     }
   ]
 }

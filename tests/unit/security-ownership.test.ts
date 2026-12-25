@@ -1,23 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { canReviewApplication, assertCanReviewApplication } from "@/lib/application-review";
+import { readFileSync } from "node:fs";
+import {
+  canReviewApplication,
+  assertCanReviewApplication,
+  assertCanReviewDocument,
+} from "@/lib/application-review";
 import { errorRepeatUpdate } from "@/lib/error-dedupe";
 import { codeRowBelongsTo, pendingCodeOwnedByOther } from "@/lib/phone-verification";
 
 describe("başvuru incelemesi: kendi başvurusunu sonuçlandıramaz", () => {
-  it("bölge yöneticisi kendi başvurusunu inceleyemez", () => {
-    const input = { reviewerIsOwner: false, reviewerId: "u1", applicantUserId: "u1" };
+  it("hiçbir yetkili kendi hesabıyla yaptığı başvuruyu inceleyemez", () => {
+    const input = { reviewerId: "u1", applicantUserId: "u1" };
     expect(canReviewApplication(input)).toBe(false);
     expect(() => assertCanReviewApplication(input)).toThrow();
   });
-  it("bölge yöneticisi başkasının başvurusunu inceleyebilir", () => {
+  it("başkasının başvurusu incelenebilir", () => {
     expect(
-      canReviewApplication({ reviewerIsOwner: false, reviewerId: "u1", applicantUserId: "u2" }),
+      canReviewApplication({
+        reviewerId: "u1",
+        reviewerEmail: "yonetici@example.com",
+        applicantUserId: "u2",
+        contactEmail: "esnaf@example.com",
+      }),
     ).toBe(true);
   });
-  it("ana hesap sahibi kapsam dışıdır", () => {
+  it("iletişim e-postası inceleyenin e-postası olan başvuru incelenemez", () => {
     expect(
-      canReviewApplication({ reviewerIsOwner: true, reviewerId: "u1", applicantUserId: "u1" }),
-    ).toBe(true);
+      canReviewApplication({
+        reviewerId: "u1",
+        reviewerEmail: "Yonetici@Example.com ",
+        applicantUserId: null,
+        contactEmail: "yonetici@example.com",
+      }),
+    ).toBe(false);
+  });
+  it("yetkilisi olduğu işletmenin belgesini sonuçlandıramaz", () => {
+    expect(() => assertCanReviewDocument(true)).toThrow();
+    expect(() => assertCanReviewDocument(false)).not.toThrow();
+  });
+  it("bildirim cihazı yalnız çağıranın kendi kayıtlarından silinir", () => {
+    const source = readFileSync("src/lib/staff-push.functions.ts", "utf8");
+    const deletes = source.split(".delete()").slice(1);
+    expect(deletes.length).toBeGreaterThan(0);
+    for (const part of deletes) {
+      expect(part.slice(0, part.indexOf(";"))).toMatch(/user_id", context\.userId\)/);
+    }
   });
 });
 

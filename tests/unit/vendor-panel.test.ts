@@ -6,6 +6,7 @@ import {
   resolveVendorView,
   vendorPagesOf,
   vendorTasks,
+  profileCompleteness,
   vendorToneClass,
 } from "@/lib/vendor-panel";
 
@@ -65,6 +66,7 @@ describe("yapılacaklar", () => {
         soldOutCount: 0,
         hasHours: true,
         hasLogo: true,
+        hasCover: true,
       }),
     ).toEqual([]);
   });
@@ -76,15 +78,43 @@ describe("yapılacaklar", () => {
       soldOutCount: 0,
       hasHours: false,
       hasLogo: false,
+      hasCover: false,
     });
     expect(tasks.map((task) => task.key)).toEqual([
       "yeni-siparis",
       "urun-yok",
       "saat-yok",
       "logo-yok",
+      "kapak-yok",
     ]);
+    expect(tasks[4]?.target).toEqual({ section: "isletmem", page: "gorseller" });
     expect(tasks[0]?.title).toBe("2 yeni sipariş");
     expect(tasks[2]?.target).toEqual({ section: "isletmem", page: "bilgiler" });
     expect(tasks[3]?.target).toEqual({ section: "isletmem", page: "gorseller" });
+  });
+});
+
+describe("profil doluluğu", () => {
+  it("dört adımın tamamlanan oranını yüzde olarak verir", () => {
+    const half = profileCompleteness({
+      hasLogo: true,
+      hasCover: false,
+      hasHours: true,
+      productCount: 0,
+    });
+    expect(half.percent).toBe(50);
+    expect(half.done).toBe(2);
+    expect(half.steps.filter((step) => !step.done).map((step) => step.key)).toEqual([
+      "kapak",
+      "urun",
+    ]);
+    expect(
+      profileCompleteness({ hasLogo: true, hasCover: true, hasHours: true, productCount: 3 })
+        .percent,
+    ).toBe(100);
+    expect(
+      profileCompleteness({ hasLogo: false, hasCover: false, hasHours: false, productCount: 0 })
+        .percent,
+    ).toBe(0);
   });
 });
