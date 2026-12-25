@@ -69,5 +69,14 @@ export const listAuditLogs = createServerFn({ method: "POST" })
 
     const { data: rows, error } = await query;
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    // Eski kayıtlarda tam IP duruyor olabilir (kayıtlar değiştirilemez);
+    // panele yalnız maskelenmiş adres döner.
+    const { maskIpAddress } = await import("./trusted-ip");
+    return (rows ?? []).map((row) => {
+      const detail = row.detail;
+      if (!detail || typeof detail !== "object" || Array.isArray(detail)) return row;
+      const ip = detail["ip"];
+      if (typeof ip !== "string") return row;
+      return { ...row, detail: { ...detail, ip: maskIpAddress(ip) } };
+    });
   });

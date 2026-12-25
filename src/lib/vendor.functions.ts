@@ -139,21 +139,29 @@ export const setVendorOrderStatus = createServerFn({ method: "POST" })
             .maybeSingle();
           if (existingError) throw new Error(existingError.message);
           if (!existing) throw new Error("Bu sipariş işletmenize ait değil");
-          const wasAlreadyCancelled = existing.status === "cancelled";
+          const { ORDER_FINAL_STATUSES, ORDER_FINAL_MESSAGE, isOrderFinal, notInList } =
+            await import("./record-finality");
+          if (isOrderFinal(existing.status)) throw new Error(ORDER_FINAL_MESSAGE);
 
+          // Koşullu güncelleme: teslim edilmiş/iptal edilmiş sipariş yeniden
+          // açılamaz. Aynı anda gelen iki iptalden yalnız biri satır döndürür,
+          // böylece stok bir kez geri eklenir (iptal → yeniden aç → iptal ile
+          // stok şişirilemez).
           const { data: updated, error } = await supabaseAdmin
             .from("orders")
             .update({ status: data.status })
             .eq("id", data.id)
             .eq("restaurant_id", restaurantId)
+            .not("status", "in", notInList(ORDER_FINAL_STATUSES))
             .select("id, user_id, restaurants(name)")
             .maybeSingle();
           if (error) throw new Error(error.message);
-          if (!updated) throw new Error("Bu sipariş işletmenize ait değil");
+          if (!updated) throw new Error(ORDER_FINAL_MESSAGE);
 
-          // Sipariş iptal ediliyorsa (yalnızca daha önce iptal edilmemişse), stoğu
-          // sınırlı ürünlerde geri ekle — müşteri iptalinde olduğu gibi.
-          if (data.status === "cancelled" && !wasAlreadyCancelled) {
+          // Sipariş iptal edildiyse stoğu sınırlı ürünlerde geri ekle — müşteri
+          // iptalinde olduğu gibi. Buraya yalnız bu çağrı siparişi iptal ettiyse
+          // gelinir.
+          if (data.status === "cancelled") {
             const { data: items } = await supabaseAdmin
               .from("order_items")
               .select("menu_item_id, quantity, size_label")

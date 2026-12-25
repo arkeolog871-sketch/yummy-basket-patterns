@@ -148,6 +148,13 @@
       "when": 1798213098667,
       "tag": "0020_media_requires_published_business",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798219530741,
+      "tag": "0021_close_dec25_security_warnings",
+      "breakpoints": true
     }
   ]
 }

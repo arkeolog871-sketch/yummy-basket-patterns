@@ -900,13 +900,26 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
         },
         async () => {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { ORDER_FINAL_STATUSES, ORDER_FINAL_MESSAGE, isOrderFinal, notInList } =
+            await import("./record-finality");
+          const { data: existing, error: existingError } = await supabaseAdmin
+            .from("orders")
+            .select("status")
+            .eq("id", data.id)
+            .maybeSingle();
+          if (existingError) throw new Error(existingError.message);
+          if (existing && isOrderFinal(existing.status)) throw new Error(ORDER_FINAL_MESSAGE);
+          // Teslim edilmiş ya da iptal edilmiş sipariş yeniden açılamaz; koşul
+          // güncellemenin içinde, eşzamanlı değişiklikte de geçerli.
           const { data: updated, error } = await supabaseAdmin
             .from("orders")
             .update({ status: data.status })
             .eq("id", data.id)
+            .not("status", "in", notInList(ORDER_FINAL_STATUSES))
             .select("id, user_id, restaurants(name)")
             .maybeSingle();
           if (error) throw new Error(error.message);
+          if (existing && !updated) throw new Error(ORDER_FINAL_MESSAGE);
           if (updated) {
             const { notifyCustomerOfOrderStatus } = await import("./order-customer-alert.server");
             await notifyCustomerOfOrderStatus(updated, data.status);

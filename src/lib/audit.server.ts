@@ -1,4 +1,5 @@
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { maskIpAddress } from "./trusted-ip";
 
 export type AuditEntry = {
   actorId?: string | null;
@@ -10,10 +11,17 @@ export type AuditEntry = {
   detail?: Record<string, unknown>;
 };
 
+/**
+ * Denetim kaydına tam IP yazılmaz (KVKK: veri en aza indirme): yalnız
+ * maskelenmiş ağ adresi tutulur. Giriş denemesi hız sınırı da aynı
+ * maskelenmiş değerle karşılaştırır.
+ */
 function requestMeta(): Record<string, unknown> {
   try {
     return {
-      ip: getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? null,
+      ip: maskIpAddress(
+        getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for"),
+      ),
       user_agent: getRequestHeader("user-agent") ?? null,
     };
   } catch {

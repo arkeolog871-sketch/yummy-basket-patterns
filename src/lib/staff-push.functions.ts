@@ -50,8 +50,7 @@ export const registerStaffDevice = createServerFn({ method: "POST" })
 
       // Aynı cihazın eski jetonları yalnız çağıranın KENDİ kayıtlarından
       // silinir: cihaz kimliği istemciden gelir, başka bir yetkilinin cihaz
-      // kimliğini gönderen kişi onun bildirim kaydını silememeli. Hesap
-      // değiştirilen telefonda aynı jetonun eski sahibi aşağıda temizlenir.
+      // kimliğini gönderen kişi onun bildirim kaydını silememeli.
       if (data.deviceId) {
         const { error } = await supabaseAdmin
           .from("fcm_tokens")
@@ -61,12 +60,24 @@ export const registerStaffDevice = createServerFn({ method: "POST" })
           .neq("token", data.token);
         if (error) console.error("[staff-push] eski cihaz jetonu silinemedi");
       }
-      const { error: ownerError } = await supabaseAdmin
+      // Jeton başka bir hesaba kayıtlıysa: o hesap hâlâ yetkiliyse kaydına
+      // dokunulmaz (jetonu bilen biri başka bir yetkilinin bildirimini
+      // kesemesin). Yetkisi olmayan hesabın eski kaydı bildirim almaz; aşağıdaki
+      // kayıt onu çağıranın hesabına taşır. Başkasının kaydı burada silinmez.
+      const { data: holder, error: holderError } = await supabaseAdmin
         .from("fcm_tokens")
-        .delete()
+        .select("user_id")
         .eq("token", data.token)
-        .neq("user_id", context.userId);
-      if (ownerError) console.error("[staff-push] jetonun eski sahibi temizlenemedi");
+        .neq("user_id", context.userId)
+        .maybeSingle();
+      if (holderError) throw new Error(holderError.message);
+      if (holder) {
+        const { isStaffUser } = await import("./staff-push.server");
+        const { canTakeOverDeviceToken, DEVICE_HELD_MESSAGE } = await import("./record-finality");
+        if (!canTakeOverDeviceToken(await isStaffUser(holder.user_id))) {
+          throw new Error(DEVICE_HELD_MESSAGE);
+        }
+      }
 
       const { error } = await supabaseAdmin.from("fcm_tokens").upsert(
         {

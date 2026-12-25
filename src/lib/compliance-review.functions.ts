@@ -152,10 +152,18 @@ export const openBusinessDocument = createServerFn({ method: "POST" })
       await founderGuard(context as never);
       const { data: doc } = await context.supabase
         .from("business_documents")
-        .select("storage_path")
+        .select("storage_path, restaurant_id")
         .eq("id", data.id)
         .maybeSingle();
       if (!doc?.storage_path) throw new Error("Belge bulunamadı.");
+      // Kayıttaki yol işletmenin kendi klasöründe olmalı: başka işletmenin
+      // dosyasını gösteren bir kayıt inceleyiciye kanıt diye açılmaz.
+      if (
+        !doc.storage_path.startsWith(`${doc.restaurant_id}/`) ||
+        doc.storage_path.includes("..")
+      ) {
+        throw new Error("Belge yolu geçersiz.");
+      }
       const { data: file, error } = await context.supabase.storage
         .from("business-documents")
         .download(doc.storage_path);
@@ -276,11 +284,18 @@ export const decideComplaint = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) =>
     runServerFn(async () => {
       await founderGuard(context as never);
-      const { error } = await context.supabase
+      const { COMPLAINT_FINAL_STATUSES, COMPLAINT_FINAL_MESSAGE, notInList } =
+        await import("./record-finality");
+      // Sonuçlanmış şikâyet yeniden açılamaz (müşteri kayıtlı sonuca güvenir).
+      const { data: row, error } = await context.supabase
         .from("complaints")
         .update({ status: data.status })
-        .eq("id", data.id);
+        .eq("id", data.id)
+        .not("status", "in", notInList(COMPLAINT_FINAL_STATUSES))
+        .select("id")
+        .maybeSingle();
       if (error) throw new Error(error.message);
+      if (!row) throw new Error(COMPLAINT_FINAL_MESSAGE);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       await supabaseAdmin.from("complaint_events").insert({
         complaint_id: data.id,
@@ -313,16 +328,23 @@ export const decideRefund = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) =>
     runServerFn(async () => {
       await founderGuard(context as never);
-      const final = ["approved", "partially_approved", "rejected"].includes(data.status);
-      const { error } = await context.supabase
+      const { REFUND_FINAL_STATUSES, REFUND_FINAL_MESSAGE, isRefundFinal, notInList } =
+        await import("./record-finality");
+      const final = isRefundFinal(data.status);
+      // Karara bağlanmış iade talebinin sonucu sonradan değiştirilemez.
+      const { data: row, error } = await context.supabase
         .from("refund_requests")
         .update({
           status: data.status,
           decision_note: data.note,
           ...(final ? { decided_by: context.userId, decided_at: new Date().toISOString() } : {}),
         })
-        .eq("id", data.id);
+        .eq("id", data.id)
+        .not("status", "in", notInList(REFUND_FINAL_STATUSES))
+        .select("id")
+        .maybeSingle();
       if (error) throw new Error(error.message);
+      if (!row) throw new Error(REFUND_FINAL_MESSAGE);
       return { ok: true };
     }),
   );
@@ -412,17 +434,32 @@ export const updateSecurityIncident = createServerFn({ method: "POST" })
     runServerFn(async () => {
       await founderGuard(context as never);
       const now = new Date().toISOString();
-      const { error } = await context.supabase
+      const { INCIDENT_REOPEN_MESSAGE, isIncidentReopen } = await import("./record-finality");
+      const { data: current, error: currentError } = await context.supabase
+        .from("security_incidents")
+        .select("status")
+        .eq("id", data.id)
+        .maybeSingle();
+      if (currentError) throw new Error(currentError.message);
+      if (!current) throw new Error("Olay bulunamadı.");
+      // Kapatılmış olay yeniden açılamaz ve kapanış zamanı sonradan değişmez.
+      if (isIncidentReopen(current.status, data.status)) throw new Error(INCIDENT_REOPEN_MESSAGE);
+      const closingNow = data.status === "closed" && current.status !== "closed";
+      const { data: row, error } = await context.supabase
         .from("security_incidents")
         .update({
           status: data.status,
           notification_assessment: data.notificationAssessment,
           ...(data.authorityNotified ? { authority_notified_at: now } : {}),
           ...(data.subjectsNotified ? { subjects_notified_at: now } : {}),
-          ...(data.status === "closed" ? { closed_at: now } : {}),
+          ...(closingNow ? { closed_at: now } : {}),
         })
-        .eq("id", data.id);
+        .eq("id", data.id)
+        .eq("status", current.status)
+        .select("id")
+        .maybeSingle();
       if (error) throw new Error(error.message);
+      if (!row) throw new Error("Olay bu sırada değişti; sayfayı yenileyip tekrar deneyin.");
       return { ok: true };
     }),
   );
