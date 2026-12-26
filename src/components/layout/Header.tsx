@@ -1,19 +1,11 @@
 import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
-  User,
-  LogOut,
   MapPin,
   Search,
   ChevronDown,
   ChevronLeft,
-  Store,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useAccess } from "@/hooks/useAccess";
-import { usesBusinessPanelAsAccount } from "@/lib/account-navigation";
 import { isIosNativeShell } from "@/lib/native-shell";
 import { brandLogoSrc, DEFAULT_LOGO } from "@/lib/brand-logo";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -24,7 +16,6 @@ import { ShareAppButton } from "@/components/share/ShareAppButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -41,17 +32,13 @@ export function Header() {
     setIosShell(isIosNativeShell());
   }, []);
 
-  const { user } = useAuth();
   const { settings } = useSiteSettings();
-  const access = useAccess();
-  const businessAccount = usesBusinessPanelAsAccount(access);
   const { areas } = useServiceAreas();
   const navigate = useNavigate();
   // iOS'ta donanım geri tuşu yok; kabuğun kendi geri hareketi de kapalı.
   // Yığında gerçekten geri gidilecek bir adım varsa düğme çizilir.
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const queryClient = useQueryClient();
   const [city, setCity] = useState<string>("");
   const [hydrated, setHydrated] = useState(false);
   const [term, setTerm] = useState("");
@@ -59,7 +46,6 @@ export function Header() {
   // çubuktaki ikinci arama orada her ekran boyutunda gizlenir (tek arama).
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isHome = pathname === "/";
-  const isAccountPage = pathname === "/hesabim";
   const areaOptions = areas.map(areaLabel);
   const activeCity = (hydrated && city) || areaOptions[0] || "Bölge seçin";
   const [activeDistrict = activeCity, ...provinceParts] = activeCity.split(",");
@@ -76,12 +62,6 @@ export function Header() {
     window.localStorage.setItem("teslimat-bolgesi", value);
   }
 
-  async function handleSignOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
-  }
 
   return (
     // iOS'ta başlık YAPIŞKAN DEĞİL, bilerek.
@@ -238,52 +218,12 @@ export function Header() {
           </div>
         </form>
 
-        {/* Paylaşım ve oturumlu hesap menüsü logonun satırında, sağda. */}
+        {/* Yalnız paylaşım düğmesi logonun satırında, sağda. */}
         {/* 380px'ten dar telefonlarda aralıklar biraz sıkı: 360px'te bölge
             adı 15px eksik kalıp "SİL…" diye kesiliyordu (ölçüldü). */}
         <div className="flex shrink-0 items-center gap-2 min-[380px]:gap-2.5 sm:ml-auto sm:gap-2">
           <ShareAppButton />
-          {user && !isAccountPage ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="rounded-full" aria-label="Hesabım">
-                  <User className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground">
-                  {user.email}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to={access.accountPath}>
-                    {businessAccount ? <Store className="size-4" /> : <User className="size-4" />}
-                    {businessAccount ? "İşletme paneli" : "Hesabım"}
-                  </Link>
-                </DropdownMenuItem>
-                {access.isVendor && !businessAccount ? (
-                  <DropdownMenuItem asChild>
-                    <Link to="/vendor/dashboard">
-                      <Store className="size-4" /> İşletme paneli
-                    </Link>
-                  </DropdownMenuItem>
-                ) : null}
-                {access.canManagePage ? (
-                  <DropdownMenuItem asChild>
-                    <Link to="/kurucu">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary bg-background">
-                        <img src="/logo-mark-transparent.png" alt="" className="size-5 object-contain" />
-                      </span> Sayfa yöneticisi paneli
-                    </Link>
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => void handleSignOut()}>
-                  <LogOut className="size-4" /> Çıkış yap
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
+
         </div>
       </div>
     </header>
