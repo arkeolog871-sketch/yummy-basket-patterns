@@ -12,9 +12,8 @@ const SPLASH_MAX_MS = 4_000;
 /**
  * Site ayarları (renk şeması) yüklenene kadar geçen 1-2 saniyede eski/varsayılan
  * renklerin bir an görünmesini (FOUC) tam ekran logo ile örter; ayarlar hazır
- * olduğunda yumuşak geçişle kaybolur. `logo-mark.png`'nin kendi krem arka planıyla
- * (#F4EDDA) aynı zemin kullanılır, böylece görsel henüz yüklenmemişse bile
- * dikişsiz görünür.
+ * olduğunda yumuşak geçişle kaybolur. Koyu turkuaz zemin açılışı belirginleştirir;
+ * amblemin kendi görseli ve açılış zamanlaması korunur.
  */
 export function SplashScreen({ ready }: { ready: boolean }) {
   const [visible, setVisible] = useState(true);
@@ -44,7 +43,8 @@ export function SplashScreen({ ready }: { ready: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[999] flex items-center justify-center overflow-hidden bg-[#f4edda] transition-opacity duration-300 ease-out ${fading ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      data-testid="splash-screen"
+      className={`fixed inset-0 z-[999] flex items-center justify-center overflow-hidden bg-splash-background transition-opacity duration-300 ease-out ${fading ? "pointer-events-none opacity-0" : "opacity-100"}`}
     >
       {/* width/height öznitelikleri + overflow-hidden kap: görselin doğal
           genişliği (512px) hiçbir koşulda ekranı taşırmasın. Kap fixed ve
