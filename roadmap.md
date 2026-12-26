@@ -123,5 +123,6 @@
 - [x] Hikâye (1080×1920) ve kaydırmalı gönderi (1080×1350) görselleri
 
 ## 2026 Reels müzik değişikliği (26 Aralık 2026)
-- [x] Doğu ezgili 25 saniyelik yeni müzik örneği hazır; sahibi dinleyip onaylayacak.
-- [ ] Onaylanan müziği sekiz görsellik Reels’e uygula, kontrol et ve Instagram yayın onayına sun (müzik onayı bekliyor).
+- [x] Kürt ezgili, mistik ve oyun havası olmayan v6 müzik sahibi tarafından onaylandı.
+- [x] Onaylı v6 müzik sekiz görsellik Reels’e uygulandı; 28 sn, 1080×1920, aynı görüntü akışı ve AAC ses doğrulandı.
+- [ ] Instagram’da yayın (engel: yeni videonun yayın onayı).
