@@ -21,7 +21,7 @@ import {
   legacySlidesToBanners,
 } from "@/components/home/HeroBannerSlider";
 import { BusinessApplyCta } from "@/components/home/BusinessApplyCta";
-import { CategoryCircles, CategoryShelves, FeaturedStrip } from "@/components/home/HomeShelves";
+import { CategoryShelves, FeaturedStrip } from "@/components/home/HomeShelves";
 import { buildHomeShelves, featuredBusinesses } from "@/lib/home-shelves";
 import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { useAppCategories } from "@/hooks/useTaxonomy";
@@ -230,11 +230,6 @@ function Index() {
 
       {browsing ? (
         <div className="mx-auto w-full max-w-6xl pb-12">
-          <CategoryCircles
-            categories={categories}
-            pageBackground={pageBackground}
-            onSelect={(slug) => apply({ kategori: slug })}
-          />
           {loadingFirst ? (
             <div className="space-y-6 px-4 pt-6" aria-label="İşletmeler yükleniyor">
               {[0, 1].map((i) => (
