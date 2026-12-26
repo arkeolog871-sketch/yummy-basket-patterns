@@ -8,6 +8,9 @@ import {
   buildDarkThemeRoles,
   EMBLEM_CRIMSON,
   EMBLEM_SEED,
+  TURQUOISE_SEED,
+  THEME_PRESETS,
+  isTurquoiseSeed,
   ensureReadableHex,
   MIN_TEXT_CONTRAST,
   MIN_UI_CONTRAST,
@@ -123,7 +126,7 @@ describe("serbest renk alanları kapalı", () => {
 
   it("styles.css varsayılanları üreticiyle aynı (açılışta renk sıçraması yok)", () => {
     const css = readFileSync("src/styles.css", "utf8");
-    const vars = themeCssVariables(EMBLEM_SEED, "srgb");
+    const vars = themeCssVariables(TURQUOISE_SEED, "srgb");
     for (const name of [
       "--primary",
       "--accent",
@@ -283,7 +286,7 @@ describe("koyu tema: hangi tohum seçilirse seçilsin okunaklı", () => {
   it("styles.css .dark bloğu üreticiyle aynı", () => {
     const css = readFileSync("src/styles.css", "utf8");
     const dark = css.slice(css.indexOf(".dark {"));
-    const vars = themeCssVariables(EMBLEM_SEED, "srgb", "dark");
+    const vars = themeCssVariables(TURQUOISE_SEED, "srgb", "dark");
     for (const name of [
       "--background",
       "--foreground",
@@ -406,5 +409,37 @@ describe("kapak fotoğrafının üstünde yazı yok", () => {
     const css = readFileSync("src/styles.css", "utf8");
     expect(css).not.toContain("--gradient-fade-up");
     expect(css).not.toContain("bg-gradient-fade-up");
+  });
+});
+
+describe("hazır paletler düzeni ve eski renkleri korur", () => {
+  it("önceki marka tohumu aynen korunur", () => {
+    expect(THEME_PRESETS[1].primary).toBe("#932030");
+    expect(themeHexColumns(seedFromHex(THEME_PRESETS[1].primary)).background_color).toBe("#f4edda");
+    expect(isTurquoiseSeed(seedFromHex(THEME_PRESETS[1].primary))).toBe(false);
+  });
+  it("turkuaz açık zemin ve turkuaz vurgu üretir", () => {
+    const colors = themeHexColumns(TURQUOISE_SEED);
+    expect(colors.background_color).toBe("#effafa");
+    expect(isTurquoiseSeed(seedFromHex(colors.primary_color))).toBe(true);
+    expect(hueDistance(hexToOklch(colors.accent_color).h, TURQUOISE_SEED.hue)).toBeLessThan(2);
+  });
+  it("palet geçişinde yazı ölçüsü ve tipi aynı kalır", () => {
+    const capture = (mode: "theme" | "dark") => {
+      const values = new Map<string, string>();
+      applyTypographyCss(
+        DEFAULT_TYPOGRAPHY,
+        {
+          style: { setProperty: (k: string, v: string) => values.set(k, v) },
+        } as unknown as HTMLElement,
+        mode,
+      );
+      return values;
+    };
+    const turquoise = capture("theme");
+    expect(turquoise.get("--text-accent")).toBe("var(--primary)");
+    expect(turquoise.get("--font-main")).toBe(capture("dark").get("--font-main"));
+    expect(turquoise.get("--body-size")).toBe(capture("dark").get("--body-size"));
+    expect(turquoise.has("--foreground")).toBe(false);
   });
 });

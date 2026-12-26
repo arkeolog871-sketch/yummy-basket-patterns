@@ -133,3 +133,8 @@
 
 ## Sepet geçmişi (26 Aralık 2026)
 - [x] Sepette kişiye özel arama, WhatsApp yönlendirmesi ve uygulama sipariş tablosu; gerçek hesapla telefon görünümü, sekme yenilemesi ve girişsiz erişim doğrulandı. 21 ilgili test geçti.
+
+## Turkuaz renk paleti (26 Aralık 2026)
+- [x] Düzeni koruyarak turkuaz palet uygulandı, önceki palet kurucu Görünüm bölümünde hazır şablon olarak korundu.
+- [x] 53 palet/gezinme/geçmiş testi ve derleme geçti; telefonda ana sayfa, kategoriler ve sepet geçmişi doğrulandı.
+- [ ] Kurucu panelinde şablon seçimi ve kaydını gerçek oturumla doğrulama (engel: önizleme oturumu ikinci doğrulama adımını geçmedi).

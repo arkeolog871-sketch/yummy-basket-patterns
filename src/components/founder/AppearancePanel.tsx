@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   EMBLEM_SEED,
+  THEME_PRESETS,
+  seedToHex,
   seedFromHex,
   themeContrastReport,
   themeHexColumns,
@@ -42,6 +44,11 @@ export function AppearancePanel() {
   const { settings, refresh } = useSiteSettings();
   const save = useServerFn(updateSiteSettings);
   const [seed, setSeed] = useState<BrandSeed>(() => seedFromHex(settings.primary_color));
+  const [presetPrimary, setPresetPrimary] = useState<string | null>(settings.primary_color);
+  function changeSeed(next: BrandSeed) {
+    setSeed(next);
+    setPresetPrimary(null);
+  }
   const [form, setForm] = useState({
     brand_name: settings.brand_name,
     theme_mode: (THEME_MODES.some((mode) => mode.value === settings.theme_mode)
@@ -51,7 +58,14 @@ export function AppearancePanel() {
   });
 
   const mutation = useMutation({
-    mutationFn: (values: typeof form) => save({ data: { ...values, ...themeHexColumns(seed) } }),
+    mutationFn: (values: typeof form) =>
+      save({
+        data: {
+          ...values,
+          ...themeHexColumns(seed),
+          primary_color: presetPrimary ?? seedToHex(seed),
+        },
+      }),
     onSuccess: () => {
       toast.success("Tema ayarları kaydedildi");
       refresh();
@@ -73,7 +87,38 @@ export function AppearancePanel() {
             />
           </div>
 
-          <ThemeSeedControls seed={seed} onChange={setSeed} />
+          <div className="space-y-2 rounded-2xl border border-border p-4">
+            <p className="text-sm font-medium">Hazır renk şablonları</p>
+            <p className="text-xs text-muted-foreground">
+              Yalnız renkler değişir; düzen ve yazı ayarları korunur. Seçtikten sonra Ayarları
+              kaydet düğmesine dokunun.
+            </p>
+            {THEME_PRESETS.map((preset) => (
+              <Button
+                key={preset.id}
+                type="button"
+                variant="outline"
+                aria-pressed={
+                  Math.abs(seed.hue - seedFromHex(preset.primary).hue) < 0.2 &&
+                  Math.abs(seed.boldness - seedFromHex(preset.primary).boldness) < 0.02
+                }
+                className="h-auto w-full justify-start whitespace-normal text-left aria-pressed:border-primary aria-pressed:bg-secondary"
+                onClick={() => {
+                  setSeed(seedFromHex(preset.primary));
+                  setPresetPrimary(preset.primary);
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="mr-2 size-5 shrink-0 rounded-full border border-border"
+                  style={{ backgroundColor: preset.primary }}
+                />
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+
+          <ThemeSeedControls seed={seed} onChange={changeSeed} />
 
           <div className="space-y-2 rounded-2xl border border-border p-4">
             <div>

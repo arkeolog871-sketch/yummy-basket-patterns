@@ -397,12 +397,12 @@ export function typographyToCssVars(t: TypographySettings): Record<string, strin
 export function applyTypographyCss(
   input: TypographySettings,
   target: HTMLElement = document.documentElement,
-  readability?: string[] | "dark" | null,
+  readability?: string[] | "dark" | "theme" | null,
 ): void {
   // Açık tema: yazı renkleri verilen zeminlerde ≥ 4.5:1'e zorlanır.
   // Koyu tema: kurucunun yazı renkleri açık zemin için seçildi (#1a1a1a gibi);
   // koyu zeminde okunmaz. Renkler temadan gelir, yazı tipi ve ölçüler kalır.
-  const dark = readability === "dark";
+  const dark = readability === "dark" || readability === "theme";
   const t = dark
     ? {
         ...input,

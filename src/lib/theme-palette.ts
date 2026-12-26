@@ -82,6 +82,16 @@ export const EMBLEM_SEED: BrandSeed = (() => {
   return { hue: Math.round(h * 10) / 10, boldness: 0.85 };
 })();
 
+/** Existing palette kept verbatim; switching presets never changes layout or typography. */
+export const THEME_PRESETS = [
+  { id: "turquoise", label: "Turkuaz", primary: "#007E87" },
+  { id: "original", label: "Önceki renkler · Bordo, krem ve altın", primary: "#932030" },
+] as const;
+export const TURQUOISE_SEED = seedFromHex(THEME_PRESETS[0].primary);
+export function isTurquoiseSeed(seed: BrandSeed): boolean {
+  return wrapHue(seed.hue) >= 175 && wrapHue(seed.hue) <= 210;
+}
+
 /**
  * `fg`, `bg` üstünde en az `min` okunaklılığa ulaşana dek koyulaşır/açılır.
  * Zemin açıksa yazı koyulaşır, koyuysa açılır.
@@ -123,10 +133,11 @@ export type ThemeRoles = {
 
 export function buildThemeRoles(seed: BrandSeed, gamut: Gamut = "srgb"): ThemeRoles {
   const hue = wrapHue(seed.hue);
-  const accentHue = wrapHue(hue + ACCENT_HUE_SHIFT);
+  const turquoise = isTurquoiseSeed(seed);
+  const accentHue = turquoise ? hue : wrapHue(hue + ACCENT_HUE_SHIFT);
   const boldness = clampBoldness(seed.boldness);
 
-  const cream = hexToOklch(LOGO_CREAM);
+  const cream = hexToOklch(turquoise ? "#effafa" : LOGO_CREAM);
   const background: Oklch = { l: cream.l, c: cream.c, h: cream.h };
   const card: Oklch = { l: 1, c: 0, h: 0 };
   const white: Oklch = { l: 1, c: 0, h: 0 };
@@ -141,7 +152,8 @@ export function buildThemeRoles(seed: BrandSeed, gamut: Gamut = "srgb"): ThemeRo
   const primaryForeground = white;
 
   // Vurgu (altın): açık, koyu yazı taşır.
-  const accentChroma = boldness * maxChroma(ACCENT_L, accentHue, gamut, ACCENT_CHROMA_CAP);
+  const accentChroma =
+    boldness * maxChroma(ACCENT_L, accentHue, gamut, turquoise ? 0.08 : ACCENT_CHROMA_CAP);
   const accent: Oklch = { l: ACCENT_L, c: accentChroma, h: accentHue };
   const accentForeground = ensureText({ l: 0.27, c: 0.06, h: hue }, accent);
 
@@ -180,7 +192,7 @@ const DARK_PRIMARY_L = 0.8;
 /** Gece Çarşısı: bordo-siyah zemin, krem yazı, altın ana tuş, bordo vurgu. */
 export function buildDarkThemeRoles(seed: BrandSeed, gamut: Gamut = "srgb"): ThemeRoles {
   const hue = wrapHue(seed.hue);
-  const accentHue = wrapHue(hue + ACCENT_HUE_SHIFT);
+  const accentHue = isTurquoiseSeed(seed) ? hue : wrapHue(hue + ACCENT_HUE_SHIFT);
   const boldness = clampBoldness(seed.boldness);
   const white: Oklch = { l: 1, c: 0, h: 0 };
 

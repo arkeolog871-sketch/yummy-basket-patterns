@@ -8,6 +8,9 @@ import {
   themeBackgroundHex,
   themeCssVariables,
   themeTextSurfaces,
+  isTurquoiseSeed,
+  TURQUOISE_SEED,
+  themeHexColumns,
 } from "@/lib/theme-palette";
 import {
   applyTypographyCss,
@@ -47,11 +50,7 @@ export type FooterContent = {
 export const DEFAULT_SETTINGS: SiteSettings = {
   id: "global",
   brand_name: "SİLVAN CEBİMDE",
-  primary_color: "#932030",
-  accent_color: "#f0ba66",
-  secondary_color: "#edddc6",
-  background_color: "#f4edda",
-  warm_color: "#f0ba66",
+  ...themeHexColumns(TURQUOISE_SEED),
   logo_url: null,
   favicon_url: null,
   banner_url: null,
@@ -229,7 +228,12 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     if (!settings.typographyConfigured) return;
     // Açık temada yazı renkleri temanın zeminlerinde ≥ 4.5:1'e zorlanır;
     // koyu temada renkler temadan gelir (kurucunun renkleri açık zemin için).
-    const readability = isDark ? "dark" : themeTextSurfaces(seedFromHex(settings.primary_color));
+    // Preserve saved font choices and original text colors for the original preset.
+    const readability = isDark
+      ? "dark"
+      : isTurquoiseSeed(seedFromHex(settings.primary_color))
+        ? "theme"
+        : themeTextSurfaces(seedFromHex(settings.primary_color));
     applyTypographyCss(settings.typography, document.documentElement, readability);
   }, [settings.typography, settings.typographyConfigured, isDark, settings.primary_color]);
 
