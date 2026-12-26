@@ -126,3 +126,7 @@
 - [x] Kürt ezgili, mistik ve oyun havası olmayan v6 müzik sahibi tarafından onaylandı.
 - [x] Onaylı v6 müzik sekiz görsellik Reels’e uygulandı; 28 sn, 1080×1920, aynı görüntü akışı ve AAC ses doğrulandı.
 - [ ] Instagram’da yayın (engel: yeni videonun yayın onayı).
+
+## Müşteri alt gezinmesi (26 Aralık 2026)
+- [x] Ana sayfa, Kategoriler, Sepet ve Hesabım alt düğmeleri; mevcut giriş sınırları korunur.
+- [x] Mobil gezinme, kategori seçimi, oturumsuz sepet/hesap yönlendirmesi, kaydırma ve masaüstü görünümü doğrulandı; 27 test geçti.

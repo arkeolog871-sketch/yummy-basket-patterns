@@ -21,6 +21,7 @@ import { Route as IndirRouteImport } from './routes/indir'
 import { Route as IphoneRouteImport } from './routes/iphone'
 import { Route as IptalVeIadeRouteImport } from './routes/iptal-ve-iade'
 import { Route as IsletmeBasvuruRouteImport } from './routes/isletme-basvuru'
+import { Route as KategorilerRouteImport } from './routes/kategoriler'
 import { Route as KullanimKosullariRouteImport } from './routes/kullanim-kosullari'
 import { Route as KurucuRouteImport } from './routes/kurucu'
 import { Route as KurucuGirisRouteImport } from './routes/kurucu-giris'
@@ -114,6 +115,11 @@ const IptalVeIadeRoute = IptalVeIadeRouteImport.update({
 const IsletmeBasvuruRoute = IsletmeBasvuruRouteImport.update({
   id: '/isletme-basvuru',
   path: '/isletme-basvuru',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KategorilerRoute = KategorilerRouteImport.update({
+  id: '/kategoriler',
+  path: '/kategoriler',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KullanimKosullariRoute = KullanimKosullariRouteImport.update({
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/iphone': typeof IphoneRoute
   '/iptal-ve-iade': typeof IptalVeIadeRoute
   '/isletme-basvuru': typeof IsletmeBasvuruRoute
+  '/kategoriler': typeof KategorilerRoute
   '/kullanim-kosullari': typeof KullanimKosullariRoute
   '/kurucu': typeof KurucuRoute
   '/kurucu-giris': typeof KurucuGirisRoute
@@ -345,6 +352,7 @@ export interface FileRoutesByTo {
   '/iphone': typeof IphoneRoute
   '/iptal-ve-iade': typeof IptalVeIadeRoute
   '/isletme-basvuru': typeof IsletmeBasvuruRoute
+  '/kategoriler': typeof KategorilerRoute
   '/kullanim-kosullari': typeof KullanimKosullariRoute
   '/kurucu': typeof KurucuRoute
   '/kurucu-giris': typeof KurucuGirisRoute
@@ -393,6 +401,7 @@ export interface FileRoutesById {
   '/iphone': typeof IphoneRoute
   '/iptal-ve-iade': typeof IptalVeIadeRoute
   '/isletme-basvuru': typeof IsletmeBasvuruRoute
+  '/kategoriler': typeof KategorilerRoute
   '/kullanim-kosullari': typeof KullanimKosullariRoute
   '/kurucu': typeof KurucuRoute
   '/kurucu-giris': typeof KurucuGirisRoute
@@ -442,6 +451,7 @@ export interface FileRouteTypes {
     | '/iphone'
     | '/iptal-ve-iade'
     | '/isletme-basvuru'
+    | '/kategoriler'
     | '/kullanim-kosullari'
     | '/kurucu'
     | '/kurucu-giris'
@@ -489,6 +499,7 @@ export interface FileRouteTypes {
     | '/iphone'
     | '/iptal-ve-iade'
     | '/isletme-basvuru'
+    | '/kategoriler'
     | '/kullanim-kosullari'
     | '/kurucu'
     | '/kurucu-giris'
@@ -536,6 +547,7 @@ export interface FileRouteTypes {
     | '/iphone'
     | '/iptal-ve-iade'
     | '/isletme-basvuru'
+    | '/kategoriler'
     | '/kullanim-kosullari'
     | '/kurucu'
     | '/kurucu-giris'
@@ -584,6 +596,7 @@ export interface RootRouteChildren {
   IphoneRoute: typeof IphoneRoute
   IptalVeIadeRoute: typeof IptalVeIadeRoute
   IsletmeBasvuruRoute: typeof IsletmeBasvuruRoute
+  KategorilerRoute: typeof KategorilerRoute
   KullanimKosullariRoute: typeof KullanimKosullariRoute
   KurucuRoute: typeof KurucuRoute
   KurucuGirisRoute: typeof KurucuGirisRoute
@@ -702,6 +715,13 @@ declare module '@tanstack/react-router' {
       path: '/isletme-basvuru'
       fullPath: '/isletme-basvuru'
       preLoaderRoute: typeof IsletmeBasvuruRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kategoriler': {
+      id: '/kategoriler'
+      path: '/kategoriler'
+      fullPath: '/kategoriler'
+      preLoaderRoute: typeof KategorilerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kullanim-kosullari': {
@@ -963,6 +983,7 @@ const rootRouteChildren: RootRouteChildren = {
   IphoneRoute: IphoneRoute,
   IptalVeIadeRoute: IptalVeIadeRoute,
   IsletmeBasvuruRoute: IsletmeBasvuruRoute,
+  KategorilerRoute: KategorilerRoute,
   KullanimKosullariRoute: KullanimKosullariRoute,
   KurucuRoute: KurucuRoute,
   KurucuGirisRoute: KurucuGirisRoute,

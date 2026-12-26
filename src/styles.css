@@ -574,6 +574,20 @@ html[data-ios-shell] [data-app-scroll]::after {
   height: var(--ios-bottom-bleed, 0px);
 }
 
+/* Browser content clears the customer bar. In a native shell the bar is
+ * an ordinary flex sibling, outside the scroll area: no extra scroll lock. */
+@media (width < 48rem) {
+  .customer-bottom-content {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  html[data-native-shell] .customer-bottom-navigation {
+    position: static;
+  }
+  html[data-native-shell] .customer-bottom-content {
+    padding-bottom: 0;
+  }
+}
+
 /* Görseller için son güvence: bazı <img>'ler (kapak, ürün, splash) taşıyıcı
  * boyutlarını CSS sınıflarıyla (size-full, object-cover…) alır. Eğer bu
  * sınıflar herhangi bir sebeple (WebView'de CSS yüklenme sırası/önbellek

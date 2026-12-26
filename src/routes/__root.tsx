@@ -18,6 +18,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
 import { SiteSettingsProvider } from "@/hooks/useSiteSettings";
 import { Header } from "@/components/layout/Header";
+import { BottomNavigation, showBottomNavigation } from "@/components/layout/BottomNavigation";
 import { Footer } from "@/components/layout/Footer";
 import { IosHomeScreenGuide } from "@/components/iphone/IosHomeScreenGuide";
 import { Toaster } from "@/components/ui/sonner";
@@ -226,6 +227,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function AppChrome() {
   const [framed, setFramed] = useState(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const bottomNavigation = showBottomNavigation(pathname);
 
   useEffect(() => {
     setFramed(window.self !== window.top);
@@ -257,7 +260,7 @@ function AppChrome() {
         id={APP_SCROLL_ID}
         data-app-scroll
         data-scroll-restoration-id={APP_SCROLL_ID}
-        className="flex w-full min-w-0 flex-1 flex-col"
+        className={`flex w-full min-w-0 flex-1 flex-col${bottomNavigation ? " customer-bottom-content" : ""}`}
       >
         {/* min-w-0: flex öğesinin min-genişliği "auto" olduğundan, içindeki geniş
             intrinsic görseller (ör. width=1280 kapak) sayfayı viewport'un dışına
@@ -270,6 +273,7 @@ function AppChrome() {
         </main>
         {framed ? null : <Footer />}
       </div>
+      {bottomNavigation ? <BottomNavigation /> : null}
       {framed ? null : <IosHomeScreenGuide />}
       <RegistrationWelcomeSheet />
     </div>
