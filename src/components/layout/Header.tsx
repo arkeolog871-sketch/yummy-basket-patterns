@@ -57,7 +57,9 @@ export function Header() {
   const [term, setTerm] = useState("");
   // Ana sayfada zaten büyük bir arama çubuğu ("Ne arıyorsun?") var; üst
   // çubuktaki ikinci arama orada her ekran boyutunda gizlenir (tek arama).
-  const isHome = useRouterState({ select: (state) => state.location.pathname === "/" });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isHome = pathname === "/";
+  const isAccountPage = pathname === "/hesabim";
   const areaOptions = areas.map(areaLabel);
   const activeCity = (hydrated && city) || areaOptions[0] || "Bölge seçin";
   const [activeDistrict = activeCity, ...provinceParts] = activeCity.split(",");
@@ -241,7 +243,7 @@ export function Header() {
             adı 15px eksik kalıp "SİL…" diye kesiliyordu (ölçüldü). */}
         <div className="flex shrink-0 items-center gap-2 min-[380px]:gap-2.5 sm:ml-auto sm:gap-2">
           <ShareAppButton />
-          {user ? (
+          {user && !isAccountPage ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" className="rounded-full" aria-label="Hesabım">

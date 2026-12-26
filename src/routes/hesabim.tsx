@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, MapPin, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, ClipboardList, MapPin, ShieldCheck, Store, User } from "lucide-react";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { AddressesSection } from "@/components/account/AddressesSection";
 import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMyProfile } from "@/lib/profile.functions";
 import { useAccess } from "@/hooks/useAccess";
-import { usesBusinessPanelAsAccount } from "@/lib/account-navigation";
+import { shouldShowFounderAccountChooser, usesBusinessPanelAsAccount } from "@/lib/account-navigation";
 
 const TABS = ["profil", "siparisler", "adresler", "hesap"] as const;
 type AccountTab = (typeof TABS)[number];
@@ -115,12 +115,83 @@ function VerifiedGate({
   return <>{children}</>;
 }
 
+function FounderAccountHome() {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
+      <h1 className="text-3xl">Hesabım</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Gitmek istediğiniz bölümü seçin.
+      </p>
+
+      <div className="mt-8 grid gap-4">
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto w-full justify-start gap-4 whitespace-normal rounded-3xl bg-card p-5 text-left shadow-card"
+        >
+          <Link to="/hesabim" search={{ sekme: "profil" }}>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <User className="size-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Kişisel hesap</span>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                Kişisel bilgileriniz, siparişleriniz, adresleriniz ve hesap ayarlarınız.
+              </span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </Button>
+
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto w-full justify-start gap-4 whitespace-normal rounded-3xl bg-card p-5 text-left shadow-card"
+        >
+          <Link to="/vendor/dashboard">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Store className="size-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">İşletme paneli</span>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                İşletmenizi, ürünlerinizi ve siparişlerinizi yönetin.
+              </span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </Button>
+
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto w-full justify-start gap-4 whitespace-normal rounded-3xl bg-card p-5 text-left shadow-card"
+        >
+          <Link to="/kurucu">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <ShieldCheck className="size-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Kurucu paneli</span>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                Sayfa yönetimi, işletmeler ve diğer kurucu araçları.
+              </span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function AccountPage() {
   const { sekme } = Route.useSearch();
   const navigate = useNavigate({ from: "/hesabim" });
   const fetchProfile = useServerFn(getMyProfile);
   const access = useAccess();
   const businessAccount = usesBusinessPanelAsAccount(access);
+  const founderAccountHome = shouldShowFounderAccountChooser(access, sekme);
 
   useEffect(() => {
     if (access.loading || !businessAccount) return;
@@ -134,15 +205,18 @@ function AccountPage() {
   } = useQuery({
     queryKey: ["my-profile"],
     queryFn: () => fetchProfile(),
-    enabled: !access.loading && !businessAccount,
+    enabled: !access.loading && !businessAccount && !founderAccountHome,
   });
   const verified = Boolean(profile?.email_verified);
 
   const activeTab: AccountTab = sekme ?? "profil";
   const setTab = (next: string) =>
-    void navigate({ search: next === "profil" ? {} : { sekme: next as AccountTab } });
+    void navigate({
+      search: next === "profil" && !access.isFounder ? {} : { sekme: next as AccountTab },
+    });
 
   if (access.loading || businessAccount) return <SectionLoading />;
+  if (founderAccountHome) return <FounderAccountHome />;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">

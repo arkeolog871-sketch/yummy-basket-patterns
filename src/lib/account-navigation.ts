@@ -17,3 +17,11 @@ export function accountPathForAccess(
 ): "/hesabim" | "/vendor/dashboard" {
   return usesBusinessPanelAsAccount(access) ? "/vendor/dashboard" : "/hesabim";
 }
+
+/** Kurucunun Hesabım açılışı üç bölümü gösterir; sekme seçiliyse kişisel hesap açılır. */
+export function shouldShowFounderAccountChooser(
+  access: Pick<AccountNavigationAccess, "isFounder">,
+  tab: string | undefined,
+): boolean {
+  return access.isFounder && tab === undefined;
+}
