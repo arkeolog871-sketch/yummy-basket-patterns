@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { House, LayoutGrid, ShoppingCart, UserRound } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
+import { useAccess } from "@/hooks/useAccess";
 
 /** Customer navigation never replaces the management panels' own menus. */
 export function showBottomNavigation(pathname: string): boolean {
@@ -12,11 +13,12 @@ export function BottomNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const homeCategory = useRouterState({ select: (state) => state.location.search["kategori"] });
   const { itemCount } = useCart();
+  const access = useAccess();
   const items = [
     { to: "/", label: "Ana sayfa", icon: House, active: pathname === "/" && !homeCategory },
     { to: "/kategoriler", label: "Kategoriler", icon: LayoutGrid, active: pathname === "/kategoriler" || (pathname === "/" && Boolean(homeCategory)) || pathname === "/restoranlar" || pathname.startsWith("/restoran/") },
     { to: "/sepet", label: "Sepet", icon: ShoppingCart, active: pathname === "/sepet" || pathname === "/odeme" },
-    { to: "/hesabim", label: "Hesabım", icon: UserRound, active: ["/hesabim", "/auth", "/adreslerim", "/siparislerim"].includes(pathname) || pathname.startsWith("/siparis/") },
+    { to: access.accountPath, label: "Hesabım", icon: UserRound, active: ["/hesabim", "/auth", "/adreslerim", "/siparislerim"].includes(pathname) || pathname.startsWith("/siparis/") },
   ] as const;
 
   return (

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/useAuth";
 import { getMyAccessContext } from "@/lib/vendor.functions";
+import { accountPathForAccess } from "@/lib/account-navigation";
 
 export type AccessRole = "founder" | "page_manager" | "vendor" | "customer" | "guest";
 
@@ -27,6 +28,11 @@ export function useAccess() {
         ? "/vendor/dashboard"
         : "/";
 
+  const accountPath = accountPathForAccess({
+    isVendor: query.data?.isVendor ?? false,
+    isFounder: query.data?.isFounder ?? false,
+  });
+
   return {
     loading: loading || (Boolean(user) && query.isLoading),
     role,
@@ -40,5 +46,7 @@ export function useAccess() {
     restaurantId: query.data?.restaurantId ?? null,
     /** Rolün varsayılan giriş sonrası hedefi. */
     homePath,
+    /** Hesabım bağlantısının hedefi; kurucu kişisel hesabını korur. */
+    accountPath,
   };
 }

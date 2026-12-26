@@ -13,6 +13,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
+import { usesBusinessPanelAsAccount } from "@/lib/account-navigation";
 import { isIosNativeShell } from "@/lib/native-shell";
 import { brandLogoSrc, DEFAULT_LOGO } from "@/lib/brand-logo";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -43,6 +44,7 @@ export function Header() {
   const { user } = useAuth();
   const { settings } = useSiteSettings();
   const access = useAccess();
+  const businessAccount = usesBusinessPanelAsAccount(access);
   const { areas } = useServiceAreas();
   const navigate = useNavigate();
   // iOS'ta donanım geri tuşu yok; kabuğun kendi geri hareketi de kapalı.
@@ -252,11 +254,12 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link to="/hesabim">
-                    <User className="size-4" /> Hesabım
+                  <Link to={access.accountPath}>
+                    {businessAccount ? <Store className="size-4" /> : <User className="size-4" />}
+                    {businessAccount ? "İşletme paneli" : "Hesabım"}
                   </Link>
                 </DropdownMenuItem>
-                {access.isVendor ? (
+                {access.isVendor && !businessAccount ? (
                   <DropdownMenuItem asChild>
                     <Link to="/vendor/dashboard">
                       <Store className="size-4" /> İşletme paneli

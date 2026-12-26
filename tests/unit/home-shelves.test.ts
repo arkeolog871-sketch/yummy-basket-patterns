@@ -95,7 +95,7 @@ describe("ana sayfa düzeni", () => {
   it("reklam aramanın hemen altında, rafların üstünde (ilk ekranda)", () => {
     const banner = page.indexOf("<HeroBannerSlider banners={bannerSlides} />");
     expect(banner).toBeGreaterThan(page.indexOf('placeholder="Ne arıyorsun?"'));
-    expect(banner).toBeLessThan(page.indexOf("<CategoryCircles"));
+    expect(page).not.toContain("<CategoryCircles");
     expect(banner).toBeLessThan(page.indexOf("<FeaturedStrip"));
     expect(banner).toBeLessThan(page.indexOf("<CategoryShelves"));
     // Reklam tek yerde.
@@ -108,9 +108,9 @@ describe("ana sayfa düzeni", () => {
     expect(page).toContain('aria-label="İşletme görünümü"');
   });
 
-  it("raf ve kategori yuvarlağı kategori filtresini açıyor", () => {
-    expect(page).toContain("onSelect={(slug) => apply({ kategori: slug })}");
+  it("raf kategori filtresini açıyor; ana sayfada ayrı kategori listesi yok", () => {
     expect(page).toContain("onOpenCategory={(slug) => apply({ kategori: slug })}");
+    expect(page).not.toContain("<CategoryCircles");
   });
 
   it("'Şu an açık' rafı yok", () => {

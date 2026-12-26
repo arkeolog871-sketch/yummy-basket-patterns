@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, MapPin, ShieldCheck, User } from "lucide-react";
@@ -13,6 +13,8 @@ import { VendorPairingSection } from "@/components/account/VendorPairingSection"
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMyProfile } from "@/lib/profile.functions";
+import { useAccess } from "@/hooks/useAccess";
+import { usesBusinessPanelAsAccount } from "@/lib/account-navigation";
 
 const TABS = ["profil", "siparisler", "adresler", "hesap"] as const;
 type AccountTab = (typeof TABS)[number];
@@ -117,6 +119,13 @@ function AccountPage() {
   const { sekme } = Route.useSearch();
   const navigate = useNavigate({ from: "/hesabim" });
   const fetchProfile = useServerFn(getMyProfile);
+  const access = useAccess();
+  const businessAccount = usesBusinessPanelAsAccount(access);
+
+  useEffect(() => {
+    if (access.loading || !businessAccount) return;
+    void navigate({ to: "/vendor/dashboard", replace: true });
+  }, [access.loading, businessAccount, navigate]);
 
   const {
     data: profile,
@@ -125,12 +134,15 @@ function AccountPage() {
   } = useQuery({
     queryKey: ["my-profile"],
     queryFn: () => fetchProfile(),
+    enabled: !access.loading && !businessAccount,
   });
   const verified = Boolean(profile?.email_verified);
 
   const activeTab: AccountTab = sekme ?? "profil";
   const setTab = (next: string) =>
     void navigate({ search: next === "profil" ? {} : { sekme: next as AccountTab } });
+
+  if (access.loading || businessAccount) return <SectionLoading />;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">
