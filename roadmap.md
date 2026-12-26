@@ -120,4 +120,4 @@
 - [ ] Ülke ilçe sınırı dosyası yüklenecek (engel: MİDAS sunucudan yanıt vermiyor; resmî dosyayı sahibi indirecek)
 
 ## 2026 yıl özeti (26 Aralık 2026)
-- [ ] Hikâye (1080×1920) ve kaydırmalı gönderi (1080×1350) görselleri (engel: sahibin öne çıkan bilgileri onaylaması)
+- [x] Hikâye (1080×1920) ve kaydırmalı gönderi (1080×1350) görselleri
