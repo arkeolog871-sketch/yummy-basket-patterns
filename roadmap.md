@@ -121,3 +121,7 @@
 
 ## 2026 yıl özeti (26 Aralık 2026)
 - [x] Hikâye (1080×1920) ve kaydırmalı gönderi (1080×1350) görselleri
+
+## 2026 Reels müzik değişikliği (26 Aralık 2026)
+- [ ] Doğu ezgili yeni müzik örneğini hazırla ve sahibinin beğenisine sun.
+- [ ] Onaylanan müziği sekiz görsellik Reels’e uygula, kontrol et ve Instagram yayın onayına sun (müzik onayı bekliyor).
