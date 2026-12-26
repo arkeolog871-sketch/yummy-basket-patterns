@@ -36,10 +36,10 @@ function CartPage() {
         className="mt-5"
       >
         <TabsList className="grid h-12 w-full grid-cols-2">
-          <TabsTrigger value="sepet" className="h-full text-base">
+          <TabsTrigger value="sepet" className="h-full text-base data-[state=active]:bg-cart-tab data-[state=active]:text-cart-tab-foreground data-[state=active]:font-semibold">
             Sepetim
           </TabsTrigger>
-          <TabsTrigger value="gecmis" className="h-full text-base">
+          <TabsTrigger value="gecmis" className="h-full text-base data-[state=active]:bg-cart-tab data-[state=active]:text-cart-tab-foreground data-[state=active]:font-semibold">
             Geçmiş işlemlerim
           </TabsTrigger>
         </TabsList>
