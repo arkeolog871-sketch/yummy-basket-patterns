@@ -2,7 +2,6 @@ import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tan
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
-  ShoppingBag,
   User,
   LogOut,
   MapPin,
@@ -16,7 +15,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAccess } from "@/hooks/useAccess";
 import { isIosNativeShell } from "@/lib/native-shell";
 import { brandLogoSrc, DEFAULT_LOGO } from "@/lib/brand-logo";
-import { useCart } from "@/hooks/useCart";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useServiceAreas, areaLabel } from "@/hooks/useTaxonomy";
 import { Button } from "@/components/ui/button";
@@ -43,7 +41,6 @@ export function Header() {
   }, []);
 
   const { user } = useAuth();
-  const { itemCount } = useCart();
   const { settings } = useSiteSettings();
   const access = useAccess();
   const { areas } = useServiceAreas();
@@ -237,29 +234,11 @@ export function Header() {
           </div>
         </form>
 
-        {/* Tuşlar logonun satırında, sağda. Mobilde sepet ve bildirim
-            yalnız simge (36px), masaüstünde yazılı. */}
+        {/* Paylaşım ve oturumlu hesap menüsü logonun satırında, sağda. */}
         {/* 380px'ten dar telefonlarda aralıklar biraz sıkı: 360px'te bölge
             adı 15px eksik kalıp "SİL…" diye kesiliyordu (ölçüldü). */}
         <div className="flex shrink-0 items-center gap-2 min-[380px]:gap-2.5 sm:ml-auto sm:gap-2">
           <ShareAppButton />
-          <Button
-            asChild
-            variant="secondary"
-            className="relative w-9 rounded-full px-0 sm:w-auto sm:px-4"
-          >
-            <Link to="/sepet" aria-label="Sepet">
-              <ShoppingBag className="size-4" />
-              <span className="hidden sm:inline">Sepet</span>
-              {itemCount > 0 ? (
-                // Ana renk: vurgu rengi zeminle aynı seçildiğinde sayı
-                // (krem zemin, beyaza yakın yazı) okunmuyordu.
-                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
-                  {itemCount}
-                </span>
-              ) : null}
-            </Link>
-          </Button>
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -299,14 +278,7 @@ export function Header() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
-            <Button asChild className="rounded-full px-3 sm:px-4">
-              <Link to="/auth">
-                <span className="sm:hidden">Giriş</span>
-                <span className="hidden sm:inline">Giriş yap</span>
-              </Link>
-            </Button>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

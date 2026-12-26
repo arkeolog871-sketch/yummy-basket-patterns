@@ -62,14 +62,14 @@ export function ShareAppButton() {
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="default"
         size="icon"
-        className="rounded-full"
+        className="rounded-full shadow-sm"
         aria-label={business ? `${business.name} sayfasını paylaş` : "Uygulamayı paylaş"}
         title="Paylaş"
         onClick={() => setOpen(true)}
       >
-        <Icon className="size-4" />
+        <Icon className="size-5" />
       </Button>
       {business ? (
         <ShareSheet
