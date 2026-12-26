@@ -130,3 +130,6 @@
 ## Müşteri alt gezinmesi (26 Aralık 2026)
 - [x] Ana sayfa, Kategoriler, Sepet ve Hesabım alt düğmeleri; mevcut giriş sınırları korunur.
 - [x] Mobil gezinme, kategori seçimi, oturumsuz sepet/hesap yönlendirmesi, kaydırma ve masaüstü görünümü doğrulandı; 27 test geçti.
+
+## Sepet geçmişi (26 Aralık 2026)
+- [x] Sepette kişiye özel arama, WhatsApp yönlendirmesi ve uygulama sipariş tablosu; gerçek hesapla telefon görünümü, sekme yenilemesi ve girişsiz erişim doğrulandı. 21 ilgili test geçti.

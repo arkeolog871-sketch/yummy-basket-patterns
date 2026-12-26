@@ -1,4 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { z } from "zod";
+import { CustomerHistory } from "@/components/CustomerHistory";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { lineKey, useCart } from "@/hooks/useCart";
 import { nameWithSize } from "@/lib/product-sizes";
@@ -7,10 +10,13 @@ import { formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/sepet")({
+  validateSearch: z.object({ sekme: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Sepetim — SİLVAN CEBİMDE" },
       { name: "description", content: "Sepetinizi düzenleyin ve siparişinizi tamamlayın." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:title", content: "Sepetim — SİLVAN CEBİMDE" },
       { property: "og:description", content: "Sepetinizi düzenleyin ve siparişinizi tamamlayın." },
     ],
@@ -19,6 +25,36 @@ export const Route = createFileRoute("/sepet")({
 });
 
 function CartPage() {
+  const { sekme } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+      <h1 className="text-3xl">Sepetim</h1>
+      <Tabs
+        value={sekme === "gecmis" ? "gecmis" : "sepet"}
+        onValueChange={(value) => void navigate({ search: { sekme: value } })}
+        className="mt-5"
+      >
+        <TabsList className="grid h-12 w-full grid-cols-2">
+          <TabsTrigger value="sepet" className="h-full text-base">
+            Sepetim
+          </TabsTrigger>
+          <TabsTrigger value="gecmis" className="h-full text-base">
+            Geçmiş işlemlerim
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="sepet">
+          <CartContents />
+        </TabsContent>
+        <TabsContent value="gecmis" className="mt-6">
+          <CustomerHistory />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function CartContents() {
   const cart = useCart();
   const { user } = useAuth();
 
@@ -27,7 +63,7 @@ function CartPage() {
       <div className="mx-auto max-w-lg px-4 py-24 text-center">
         <h1 className="text-3xl">Sepetiniz boş</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Mahallenin en iyi mutfaklarına göz atın ve favori tabaklarınızı ekleyin.
+          İşletmelere göz atın ve istediğiniz ürünleri sepetinize ekleyin.
         </p>
         <Button asChild className="mt-6 rounded-full">
           <Link to="/restoranlar">İşletmeleri keşfet</Link>
@@ -40,7 +76,7 @@ function CartPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="text-3xl">Sepetim</h1>
+      <h2 className="text-xl font-semibold">Sepetinizdeki ürünler</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         <Link
           to="/restoran/$slug"
