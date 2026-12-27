@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  SİLVAN CEBİMDE market köprüsü — ürün listesini otomatik gönderir.
+  SüperCep market köprüsü — ürün listesini otomatik gönderir.
 
 .DESCRIPTION
   Market programınızın dışa aktardığı ürün listesi dosyasını izler ve
-  değiştiğinde SİLVAN CEBİMDE'ye gönderir. Fiyat ve stok otomatik güncellenir.
+  değiştiğinde SüperCep'e gönderir. Fiyat ve stok otomatik güncellenir.
 
   Neden bu yöntem: markette sabit IP yok ve kasadaki bilgisayara internetten
   port açmak kabul edilemez. Bu betik DIŞARI doğru bağlanır — modem ayarı,

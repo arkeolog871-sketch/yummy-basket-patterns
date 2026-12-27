@@ -50,6 +50,19 @@ Aynı kurallar Lovable'ın proje bilgisine (project knowledge) de yazıldı.
 
 - Keep homepage column preference browser-local and hydrate it after mount; use the card's compact variant only on the homepage so other business lists retain their layout.
 
+## Uygulama adı: SüperCep (27 Aralık 2026, sahibin kararı)
+
+Görünen ad "SüperCep" (eskisi "SüperCep"); ekler: SüperCep'e, SüperCep'te,
+SüperCep'ten. Bilerek DEĞİŞMEYENLER, yeniden adlandırma: alan adı
+`uygulamamcebimde.online`, iletişim e-postası, uygulama kimlikleri
+(`online.uygulamamcebimde.app`), tarayıcı kimliğindeki `SilvanCebimde` işareti,
+`SilvanNative`/`SilvanPush` köprüleri, basılı QR adresleri ve dosya yolları.
+Kurulu uygulamalar ve mağaza güncellemeleri bunlara bağlı. Meta'da onaylı
+WhatsApp şablonunun metni de Meta'dakiyle aynı kalmalı (`src/lib/whatsapp.ts`).
+
+- Lovable kredisi harcatan hiçbir işlem (ajana mesaj, yeni proje) sahibin açık
+  onayı olmadan yapılmaz.
+
 ## Bildirim altyapısı: yalnız WhatsApp (7 Aralık 2026, sahibin kararı)
 
 Telefon bildirimi (web push + FCM/APNs), işletmeye sipariş e-postası ve

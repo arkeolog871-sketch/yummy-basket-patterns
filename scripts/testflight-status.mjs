@@ -19,7 +19,7 @@
 import { createSign } from "node:crypto";
 
 const API = "https://api.appstoreconnect.apple.com";
-const DEFAULT_APP_ID = "6809810925"; // SİLVAN CEBİMDE
+const DEFAULT_APP_ID = "6809810925"; // SüperCep
 
 function base64url(input) {
   return Buffer.from(input)

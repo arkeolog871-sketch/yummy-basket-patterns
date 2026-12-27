@@ -29,17 +29,14 @@ export const Route = createFileRoute("/reklam/$id")({
     const ad = loaderData?.ad;
     if (!ad) {
       return {
-        meta: [
-          { title: "Kampanya bulunamadı — SİLVAN CEBİMDE" },
-          { name: "robots", content: "noindex" },
-        ],
+        meta: [{ title: "Kampanya bulunamadı — SüperCep" }, { name: "robots", content: "noindex" }],
       };
     }
     const description = (ad.body.trim() || ad.business?.name || "Silvan'da kampanya").slice(0, 160);
     const image = absoluteImage(ad.image_url);
     return {
       meta: [
-        { title: `${ad.title} — SİLVAN CEBİMDE` },
+        { title: `${ad.title} — SüperCep` },
         { name: "description", content: description },
         { property: "og:title", content: ad.title },
         { property: "og:description", content: description },

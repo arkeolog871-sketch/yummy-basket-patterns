@@ -34,12 +34,12 @@ class PhoneVerificationNeeded extends Error {
 export const Route = createFileRoute("/odeme")({
   head: () => ({
     meta: [
-      { title: "Ödeme ve sipariş onayı — SİLVAN CEBİMDE" },
+      { title: "Ödeme ve sipariş onayı — SüperCep" },
       {
         name: "description",
         content: "Teslimat adresinizi seçin, sipariş notunuzu ekleyin ve siparişinizi onaylayın.",
       },
-      { property: "og:title", content: "Ödeme ve sipariş onayı — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Ödeme ve sipariş onayı — SüperCep" },
       { property: "og:description", content: "Adresinizi seçin ve siparişinizi tamamlayın." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -433,7 +433,7 @@ function CheckoutPage() {
             <span className="block font-semibold">Sipariş durumunu WhatsApp'tan bildir</span>
             <span className="block text-xs text-muted-foreground">
               Siparişiniz hazırlanmaya başlayınca, yola çıkınca ya da iptal olursa adresteki telefon
-              numarasına SİLVAN CEBİMDE (0850 885 43 98) WhatsApp hesabından mesaj gelir.
+              numarasına SüperCep (0850 885 43 98) WhatsApp hesabından mesaj gelir.
             </span>
           </span>
         </label>
@@ -492,7 +492,7 @@ function CheckoutPage() {
             Yemek ve çabuk bozulan ürünlerde cayma hakkı yoktur (Mesafeli Sözleşmeler Yönetmeliği m.
             15); ayıplı ürün haklarınız saklıdır. Şikâyetlerinizi sipariş sayfasından iletebilir,
             Tüketici Hakem Heyeti ve tüketici mahkemesine başvurabilirsiniz. Platform (aracı hizmet
-            sağlayıcı): {platformIdentity.data?.identity.legal_name || "SİLVAN CEBİMDE"}
+            sağlayıcı): {platformIdentity.data?.identity.legal_name || "SüperCep"}
             {platformIdentity.data?.identity.email
               ? ` · ${platformIdentity.data.identity.email}`
               : ""}

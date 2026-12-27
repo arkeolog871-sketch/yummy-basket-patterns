@@ -612,15 +612,15 @@ DjnVJ70poY4AAAAASUVORK5CYII=
 			<key>IsRemovable</key>
 			<true/>
 			<key>Label</key>
-			<string>SİLVAN CEBİMDE</string>
+			<string>SüperCep</string>
 			<key>PayloadDescription</key>
-			<string>SİLVAN CEBİMDE iPhone uygulaması</string>
+			<string>SüperCep iPhone uygulaması</string>
 			<key>PayloadDisplayName</key>
-			<string>SİLVAN CEBİMDE</string>
+			<string>SüperCep</string>
 			<key>PayloadIdentifier</key>
 			<string>online.uygulamamcebimde.webclip</string>
 			<key>PayloadOrganization</key>
-			<string>SİLVAN CEBİMDE</string>
+			<string>SüperCep</string>
 			<key>PayloadType</key>
 			<string>com.apple.webClip.managed</string>
 			<key>PayloadUUID</key>
@@ -634,13 +634,13 @@ DjnVJ70poY4AAAAASUVORK5CYII=
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>SİLVAN CEBİMDE iPhone uygulamasını ana ekrana ekler. Safari gerekmez; simgeye dokunarak tam ekran açılır.</string>
+	<string>SüperCep iPhone uygulamasını ana ekrana ekler. Safari gerekmez; simgeye dokunarak tam ekran açılır.</string>
 	<key>PayloadDisplayName</key>
-	<string>SİLVAN CEBİMDE iPhone</string>
+	<string>SüperCep iPhone</string>
 	<key>PayloadIdentifier</key>
 	<string>online.uygulamamcebimde.iphone</string>
 	<key>PayloadOrganization</key>
-	<string>SİLVAN CEBİMDE</string>
+	<string>SüperCep</string>
 	<key>PayloadRemovalDisallowed</key>
 	<false/>
 	<key>PayloadType</key>

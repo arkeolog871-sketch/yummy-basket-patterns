@@ -167,13 +167,13 @@ export const Route = createFileRoute("/kurucu")({
   },
   head: () => ({
     meta: [
-      { title: "Sayfa Yöneticisi Paneli — SİLVAN CEBİMDE" },
+      { title: "Sayfa Yöneticisi Paneli — SüperCep" },
       {
         name: "description",
         content:
           "Sayfa yöneticisi profili: tema ve renk ayarları, işletme, kategori, ürün, kullanıcı ve sipariş yönetimi.",
       },
-      { property: "og:title", content: "Sayfa Yöneticisi Paneli — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Sayfa Yöneticisi Paneli — SüperCep" },
       {
         property: "og:description",
         content: "Tüm işletme, ürün, kullanıcı ve tasarım ayarlarını tek panelden yönetin.",
@@ -1594,7 +1594,7 @@ function BusinessPanel({
                 <span className="block text-xs text-muted-foreground">
                   Siparişler artık müşterinin WhatsApp'ından doğrudan işletmenin cep numarasına
                   gidiyor; bunun için bu ayar gerekmez. Ayar yalnız uygulamada oluşan siparişlerde
-                  (eski uygulama sürümü) SİLVAN CEBİMDE hesabından bildirim gönderir.
+                  (eski uygulama sürümü) SüperCep hesabından bildirim gönderir.
                 </span>
               </span>
               <Switch

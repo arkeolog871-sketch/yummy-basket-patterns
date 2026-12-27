@@ -1,6 +1,6 @@
-# SİLVAN CEBİMDE — Market Köprüsü
+# SüperCep — Market Köprüsü
 
-Marketin kendi programındaki fiyat ve stok değişikliklerini SİLVAN CEBİMDE'ye
+Marketin kendi programındaki fiyat ve stok değişikliklerini SüperCep'e
 otomatik taşır. Kimse elle dosya yüklemez.
 
 ## Neden böyle çalışıyor
@@ -26,7 +26,7 @@ Market programı  ──dışa aktarım──>  klasördeki dosya
                                           │
                                    HTTPS ile gönderim
                                           ▼
-                              SİLVAN CEBİMDE sunucusu
+                              SüperCep sunucusu
                               dosyayı okur, kataloğu günceller
 ```
 
@@ -88,7 +88,7 @@ $eylem = New-ScheduledTaskAction -Execute "powershell.exe" `
 $tetik = New-ScheduledTaskTrigger -Once -At (Get-Date) `
   -RepetitionInterval (New-TimeSpan -Minutes 15)
 Register-ScheduledTask -TaskName "SilvanCebimde Kopru" -Action $eylem -Trigger $tetik `
-  -Description "Market urun listesini SILVAN CEBIMDE'ye gonderir"
+  -Description "Market urun listesini SuperCep'e gonderir"
 ```
 
 `-Once` ile zamanlanmış görev kullanmak, sürekli çalışan bir pencereden daha

@@ -15,7 +15,7 @@ const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "
 /**
  * Kullanıcı isteği: paylaşılan bağlantıya tıklayan kişide uygulama yüklüyse
  * doğrudan paylaşılan işletme sayfası açılsın; yüklü değilse cihazına göre
- * Google Play'e ya da App Store'daki Silvan Cebimde'ye gitsin.
+ * Google Play'e ya da App Store'daki SüperCep'e gitsin.
  */
 describe("paylaşılan bağlantıdan uygulamaya", () => {
   it("paylaşım bağlantısı ve dışarıdan gelen eski bağlantı tetikler, site içi gezinti tetiklemez", () => {
@@ -56,7 +56,7 @@ describe("paylaşılan bağlantıdan uygulamaya", () => {
     expect(storeUrlFor("android", "/restoran/x")).toBe(androidOpenAppUrl("/restoran/x"));
   });
 
-  it("iPhone: App Store'daki Silvan Cebimde", () => {
+  it("iPhone: App Store'daki SüperCep", () => {
     expect(storeUrlFor("ios", "/restoran/x")).toBe(APP_STORE_URL);
     expect(APP_STORE_URL).toBe("https://apps.apple.com/tr/app/silvan-cebimde/id6809810925");
   });

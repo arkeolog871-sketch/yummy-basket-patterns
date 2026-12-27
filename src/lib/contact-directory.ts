@@ -41,8 +41,8 @@ export type DirectoryCustomerInput = {
 };
 
 export const DIRECTORY_LABELS: Record<DirectoryAudience, string> = {
-  businesses: "SİLVAN CEBİMDE İşletmeler",
-  customers: "SİLVAN CEBİMDE Müşteriler",
+  businesses: "SüperCep İşletmeler",
+  customers: "SüperCep Müşteriler",
 };
 
 /** WhatsApp'a uygun cep numarası (+905…) ya da null. */
@@ -72,7 +72,7 @@ export function businessDirectory(rows: DirectoryBusinessInput[]): {
       name: person ? `${row.name.trim()} (${person})` : row.name.trim(),
       phone,
       organization: row.name.trim(),
-      note: "SİLVAN CEBİMDE işletmesi",
+      note: "SüperCep işletmesi",
       marketingConsent: null,
     });
   }
@@ -103,10 +103,10 @@ export function customerDirectory(
       continue;
     }
     byPhone.set(phone, {
-      name: row.name?.trim() || "SİLVAN CEBİMDE müşterisi",
+      name: row.name?.trim() || "SüperCep müşterisi",
       phone,
       organization: null,
-      note: row.ordered ? "SİLVAN CEBİMDE müşterisi (sipariş verdi)" : "SİLVAN CEBİMDE müşterisi",
+      note: row.ordered ? "SüperCep müşterisi (sipariş verdi)" : "SüperCep müşterisi",
       marketingConsent: row.marketingConsent,
     });
   }

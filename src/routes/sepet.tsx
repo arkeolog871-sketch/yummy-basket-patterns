@@ -13,11 +13,11 @@ export const Route = createFileRoute("/sepet")({
   validateSearch: z.object({ sekme: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Sepetim — SİLVAN CEBİMDE" },
+      { title: "Sepetim — SüperCep" },
       { name: "description", content: "Sepetinizi düzenleyin ve siparişinizi tamamlayın." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { property: "og:title", content: "Sepetim — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Sepetim — SüperCep" },
       { property: "og:description", content: "Sepetinizi düzenleyin ve siparişinizi tamamlayın." },
     ],
   }),

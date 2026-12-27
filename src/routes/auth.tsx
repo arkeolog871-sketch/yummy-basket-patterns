@@ -89,13 +89,13 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Giriş yap veya kayıt ol — SİLVAN CEBİMDE" },
+      { title: "Giriş yap veya kayıt ol — SüperCep" },
       {
         name: "description",
         content:
-          "SİLVAN CEBİMDE hesabınıza giriş yapın veya saniyeler içinde yeni hesap oluşturun.",
+          "SüperCep hesabınıza giriş yapın veya saniyeler içinde yeni hesap oluşturun.",
       },
-      { property: "og:title", content: "Giriş yap veya kayıt ol — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Giriş yap veya kayıt ol — SüperCep" },
       { property: "og:description", content: "Hesabınıza giriş yapın ve siparişinizi tamamlayın." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

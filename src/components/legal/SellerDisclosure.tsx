@@ -37,8 +37,8 @@ export function SellerDisclosure({ restaurantId }: { restaurantId: string }) {
         </p>
       ) : null}
       <p className="mt-2">
-        Bu siparişte satıcı yukarıdaki işletmedir. SİLVAN CEBİMDE aracı hizmet sağlayıcıdır;
-        platformun mevzuattan doğan yükümlülükleri saklıdır.{" "}
+        Bu siparişte satıcı yukarıdaki işletmedir. SüperCep aracı hizmet sağlayıcıdır; platformun
+        mevzuattan doğan yükümlülükleri saklıdır.{" "}
         <a href="/hizmet-saglayici-bilgileri" className="underline underline-offset-4">
           Platform bilgileri
         </a>

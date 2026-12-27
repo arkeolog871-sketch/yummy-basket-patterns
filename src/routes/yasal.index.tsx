@@ -4,9 +4,9 @@ import { LEGAL_CENTER_ORDER, LEGAL_DOCUMENTS, LEGAL_EFFECTIVE_LABEL, legalVersio
 export const Route = createFileRoute("/yasal/")({
   head: () => ({
     meta: [
-      { title: "Yasal Merkez — SİLVAN CEBİMDE" },
+      { title: "Yasal Merkez — SüperCep" },
       { name: "description", content: "Sözleşmeler, KVKK, iptal-iade ve diğer yasal belgeler." },
-      { property: "og:title", content: "Yasal Merkez — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Yasal Merkez — SüperCep" },
       { property: "og:description", content: "Tüm yasal belgeler tek yerde, sürüm bilgisiyle." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

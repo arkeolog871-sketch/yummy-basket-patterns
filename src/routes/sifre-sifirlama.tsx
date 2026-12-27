@@ -11,12 +11,12 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/sifre-sifirlama")({
   head: () => ({
     meta: [
-      { title: "Şifre Sıfırlama — SİLVAN CEBİMDE" },
+      { title: "Şifre Sıfırlama — SüperCep" },
       {
         name: "description",
-        content: "SİLVAN CEBİMDE hesabınız için yeni bir şifre belirleyin.",
+        content: "SüperCep hesabınız için yeni bir şifre belirleyin.",
       },
-      { property: "og:title", content: "Şifre Sıfırlama — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Şifre Sıfırlama — SüperCep" },
       { property: "og:description", content: "Yeni şifrenizi güvenle belirleyin." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

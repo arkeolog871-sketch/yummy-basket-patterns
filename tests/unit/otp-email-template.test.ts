@@ -8,7 +8,7 @@ describe("OTP email templates", () => {
   it("embeds the 6-digit code in the signup mail body", async () => {
     const html = await render(
       React.createElement(SignupEmail, {
-        siteName: "SİLVAN CEBİMDE",
+        siteName: "SüperCep",
         siteUrl: "https://uygulamamcebimde.online",
         recipient: "ada@example.com",
         confirmationUrl: "https://uygulamamcebimde.online",
@@ -23,7 +23,7 @@ describe("OTP email templates", () => {
   it("embeds the login code and does not print empty boxes", async () => {
     const html = await render(
       React.createElement(MagicLinkEmail, {
-        siteName: "SİLVAN CEBİMDE",
+        siteName: "SüperCep",
         confirmationUrl: "https://uygulamamcebimde.online",
         token: "998877",
       }),
@@ -31,7 +31,7 @@ describe("OTP email templates", () => {
     expect(html).toContain("998877");
     const empty = await render(
       React.createElement(MagicLinkEmail, {
-        siteName: "SİLVAN CEBİMDE",
+        siteName: "SüperCep",
         confirmationUrl: "https://uygulamamcebimde.online",
       }),
     );

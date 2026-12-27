@@ -1,4 +1,4 @@
-# SİLVAN CEBİMDE Android wrapper
+# SüperCep Android wrapper
 
 This folder is the production Android client. It is a native WebView wrapper (not Capacitor) so the TanStack Start server functions, Supabase session, auth, and orders keep running on https://uygulamamcebimde.online/. Bundling a local `www` folder would show a blank screen because those server routes are not in the APK.
 

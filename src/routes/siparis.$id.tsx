@@ -31,12 +31,12 @@ const CANCEL_WINDOW_MS = 4 * 60 * 1000;
 export const Route = createFileRoute("/siparis/$id")({
   head: () => ({
     meta: [
-      { title: "Sipariş durumu — SİLVAN CEBİMDE" },
+      { title: "Sipariş durumu — SüperCep" },
       {
         name: "description",
         content: "Siparişinizin hazırlanma ve teslimat durumunu adım adım takip edin.",
       },
-      { property: "og:title", content: "Sipariş durumu — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Sipariş durumu — SüperCep" },
       { property: "og:description", content: "Siparişinizin durumunu canlı olarak takip edin." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

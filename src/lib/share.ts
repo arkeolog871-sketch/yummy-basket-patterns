@@ -61,7 +61,7 @@ export function businessShareDescription(
 ): string {
   const parts: string[] = [];
   const tagline = business.tagline?.trim();
-  parts.push(tagline || business.category?.trim() || `${business.name} SİLVAN CEBİMDE'de`);
+  parts.push(tagline || business.category?.trim() || `${business.name} SüperCep'te`);
   const menu = items
     .map((item) => item.name.trim())
     .filter(Boolean)
@@ -144,14 +144,14 @@ export function businessShareCardUrl(
  * açar (src/routes/uygulama.tsx). Önizleme görseli public/share altında.
  */
 export const APP_SHARE_URL = `${PRODUCTION_OAUTH_ORIGIN}/uygulama`;
-export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/silvan-cebimde-sehriniz-cebinizde.jpg`;
+export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/supercep-sehriniz-cebinizde.jpg`;
 export const APP_SHARE_DESCRIPTION =
   "Silvan'ın yerel işletmeleri tek uygulamada: menüler, sipariş ve iletişim. Google Play ve App Store'da.";
 
 export function appSharePayload(): SharePayload {
   return {
-    title: "SİLVAN CEBİMDE",
-    text: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada",
+    title: "SüperCep",
+    text: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada",
     url: APP_SHARE_URL,
   };
 }

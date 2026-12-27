@@ -1,4 +1,4 @@
-# Silvan cebimde
+# SüperCep
 
 yemek sepeti hangi şablonu kullanıyort
 

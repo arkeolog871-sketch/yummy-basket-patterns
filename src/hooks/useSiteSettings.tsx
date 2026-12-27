@@ -49,7 +49,7 @@ export type FooterContent = {
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   id: "global",
-  brand_name: "SİLVAN CEBİMDE",
+  brand_name: "SüperCep",
   ...themeHexColumns(TURQUOISE_SEED),
   logo_url: null,
   favicon_url: null,

@@ -136,7 +136,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "google-site-verification",
         content: "R9lKYGQaY-RnD221gTUSxMJq0PXKpnXEd9L71M-88v0",
       },
-      { title: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada" },
+      { title: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada" },
       {
         name: "description",
         content: "Silvan'daki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
@@ -146,9 +146,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { name: "apple-mobile-web-app-title", content: "SİLVAN CEBİMDE" },
+      { name: "apple-mobile-web-app-title", content: "SüperCep" },
       { name: "format-detection", content: "telephone=yes" },
-      { property: "og:title", content: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada" },
+      { property: "og:title", content: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada" },
       {
         property: "og:description",
         content: "Silvan'daki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",

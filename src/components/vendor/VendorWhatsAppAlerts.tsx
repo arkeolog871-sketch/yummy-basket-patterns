@@ -9,7 +9,7 @@ import { getVendorWhatsAppSettings, setVendorWhatsAppAlerts } from "@/lib/vendor
 /**
  * İşletme panelinde "WhatsApp'tan sipariş bildirimi" ayarı. Telefon bildirimi
  * ulaşmayan işletmeler için yedek kanal: yeni siparişte kayıtlı numaraya
- * SİLVAN CEBİMDE hesabından mesaj gelir.
+ * SüperCep hesabından mesaj gelir.
  */
 export function VendorWhatsAppAlerts() {
   const queryClient = useQueryClient();
@@ -47,8 +47,8 @@ export function VendorWhatsAppAlerts() {
           <p className="mt-0.5 text-sm text-muted-foreground">
             Yeni sipariş geldiğinde{" "}
             {phoneLabel ? <strong className="text-foreground">{phoneLabel}</strong> : "numaranıza"}{" "}
-            SİLVAN CEBİMDE (0850 885 43 98) hesabından WhatsApp mesajı gelir. Telefon bildirimi
-            gelmese de siparişi kaçırmazsınız.
+            SüperCep (0850 885 43 98) hesabından WhatsApp mesajı gelir. Telefon bildirimi gelmese de
+            siparişi kaçırmazsınız.
           </p>
           {settings.isSuccess && !phoneLabel ? (
             <p className="mt-2 text-xs text-destructive">
