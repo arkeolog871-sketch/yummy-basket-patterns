@@ -20,7 +20,7 @@ export function FooterContact() {
   const telefonNumarasi = toTelNumber(phone);
   const telHref = telefonNumarasi ? `tel:${telefonNumarasi}` : undefined;
   const display = formatPhoneDisplay(phone);
-  const mailHref = gmailComposeHref(email, "SİLVAN CEBİMDE hakkında");
+  const mailHref = gmailComposeHref(email, "SüperCep hakkında");
 
   function handleCall(event: MouseEvent<HTMLAnchorElement>) {
     if (!telHref) return;

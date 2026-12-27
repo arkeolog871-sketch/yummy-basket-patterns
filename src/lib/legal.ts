@@ -95,7 +95,7 @@ const OPTIONAL_TOKENS: LegalToken[] = [
  */
 export const NO_COMPANY_MARK = "[şirket-yok] ";
 
-const BRAND = "SİLVAN CEBİMDE";
+const BRAND = "SüperCep";
 const U = "Son güncelleme: 24 Eylül 2026";
 /** 0850 bildirimleri kaldırıldı, WhatsApp Business duyuruları; WhatsApp'tan doğrudan sipariş ve yönlendirme kaydı (gizlilik politikası ve müşteri aydınlatması). */
 const U_WHATSAPP = "Son güncelleme: 8 Aralık 2026";

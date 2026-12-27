@@ -59,13 +59,13 @@ export const Route = createFileRoute("/restoran/$slug")({
     if (!loaderData) {
       return {
         meta: [
-          { title: "İşletme bulunamadı — SİLVAN CEBİMDE" },
+          { title: "İşletme bulunamadı — SüperCep" },
           { name: "robots", content: "noindex" },
         ],
       };
     }
     const business = loaderData.detail.restaurant;
-    const title = `${business.name} — SİLVAN CEBİMDE`;
+    const title = `${business.name} — SüperCep`;
     // Paylaşılan bağlantının önizlemesi (WhatsApp, Telegram, Facebook, X):
     // yalnızca adres ya da kapak fotoğrafı değil — sayfanın görünümü
     // (kapak, ad, puan/saat, telefon, menüden ürünler) dikey bir kart olarak.
@@ -81,7 +81,7 @@ export const Route = createFileRoute("/restoran/$slug")({
         { title },
         { name: "description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "SİLVAN CEBİMDE" },
+        { property: "og:site_name", content: "SüperCep" },
         { property: "og:url", content: shareLink },
         { property: "og:title", content: business.name },
         { property: "og:description", content: description },
@@ -138,6 +138,8 @@ function RestaurantDetail() {
   const navigate = useNavigate();
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
   const [productView, setProductView] = useState<{ id: string; photoOnly: boolean } | null>(null);
+  // Bedenli üründe müşterinin seçtiği beden (ürün kimliği → beden).
+  const [chosenSizes, setChosenSizes] = useState<Record<string, string>>({});
 
   if (!data?.restaurant) return <RestaurantNotFound />;
   const restaurant = data.restaurant;
@@ -174,9 +176,6 @@ function RestaurantDetail() {
     minOrder: Number(restaurant.min_order),
     deliveryMinutes: restaurant.delivery_minutes,
   };
-
-  // Bedenli üründe müşterinin seçtiği beden (ürün kimliği → beden).
-  const [chosenSizes, setChosenSizes] = useState<Record<string, string>>({});
 
   function add(item: {
     id: string;

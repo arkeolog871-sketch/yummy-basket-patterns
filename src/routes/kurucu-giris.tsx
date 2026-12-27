@@ -19,13 +19,13 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/kurucu-giris")({
   head: () => ({
     meta: [
-      { title: "Sayfa Yöneticisi Girişi — SİLVAN CEBİMDE" },
+      { title: "Sayfa Yöneticisi Girişi — SüperCep" },
       {
         name: "description",
         content:
-          "SİLVAN CEBİMDE sayfa yöneticisi yönetim portalına iki adımlı doğrulamalı güvenli giriş.",
+          "SüperCep sayfa yöneticisi yönetim portalına iki adımlı doğrulamalı güvenli giriş.",
       },
-      { property: "og:title", content: "Sayfa Yöneticisi Girişi — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Sayfa Yöneticisi Girişi — SüperCep" },
       { property: "og:description", content: "Sayfa yöneticisi yönetim portalı girişi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -30,13 +30,13 @@ export const Route = createFileRoute("/hesabim")({
   },
   head: () => ({
     meta: [
-      { title: "Hesabım — SİLVAN CEBİMDE" },
+      { title: "Hesabım — SüperCep" },
       {
         name: "description",
         content:
           "Kişisel bilgilerinizi düzenleyin, sipariş geçmişinizi ve adreslerinizi yönetin, hesabınızın silinmesini talep edin.",
       },
-      { property: "og:title", content: "Hesabım — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Hesabım — SüperCep" },
       {
         property: "og:description",
         content: "Kişisel bilgiler, siparişler, adresler ve hesap yönetimi tek yerde.",

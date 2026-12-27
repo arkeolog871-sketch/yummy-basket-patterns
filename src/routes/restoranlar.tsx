@@ -74,13 +74,13 @@ export const Route = createFileRoute("/restoranlar")({
   ),
   head: () => ({
     meta: [
-      { title: "İşletmeler — SİLVAN CEBİMDE" },
+      { title: "İşletmeler — SüperCep" },
       {
         name: "description",
         content:
           "Silvan'daki işletmeleri arayın; kategoriye, açık olanlara, sipariş alanlara ve adrese gelenlere göre süzün.",
       },
-      { property: "og:title", content: "İşletmeler — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "İşletmeler — SüperCep" },
       {
         property: "og:description",
         content: "Silvan'daki yerel işletmeleri kategoriye ve ihtiyacınıza göre bulun.",

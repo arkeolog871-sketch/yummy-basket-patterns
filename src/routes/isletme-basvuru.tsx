@@ -70,13 +70,13 @@ import {
 export const Route = createFileRoute("/isletme-basvuru")({
   head: () => ({
     meta: [
-      { title: "İşletme Başvurusu — SİLVAN CEBİMDE" },
+      { title: "İşletme Başvurusu — SüperCep" },
       {
         name: "description",
         content:
-          "İşletmenizi SİLVAN CEBİMDE'de yayınlamak için başvuru formunu doldurun; kurucu onayından sonra vitrinde yer alın.",
+          "İşletmenizi SüperCep'te yayınlamak için başvuru formunu doldurun; kurucu onayından sonra vitrinde yer alın.",
       },
-      { property: "og:title", content: "İşletme Başvurusu — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "İşletme Başvurusu — SüperCep" },
       {
         property: "og:description",
         content: "İşletmenizi platforma eklemek için başvurunuzu gönderin.",

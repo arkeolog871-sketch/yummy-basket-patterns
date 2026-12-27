@@ -66,7 +66,7 @@ if (config) {
     "<key>URL</key>",
     "https://uygulamamcebimde.online/",
     "com.apple.webClip.managed",
-    "SİLVAN CEBİMDE",
+    "SüperCep",
   ]) {
     if (!config.includes(needle)) failures.push(`mobileconfig: missing ${JSON.stringify(needle)}`);
   }

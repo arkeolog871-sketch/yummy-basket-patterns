@@ -2,7 +2,7 @@
 
 ## Core
 
-Türkçe arayüz, marka: SİLVAN CEBİMDE (site_settings üzerinden dinamik). Ödemeler yalnızca kapıda ödeme.
+Türkçe arayüz, marka: SüperCep (site_settings üzerinden dinamik). Ödemeler yalnızca kapıda ödeme.
 Roller: kurucu (tam yetki), işletme/vendor (yalnızca kendi işletmesi), müşteri. Roller user_roles tablosunda.
 
 ## Memories

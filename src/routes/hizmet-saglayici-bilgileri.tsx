@@ -8,9 +8,9 @@ export const Route = createFileRoute("/hizmet-saglayici-bilgileri")({
   loader: ({ context }) => preloadPlatformIdentity(context.queryClient),
   head: () => ({
     meta: [
-      { title: `${doc.title} — SİLVAN CEBİMDE` },
+      { title: `${doc.title} — SüperCep` },
       { name: "description", content: doc.description },
-      { property: "og:title", content: `${doc.title} — SİLVAN CEBİMDE` },
+      { property: "og:title", content: `${doc.title} — SüperCep` },
       { property: "og:description", content: doc.description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

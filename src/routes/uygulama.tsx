@@ -24,16 +24,16 @@ const redirectScript = `(function(){try{var w=window;if(w.SilvanNative||(w.Capac
 export const Route = createFileRoute("/uygulama")({
   head: () => ({
     meta: [
-      { title: "SİLVAN CEBİMDE uygulamasını indir" },
+      { title: "SüperCep uygulamasını indir" },
       {
         name: "description",
         content:
-          "SİLVAN CEBİMDE uygulamasını Google Play veya App Store'dan indirin. Silvan'ın yerel işletmeleri tek uygulamada.",
+          "SüperCep uygulamasını Google Play veya App Store'dan indirin. Silvan'ın yerel işletmeleri tek uygulamada.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "SİLVAN CEBİMDE" },
+      { property: "og:site_name", content: "SüperCep" },
       { property: "og:url", content: APP_SHARE_URL },
-      { property: "og:title", content: "SİLVAN CEBİMDE uygulamasını indir" },
+      { property: "og:title", content: "SüperCep uygulamasını indir" },
       { property: "og:description", content: APP_SHARE_DESCRIPTION },
       { property: "og:image", content: APP_SHARE_IMAGE },
       { property: "og:image:type", content: "image/jpeg" },
@@ -69,13 +69,13 @@ function UygulamaPage() {
     <div className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center px-4 py-12 text-center">
       <img
         src="/app-icon-192.png"
-        alt="SİLVAN CEBİMDE"
+        alt="SüperCep"
         width={88}
         height={88}
         className="size-22 rounded-[24px] shadow-card"
       />
       <h1 className="font-display mt-5 text-3xl font-semibold tracking-tight">
-        SİLVAN CEBİMDE uygulaması
+        SüperCep uygulaması
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
         Silvan'ın yerel işletmeleri tek uygulamada: ürünler, hizmetler, sipariş ve iletişim.

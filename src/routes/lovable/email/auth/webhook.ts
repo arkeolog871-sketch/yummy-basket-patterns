@@ -9,7 +9,7 @@ import { EmailChangeEmail } from "@/lib/email-templates/email-change";
 import { ReauthenticationEmail } from "@/lib/email-templates/reauthentication";
 
 // Configuration
-const SITE_NAME = "SİLVAN CEBİMDE";
+const SITE_NAME = "SüperCep";
 // Projenin doğrulanmış gönderici alan adı (Cloud → Emails ile eşleşmeli).
 const SENDER_DOMAIN = "notify.uygulamamcebimde.online";
 const ROOT_DOMAIN = "uygulamamcebimde.online";

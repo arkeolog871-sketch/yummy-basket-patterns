@@ -6,7 +6,7 @@ export const Route = createFileRoute("/$")({
   },
   head: () => ({
     meta: [
-      { title: "Sayfa bulunamadı — SİLVAN CEBİMDE" },
+      { title: "Sayfa bulunamadı — SüperCep" },
       { name: "robots", content: "noindex" },
       {
         name: "description",

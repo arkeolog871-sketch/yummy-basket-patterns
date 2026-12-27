@@ -7,10 +7,7 @@ const doc = LEGAL_DOCUMENTS.privacy;
 export const Route = createFileRoute("/gizlilik-politikasi")({
   loader: ({ context }) => preloadPlatformIdentity(context.queryClient),
   head: () => ({
-    meta: [
-      { title: `${doc.title} — SİLVAN CEBİMDE` },
-      { name: "description", content: doc.description },
-    ],
+    meta: [{ title: `${doc.title} — SüperCep` }, { name: "description", content: doc.description }],
   }),
   component: () => <LegalDocumentPage docId="privacy" />,
 });

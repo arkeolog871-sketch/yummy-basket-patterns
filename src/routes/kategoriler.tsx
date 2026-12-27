@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/kategoriler")({
   head: () => ({
     meta: [
-      { title: "Kategoriler — SİLVAN CEBİMDE" },
+      { title: "Kategoriler — SüperCep" },
       { name: "description", content: "Yerel işletmeleri kategorilerine göre keşfedin: yemek, market, giyim, usta, taksi ve daha fazlası." },
-      { property: "og:title", content: "Kategoriler — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Kategoriler — SüperCep" },
       { property: "og:description", content: "İhtiyacınız olan işletmeyi kategori seçerek bulun." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

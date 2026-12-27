@@ -5,7 +5,7 @@ import { MagicLinkEmail } from "@/lib/email-templates/magic-link";
 import { SignupEmail } from "@/lib/email-templates/signup";
 import { EMAIL_SEND_FAILED_MESSAGE, type OtpEmailPurpose } from "@/lib/otp";
 
-const SITE_NAME = "SİLVAN CEBİMDE";
+const SITE_NAME = "SüperCep";
 const SENDER_DOMAIN = "notify.uygulamamcebimde.online";
 const ROOT_DOMAIN = "uygulamamcebimde.online";
 const SITE_URL = `https://${ROOT_DOMAIN}`;

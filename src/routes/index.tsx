@@ -75,13 +75,13 @@ export const Route = createFileRoute("/")({
   ),
   head: () => ({
     meta: [
-      { title: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada" },
+      { title: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada" },
       {
         name: "description",
         content:
           "Silvan'daki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
-      { property: "og:title", content: "SİLVAN CEBİMDE — Silvan'ın yerel işletmeleri tek uygulamada" },
+      { property: "og:title", content: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {

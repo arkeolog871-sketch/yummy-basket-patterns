@@ -11,9 +11,9 @@ export const Route = createFileRoute("/yasal/$slug")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: `${loaderData?.title ?? "Yasal"} — SİLVAN CEBİMDE` },
+      { title: `${loaderData?.title ?? "Yasal"} — SüperCep` },
       { name: "description", content: loaderData?.description ?? "" },
-      { property: "og:title", content: `${loaderData?.title ?? "Yasal"} — SİLVAN CEBİMDE` },
+      { property: "og:title", content: `${loaderData?.title ?? "Yasal"} — SüperCep` },
       { property: "og:description", content: loaderData?.description ?? "" },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },

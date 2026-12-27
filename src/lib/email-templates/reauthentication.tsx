@@ -11,7 +11,7 @@ interface ReauthenticationEmailProps {
 
 export const ReauthenticationEmail = ({
   token,
-  siteName = "SİLVAN CEBİMDE",
+  siteName = "SüperCep",
 }: ReauthenticationEmailProps) => (
   <>
     <Preview>{siteName} doğrulama kodunuz</Preview>

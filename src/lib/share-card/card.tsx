@@ -429,7 +429,7 @@ export function ShareCard({ data }: { data: ShareCardData }) {
             />
           ) : null}
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 32, fontWeight: 800 }}>SİLVAN CEBİMDE</span>
+            <span style={{ fontSize: 32, fontWeight: 800 }}>SüperCep</span>
             <span style={{ fontSize: 24, color: "#e8dcc4" }}>{data.host}</span>
           </div>
         </div>

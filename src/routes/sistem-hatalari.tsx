@@ -16,13 +16,13 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/sistem-hatalari")({
   head: () => ({
     meta: [
-      { title: "Sistem Hataları — SİLVAN CEBİMDE" },
+      { title: "Sistem Hataları — SüperCep" },
       {
         name: "description",
         content:
           "Sayfa yöneticisi paneli sistem hata kayıtları: uygulamada oluşan çalışma zamanı hatalarını görüntüleyin, çözüldü olarak işaretleyin veya silin.",
       },
-      { property: "og:title", content: "Sistem Hataları — SİLVAN CEBİMDE" },
+      { property: "og:title", content: "Sistem Hataları — SüperCep" },
       {
         property: "og:description",
         content: "Uygulamada oluşan sistem hatalarının sayfa yöneticisi görünümü.",
