@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ClipboardList, MapPin, ShieldCheck, Store, User } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, ClipboardList, LogOut, MapPin, ShieldCheck, Store, User } from "lucide-react";
+import { toast } from "sonner";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { AddressesSection } from "@/components/account/AddressesSection";
 import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
@@ -15,6 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMyProfile } from "@/lib/profile.functions";
 import { useAccess } from "@/hooks/useAccess";
 import { shouldShowFounderAccountChooser, usesBusinessPanelAsAccount } from "@/lib/account-navigation";
+import { supabase } from "@/integrations/supabase/client";
+import { toPublicErrorMessage } from "@/lib/public-error";
 
 const TABS = ["profil", "siparisler", "adresler", "hesap"] as const;
 type AccountTab = (typeof TABS)[number];
@@ -185,6 +188,45 @@ function FounderAccountHome() {
   );
 }
 
+function SignOutSection() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState(false);
+
+  async function handleSignOut() {
+    setPending(true);
+    try {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      await supabase.auth.signOut();
+      await navigate({ to: "/auth", replace: true });
+    } catch (error) {
+      toast.error(toPublicErrorMessage(error, "Çıkış yapılamadı. Lütfen tekrar deneyin."));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card">
+      <p className="font-semibold">Oturum</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Bu cihazdaki hesabınızdan çıkış yapın. Ardından isterseniz başka bir hesapla giriş yapabilirsiniz.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="mt-4 rounded-full"
+        disabled={pending}
+        onClick={() => void handleSignOut()}
+      >
+        <LogOut className="size-4" />
+        {pending ? "Çıkış yapılıyor…" : "Çıkış yap"}
+      </Button>
+    </section>
+  );
+}
+
 function AccountPage() {
   const { sekme } = Route.useSearch();
   const navigate = useNavigate({ from: "/hesabim" });
@@ -297,6 +339,7 @@ function AccountPage() {
           </section>
 
           <PrivacyCenterSection />
+          <SignOutSection />
           <DeleteAccountSection />
         </TabsContent>
       </Tabs>

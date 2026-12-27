@@ -138,3 +138,7 @@
 - [x] Düzeni koruyarak turkuaz palet uygulandı, önceki palet kurucu Görünüm bölümünde hazır şablon olarak korundu.
 - [x] 53 palet/gezinme/geçmiş testi ve derleme geçti; telefonda ana sayfa, kategoriler ve sepet geçmişi doğrulandı.
 - [ ] Kurucu panelinde şablon seçimi ve kaydını gerçek oturumla doğrulama (engel: önizleme oturumu ikinci doğrulama adımını geçmedi).
+
+## Proje izleme: müşteri gezinmesi (27 Aralık 2026)
+- [x] Bilgisayar ve tablette Ana sayfa, Kategoriler, Sepet ve oturuma göre Hesabım/Giriş yap bağlantıları; üstteki yalnız-paylaşma düzeni korunur.
+- [x] Hesabım → Hesap bölümünde müşteri çıkışı; geçici müşteri hesabıyla giriş ekranına dönüş doğrulandı.

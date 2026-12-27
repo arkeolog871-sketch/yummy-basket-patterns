@@ -9,17 +9,51 @@ export function showBottomNavigation(pathname: string): boolean {
     || pathname.startsWith("/restoran/") || pathname.startsWith("/siparis/");
 }
 
-export function BottomNavigation() {
+function useCustomerNavigationItems(loginForGuest = false) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const homeCategory = useRouterState({ select: (state) => state.location.search["kategori"] });
   const { itemCount } = useCart();
   const access = useAccess();
+  const guestLogin = loginForGuest && access.role === "guest";
   const items = [
     { to: "/", label: "Ana sayfa", icon: House, active: pathname === "/" && !homeCategory },
     { to: "/kategoriler", label: "Kategoriler", icon: LayoutGrid, active: pathname === "/kategoriler" || (pathname === "/" && Boolean(homeCategory)) || pathname === "/restoranlar" || pathname.startsWith("/restoran/") },
     { to: "/sepet", label: "Sepet", icon: ShoppingCart, active: pathname === "/sepet" || pathname === "/odeme" },
-    { to: access.accountPath, label: "Hesabım", icon: UserRound, active: ["/hesabim", "/auth", "/adreslerim", "/siparislerim"].includes(pathname) || pathname.startsWith("/siparis/") },
+    { to: guestLogin ? "/auth" : access.accountPath, label: guestLogin ? "Giriş yap" : "Hesabım", icon: UserRound, active: ["/hesabim", "/auth", "/adreslerim", "/siparislerim"].includes(pathname) || pathname.startsWith("/siparis/") },
   ] as const;
+
+  return { items, itemCount };
+}
+
+/** Desktop/tablet entry points without restoring the removed top-bar account menu. */
+export function DesktopCustomerNavigation() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { items } = useCustomerNavigationItems(true);
+
+  if (!showBottomNavigation(pathname)) return null;
+
+  return (
+    <nav aria-label="Masaüstü gezinme" className="hidden border-t border-border/60 bg-background md:block">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-center gap-2 px-4 py-2">
+        {items.map(({ to, label, icon: Icon, active }) => (
+          <Link
+            key={to}
+            to={to}
+            search={{}}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+          >
+            <Icon className="size-4" strokeWidth={active ? 2.5 : 1.8} aria-hidden="true" />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+export function BottomNavigation() {
+  const { items, itemCount } = useCustomerNavigationItems();
 
   return (
     <nav aria-label="Alt gezinme" className="customer-bottom-navigation fixed inset-x-0 bottom-0 z-30 shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground md:hidden">

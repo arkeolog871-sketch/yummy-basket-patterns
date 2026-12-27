@@ -13,6 +13,7 @@ import { useServiceAreas, areaLabel } from "@/hooks/useTaxonomy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShareAppButton } from "@/components/share/ShareAppButton";
+import { DesktopCustomerNavigation } from "@/components/layout/BottomNavigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -226,6 +227,7 @@ export function Header() {
 
         </div>
       </div>
+      <DesktopCustomerNavigation />
     </header>
   );
 }
