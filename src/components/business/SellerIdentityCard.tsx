@@ -196,7 +196,7 @@ export function SellerIdentityFields({
             <Label htmlFor={`${idPrefix}-tax-office`}>Vergi dairesi</Label>
             <Input
               id={`${idPrefix}-tax-office`}
-              placeholder="ör. Silvan"
+              placeholder="ör. Kadıköy"
               value={form.tax_office}
               onChange={(event) => set("tax_office", event.target.value)}
             />

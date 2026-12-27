@@ -727,8 +727,8 @@ const LivePreviewCard = forwardRef<
       <div className="grid gap-6 p-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div>
           <p className="preview-kicker">Header · {FONT_FAMILIES[form.headingFontFamily].label}</p>
-          <h1>Mahalleniz hazır, kapınıza geliyor</h1>
-          <h2>Silvan&apos;ın işletmeleri tek uygulamada</h2>
+          <h1>Mahallen, tek uygulamada</h1>
+          <h2>Mahallenin esnafı tek uygulamada</h2>
           <h3>Öne çıkan kategoriler</h3>
           <h4>Restoran, market ve daha fazlası</h4>
           <p>

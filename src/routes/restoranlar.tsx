@@ -78,12 +78,12 @@ export const Route = createFileRoute("/restoranlar")({
       {
         name: "description",
         content:
-          "Silvan'daki işletmeleri arayın; kategoriye, açık olanlara, sipariş alanlara ve adrese gelenlere göre süzün.",
+          "Yakınınızdaki işletmeleri arayın; kategoriye, açık olanlara, sipariş alanlara ve adrese gelenlere göre süzün.",
       },
       { property: "og:title", content: "İşletmeler — SüperCep" },
       {
         property: "og:description",
-        content: "Silvan'daki yerel işletmeleri kategoriye ve ihtiyacınıza göre bulun.",
+        content: "Yakınınızdaki yerel işletmeleri kategoriye ve ihtiyacınıza göre bulun.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

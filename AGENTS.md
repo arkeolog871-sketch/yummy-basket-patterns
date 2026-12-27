@@ -60,6 +60,9 @@ SüperCep'ten. Bilerek DEĞİŞMEYENLER, yeniden adlandırma: alan adı
 Kurulu uygulamalar ve mağaza güncellemeleri bunlara bağlı. Meta'da onaylı
 WhatsApp şablonunun metni de Meta'dakiyle aynı kalmalı (`src/lib/whatsapp.ts`).
 
+- Ulusal dil (27 Aralık 2026, sahibin kararı): genel tanıtım metinlerinde şehir adı
+  geçmez ("Mahallenin esnafı tek uygulamada", "Mahallen, tek uygulamada"). Bölge
+  adları yalnız gerçek veriden gelir (seçili bölge, işletme adresi).
 - Lovable kredisi harcatan hiçbir işlem (ajana mesaj, yeni proje) sahibin açık
   onayı olmadan yapılmaz.
 

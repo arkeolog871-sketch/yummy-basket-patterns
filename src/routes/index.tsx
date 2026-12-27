@@ -75,19 +75,19 @@ export const Route = createFileRoute("/")({
   ),
   head: () => ({
     meta: [
-      { title: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada" },
+      { title: "SüperCep — Mahallenin esnafı tek uygulamada" },
       {
         name: "description",
         content:
-          "Silvan'daki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
+          "Yakınınızdaki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
-      { property: "og:title", content: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada" },
+      { property: "og:title", content: "SüperCep — Mahallenin esnafı tek uygulamada" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
         content:
-          "Silvan'daki yerel işletmeleri tek yerde bulun; arayın, WhatsApp'tan yazın veya sipariş verin.",
+          "Yakınınızdaki yerel işletmeleri tek yerde bulun; arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
     ],
   }),
