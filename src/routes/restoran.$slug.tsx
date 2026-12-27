@@ -138,6 +138,8 @@ function RestaurantDetail() {
   const navigate = useNavigate();
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
   const [productView, setProductView] = useState<{ id: string; photoOnly: boolean } | null>(null);
+  // Bedenli üründe müşterinin seçtiği beden (ürün kimliği → beden).
+  const [chosenSizes, setChosenSizes] = useState<Record<string, string>>({});
 
   if (!data?.restaurant) return <RestaurantNotFound />;
   const restaurant = data.restaurant;
@@ -174,9 +176,6 @@ function RestaurantDetail() {
     minOrder: Number(restaurant.min_order),
     deliveryMinutes: restaurant.delivery_minutes,
   };
-
-  // Bedenli üründe müşterinin seçtiği beden (ürün kimliği → beden).
-  const [chosenSizes, setChosenSizes] = useState<Record<string, string>>({});
 
   function add(item: {
     id: string;
