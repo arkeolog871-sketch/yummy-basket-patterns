@@ -52,7 +52,7 @@ Aynı kurallar Lovable'ın proje bilgisine (project knowledge) de yazıldı.
 
 ## Uygulama adı: SüperCep (27 Aralık 2026, sahibin kararı)
 
-Görünen ad "SüperCep" (eskisi "SüperCep"); ekler: SüperCep'e, SüperCep'te,
+Görünen ad "SüperCep" (eskisi "Silvan Cebimde"); ekler: SüperCep'e, SüperCep'te,
 SüperCep'ten. Bilerek DEĞİŞMEYENLER, yeniden adlandırma: alan adı
 `uygulamamcebimde.online`, iletişim e-postası, uygulama kimlikleri
 (`online.uygulamamcebimde.app`), tarayıcı kimliğindeki `SilvanCebimde` işareti,
