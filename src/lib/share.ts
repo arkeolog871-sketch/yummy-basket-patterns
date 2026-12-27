@@ -144,14 +144,14 @@ export function businessShareCardUrl(
  * açar (src/routes/uygulama.tsx). Önizleme görseli public/share altında.
  */
 export const APP_SHARE_URL = `${PRODUCTION_OAUTH_ORIGIN}/uygulama`;
-export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/supercep-sehriniz-cebinizde.jpg`;
+export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/supercep-mahallen-tek-uygulamada.jpg`;
 export const APP_SHARE_DESCRIPTION =
-  "Silvan'ın yerel işletmeleri tek uygulamada: menüler, sipariş ve iletişim. Google Play ve App Store'da.";
+  "Mahallenin esnafı tek uygulamada: menüler, sipariş ve iletişim. Google Play ve App Store'da.";
 
 export function appSharePayload(): SharePayload {
   return {
     title: "SüperCep",
-    text: "SüperCep — Silvan'ın yerel işletmeleri tek uygulamada",
+    text: "SüperCep — Mahallenin esnafı tek uygulamada",
     url: APP_SHARE_URL,
   };
 }

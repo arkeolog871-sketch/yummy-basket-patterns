@@ -32,7 +32,7 @@ export const Route = createFileRoute("/reklam/$id")({
         meta: [{ title: "Kampanya bulunamadı — SüperCep" }, { name: "robots", content: "noindex" }],
       };
     }
-    const description = (ad.body.trim() || ad.business?.name || "Silvan'da kampanya").slice(0, 160);
+    const description = (ad.body.trim() || ad.business?.name || "SüperCep'te kampanya").slice(0, 160);
     const image = absoluteImage(ad.image_url);
     return {
       meta: [
