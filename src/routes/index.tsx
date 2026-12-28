@@ -75,19 +75,19 @@ export const Route = createFileRoute("/")({
   ),
   head: () => ({
     meta: [
-      { title: "SüperCep — Mahallenin esnafı tek uygulamada" },
+      { title: "SüperCep — Şehrin cebinde" },
       {
         name: "description",
         content:
-          "Yakınınızdaki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
+          "Şehrinizdeki işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
-      { property: "og:title", content: "SüperCep — Mahallenin esnafı tek uygulamada" },
+      { property: "og:title", content: "SüperCep — Şehrin cebinde" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         property: "og:description",
         content:
-          "Yakınınızdaki yerel işletmeleri tek yerde bulun; arayın, WhatsApp'tan yazın veya sipariş verin.",
+          "Şehrinizdeki işletmeleri tek yerde bulun; arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
     ],
   }),

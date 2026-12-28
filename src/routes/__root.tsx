@@ -136,10 +136,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "google-site-verification",
         content: "R9lKYGQaY-RnD221gTUSxMJq0PXKpnXEd9L71M-88v0",
       },
-      { title: "SüperCep — Mahallenin esnafı tek uygulamada" },
+      { title: "SüperCep — Şehrin cebinde" },
       {
         name: "description",
-        content: "Yakınınızdaki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
+        content: "Şehrinizdeki işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
       // Sayfa zemini (krem); tema yüklenince useSiteSettings koyu/açık zemine çeker.
       { name: "theme-color", content: "#f4edda" },
@@ -148,10 +148,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "SüperCep" },
       { name: "format-detection", content: "telephone=yes" },
-      { property: "og:title", content: "SüperCep — Mahallenin esnafı tek uygulamada" },
+      { property: "og:title", content: "SüperCep — Şehrin cebinde" },
       {
         property: "og:description",
-        content: "Yakınınızdaki yerel işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
+        content: "Şehrinizdeki işletmeleri tek yerde bulun: yemek, market, giyim, usta, taksi ve daha fazlası. İşletmeyi arayın, WhatsApp'tan yazın veya sipariş verin.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

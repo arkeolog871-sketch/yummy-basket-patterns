@@ -144,14 +144,14 @@ export function businessShareCardUrl(
  * açar (src/routes/uygulama.tsx). Önizleme görseli public/share altında.
  */
 export const APP_SHARE_URL = `${PRODUCTION_OAUTH_ORIGIN}/uygulama`;
-export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/supercep-mahallen-tek-uygulamada.jpg`;
+export const APP_SHARE_IMAGE = `${PRODUCTION_OAUTH_ORIGIN}/share/supercep-sehrin-cebinde.jpg`;
 export const APP_SHARE_DESCRIPTION =
-  "Mahallenin esnafı tek uygulamada: menüler, sipariş ve iletişim. Google Play ve App Store'da.";
+  "Şehrinde ne ararsan cebinde: menüler, sipariş ve iletişim. Google Play ve App Store'da.";
 
 export function appSharePayload(): SharePayload {
   return {
     title: "SüperCep",
-    text: "SüperCep — Mahallenin esnafı tek uygulamada",
+    text: "SüperCep — Şehrin cebinde",
     url: APP_SHARE_URL,
   };
 }
