@@ -411,6 +411,8 @@ export const listAdminData = createServerFn({ method: "GET" })
       // kataloğu çekmiyor — her işletmenin binlerce ürünü olabileceğinden
       // listBusinessCatalog ile tek işletme seçildiğinde ayrıca çekiliyor.
       const CATALOG_LIMIT = 1000;
+      const ORDER_COLUMNS =
+        "id, restaurant_id, status, payment_status, total, recipient_name, phone, street, district, city, created_at, restaurants(name)";
       const [businesses, orders] = await Promise.all([
         // Panel, müşterinin gördüğü etkin sırayla dizilir ki yukarı/aşağı
         // taşıma sezgisel olsun: elle sıra (NULL en sona), sonra puan, sonra ad.
@@ -423,11 +425,10 @@ export const listAdminData = createServerFn({ method: "GET" })
           .limit(CATALOG_LIMIT),
         supabaseAdmin
           .from("orders")
-          .select(
-            "id, restaurant_id, status, payment_status, total, recipient_name, phone, street, district, city, created_at, restaurants(name)",
-          )
+          .select(ORDER_COLUMNS)
           .order("created_at", { ascending: false })
-          .limit(50),
+          // Bölge yöneticisinin siparişleri aşağıda kendi işletmeleriyle çekilir.
+          .limit(access.isOwner ? 50 : 1),
       ]);
 
       const firstError = businesses.error ?? orders.error ?? null;
@@ -443,10 +444,11 @@ export const listAdminData = createServerFn({ method: "GET" })
       }
       // Ada göre değil kimliğe göre süzülür: başka bölgede aynı adlı bir işletme
       // varsa onun siparişleri bölge yöneticisine görünmesin.
-      const allowedIds = new Set(visibleBusinesses.map((business) => business.id));
-      const visibleOrders = (orders.data ?? []).filter((order) =>
-        allowedIds.has(order.restaurant_id),
-      );
+      const { loadRegionOrders } = await import("./region-overview.server");
+      const visibleOrders = (await loadRegionOrders(
+        visibleBusinesses.map((business) => business.id),
+        ORDER_COLUMNS,
+      )) as unknown as NonNullable<typeof orders.data>;
       return { businesses: visibleBusinesses, orders: visibleOrders };
     }),
   );
@@ -1665,3 +1667,22 @@ export const getFounderOverview = createServerFn({ method: "GET" })
       today: { users: userToday, orders: orderToday },
     };
   });
+
+/**
+ * Bölge yöneticisinin "Bugün" özeti. Kapsam istemciden alınmaz: yetkili
+ * bölgeler oturumdan, sunucuda okunur (`assertPanelAccess`).
+ */
+export const getRegionOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      const { assertPanelAccess } = await import("./founder.server");
+      const access = await assertPanelAccess(
+        context.supabase,
+        context.userId,
+        context.claims as never,
+      );
+      const { loadRegionOverview } = await import("./region-overview.server");
+      return loadRegionOverview(access);
+    }),
+  );

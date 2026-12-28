@@ -47,7 +47,8 @@ import { groupByCategory } from "@/lib/menu-groups";
 import { OverviewPanel } from "@/components/founder/OverviewPanel";
 import { BusinessCover } from "@/components/business/BusinessVisual";
 import { TodayPanel } from "@/components/founder/TodayPanel";
-import { founderSectionBadges } from "@/lib/founder-today";
+import { founderSectionBadges, regionSectionBadges } from "@/lib/founder-today";
+import { titleCaseTr } from "@/lib/title-case";
 import { getFounderOverview } from "@/lib/founder.functions";
 import { SecurityPanel } from "@/components/founder/SecurityPanel";
 import { AppearancePanel } from "@/components/founder/AppearancePanel";
@@ -70,6 +71,11 @@ import {
   StaffPushRefresher,
 } from "@/components/founder/StaffNotificationsCard";
 import { PageManagerPanel } from "@/components/founder/PageManagerPanel";
+import {
+  MyPermissionsPanel,
+  RegionTodayPanel,
+  useRegionOverview,
+} from "@/components/founder/RegionTodayPanel";
 import {
   BusinessDeleteDialog,
   type BusinessDeleteTarget,
@@ -149,6 +155,8 @@ type FounderSearch = {
   alt?: string;
   /** "1" ise yeni işletme formu açık. */
   yeni?: string;
+  /** Yetkiler sekmesinde önceden seçili kullanıcı (Kullanıcılar listesinden). */
+  kisi?: string;
 };
 
 export const Route = createFileRoute("/kurucu")({
@@ -158,7 +166,7 @@ export const Route = createFileRoute("/kurucu")({
     const next: FounderSearch = {};
     if (typeof search["bolum"] === "string" && search["bolum"]) next.bolum = search["bolum"];
     if (typeof search["sekme"] === "string" && search["sekme"]) next.sekme = search["sekme"];
-    for (const key of ["isletme", "alt", "yeni"] as const) {
+    for (const key of ["isletme", "alt", "yeni", "kisi"] as const) {
       const value = search[key];
       if (typeof value === "string" && value) next[key] = value;
       else if (typeof value === "number") next[key] = String(value);
@@ -188,6 +196,7 @@ export const Route = createFileRoute("/kurucu")({
 
 function FounderRoute() {
   const { user, loading } = useAuth();
+  const { isPageManager } = useAccess();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -196,7 +205,8 @@ function FounderRoute() {
     queryClient.clear();
     clearTwoFactorFlag();
     await supabase.auth.signOut();
-    navigate({ to: "/kurucu-giris", replace: true });
+    // Bölge yöneticisi Google/Apple ile girer; kurucu girişi onu kabul etmez.
+    navigate({ to: isPageManager ? "/auth" : "/kurucu-giris", replace: true });
   }
 
   return (
@@ -206,6 +216,7 @@ function FounderRoute() {
         loading={loading}
         email={user?.email ?? null}
         hasUser={Boolean(user)}
+        isPageManager={isPageManager}
       />
     </TwoFactorGate>
   );
@@ -265,11 +276,13 @@ function FounderShell({
   loading,
   email,
   hasUser,
+  isPageManager,
 }: {
   onSignOut: () => Promise<void>;
   loading: boolean;
   email: string | null;
   hasUser: boolean;
+  isPageManager: boolean;
 }) {
   if (loading) {
     return <div className="px-4 py-24 text-center text-sm text-muted-foreground">Yükleniyor…</div>;
@@ -288,6 +301,13 @@ function FounderShell({
         <Button asChild className="mt-6 rounded-full">
           <Link to="/kurucu-giris">Sayfa yöneticisi girişine git</Link>
         </Button>
+        <p className="mt-6 text-sm text-muted-foreground">
+          Bölge yöneticisiyseniz{" "}
+          <Link to="/auth" className="font-medium text-primary underline underline-offset-4">
+            Google veya Apple hesabınızla girin
+          </Link>
+          .
+        </p>
       </div>
     );
   }
@@ -301,7 +321,9 @@ function FounderShell({
               <img src="/logo-mark-transparent.png" alt="" className="size-10 object-contain" />
             </span>
             <div className="leading-tight">
-              <p className="font-display text-sm font-semibold">Sayfa yöneticisi çalışma alanı</p>
+              <p className="font-display text-sm font-semibold">
+                {isPageManager ? "Yönetici çalışma alanı" : "Sayfa yöneticisi çalışma alanı"}
+              </p>
               <p className="text-xs text-muted-foreground">{email}</p>
             </div>
           </div>
@@ -389,6 +411,7 @@ function FounderDashboard({
     enabled: isOwner,
     refetchInterval: 60000,
   });
+  const regionOverview = useRegionOverview(!isOwner);
   const search = Route.useSearch();
   const navigate = useNavigate();
   const sections = visibleFounderSections(isOwner);
@@ -452,17 +475,11 @@ function FounderDashboard({
             <img src="/logo-mark-transparent.png" alt="" className="size-14 object-contain" />
           </span>
           <div className="min-w-0">
-            <h1 className="text-3xl">Sayfa yöneticisi paneli</h1>
+            <h1 className="text-3xl">{isOwner ? "Sayfa yöneticisi paneli" : "Yönetici paneli"}</h1>
             <p className="text-sm text-muted-foreground">
               {isOwner
                 ? "Tema, tipografi, işletme, kategori, ürün, kullanıcı ve sipariş yönetimi"
-                : `Yetkili bölgeleriniz: ${
-                    regions
-                      .map(
-                        (region) => `${titleCaseTr(region.district)}, ${titleCaseTr(region.city)}`,
-                      )
-                      .join(" · ") || "—"
-                  }`}
+                : "Bölgenizin işletme, başvuru ve sipariş yönetimi"}
             </p>
           </div>
         </div>
@@ -479,12 +496,17 @@ function FounderDashboard({
         sections={sections}
         active={activeSection.id}
         onSelect={(id) => openView({ section: id })}
-        badges={isOwner ? founderSectionBadges(overview.data?.queue) : {}}
+        badges={
+          isOwner
+            ? founderSectionBadges(overview.data?.queue)
+            : regionSectionBadges(regionOverview.data?.queue)
+        }
       />
 
       {/*
         Bugün: bekleyen işler, bugünün sayıları, hızlı işlemler ve genel durum.
-        Yalnız sahibe görünür (toplam kullanıcı ve cihaz sayısı hesap geneli bilgi).
+        Bölge yöneticisi aynı düzeni yalnız kendi bölgesinin sayılarıyla görür
+        (toplam kullanıcı ve cihaz sayısı hesap geneli bilgi, ona gösterilmez).
       */}
       {activeSection.id === "bugun" && isOwner ? (
         <>
@@ -492,9 +514,20 @@ function FounderDashboard({
           <OverviewPanel />
         </>
       ) : null}
+      {activeSection.id === "bugun" && !isOwner ? (
+        <RegionTodayPanel
+          regions={regions}
+          onOpen={openView}
+          onOpenBusiness={(id) => openBusiness({ id })}
+          onCreateBusiness={() => openBusiness({ create: true })}
+        />
+      ) : null}
 
       {activeSection.id === "ayarlar" && !view.tab ? (
-        <FounderSettingsList onSelect={(tab) => openView({ section: "ayarlar", tab })} />
+        <FounderSettingsList
+          isOwner={isOwner}
+          onSelect={(tab) => openView({ section: "ayarlar", tab })}
+        />
       ) : null}
       {activeSection.id === "ayarlar" && view.tab ? (
         <FounderSettingsBack tab={view.tab} onBack={() => openView({ section: "ayarlar" })} />
@@ -618,18 +651,16 @@ function FounderDashboard({
         </TabsContent>
 
         <TabsContent value="basvurular" className="mt-6">
-          {/* Bölge yöneticisinin Ayarlar bölümü yok; bildirim kartı burada. */}
-          {!isOwner ? (
-            <div className="mb-6">
-              <StaffNotificationsCard compact />
-            </div>
-          ) : null}
           <ApplicationsPanel onApproved={invalidate} />
         </TabsContent>
 
-        {isOwner ? (
-          <TabsContent value="bildirimler" className="mt-6">
-            <StaffNotificationsCard />
+        <TabsContent value="bildirimler" className="mt-6">
+          <StaffNotificationsCard isOwner={isOwner} />
+        </TabsContent>
+
+        {!isOwner ? (
+          <TabsContent value="yetkilerim" className="mt-6">
+            <MyPermissionsPanel regions={regions} />
           </TabsContent>
         ) : null}
 
@@ -642,12 +673,23 @@ function FounderDashboard({
               users={users.data ?? []}
               businesses={data.data?.businesses ?? []}
               onDone={invalidate}
+              onGrantRegion={(userId) => {
+                void navigate({
+                  to: "/kurucu",
+                  search: { bolum: "kullanicilar", sekme: "yetkiler", kisi: userId },
+                });
+                window.scrollTo({ top: 0 });
+              }}
             />
           </TabsContent>
         ) : null}
         {isOwner ? (
           <TabsContent value="yetkiler" className="mt-6">
-            <PageManagerPanel users={users.data ?? []} />
+            <PageManagerPanel
+              key={search.kisi ?? ""}
+              users={users.data ?? []}
+              initialUserId={search.kisi ?? ""}
+            />
           </TabsContent>
         ) : null}
 
@@ -878,22 +920,6 @@ type PanelRegion = { city: string; district: string };
 
 const normalizeRegionPart = (value: string | null | undefined) =>
   (value ?? "").trim().toLocaleLowerCase("tr");
-
-/**
- * Bölge adını görünür biçime çevirir: "SİLVAN" -> "Silvan". Yetki kayıtları
- * büyük harfle tutulabiliyor (page_manager_roles'ta "DİYARBAKIR"/"SİLVAN"),
- * işletmeler ise başlık biçiminde ("Diyarbakır"/"Silvan"). Seçimi olduğu gibi
- * yazsaydık yeni işletmeler kartlarda "SİLVAN, DİYARBAKIR" diye görünüp
- * mevcutlardan ayrışırdı. Türkçe yerel ayarı i/ı ayrımını da doğru yapar.
- */
-function titleCaseTr(value: string): string {
-  return value
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word.slice(0, 1).toLocaleUpperCase("tr") + word.slice(1).toLocaleLowerCase("tr"))
-    .join(" ");
-}
 
 /**
  * Formdaki ilçe/şehir hangi yetkili bölgeye denk geliyor? Sunucu karşılaştırmayı
@@ -2444,10 +2470,13 @@ function UserPanel({
   users,
   businesses,
   onDone,
+  onGrantRegion,
 }: {
   users: UserRow[];
   businesses: { id: string; name: string }[];
   onDone: () => void;
+  /** Bölge yetkisi formunu bu kullanıcı seçili olarak açar. */
+  onGrantRegion: (userId: string) => void;
 }) {
   const setRole = useServerFn(setUserRole);
   const removeUser = useServerFn(deleteUser);
@@ -2458,7 +2487,7 @@ function UserPanel({
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
-  const [role, setRoleValue] = useState<"founder" | "admin" | "user" | "vendor">("founder");
+  const [role, setRoleValue] = useState<"founder" | "admin" | "user" | "vendor">("user");
   const [verifyEmail, setVerifyEmail] = useState(true);
 
   const roleMutation = useMutation({
@@ -2617,13 +2646,24 @@ function UserPanel({
               }
               className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
             >
-              <option value="founder">Sayfa Yöneticisi</option>
-              <option value="admin">Yönetici</option>
-              <option value="vendor">İşletme</option>
               <option value="user">Kullanıcı</option>
+              <option value="vendor">İşletme</option>
+              <option value="founder">Kurucu (sizinle aynı tam yetki)</option>
             </select>
           </div>
         </div>
+        {role === "user" ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Yönetici yapmak için hesabı oluşturduktan sonra aşağıdaki listeden "Bölge yetkisi ver"
+            deyin. Yönetici yalnız verdiğiniz bölgeyi görür.
+          </p>
+        ) : null}
+        {role === "founder" ? (
+          <p className="mt-3 text-xs text-destructive">
+            Bu kişi bütün panele, kullanıcılara ve ayarlara sizinle aynı yetkiyle girer. Verilen
+            kurucu yetkisi panelden geri alınamaz.
+          </p>
+        ) : null}
         {role === "vendor" ? (
           <p className="mt-3 text-xs text-muted-foreground">
             İşletme hesabı oluşturduktan sonra aşağıdaki listeden hangi işletmeye bağlı olduğunu
@@ -2692,24 +2732,47 @@ function UserPanel({
                 </div>
               </div>
               <div className="flex flex-wrap gap-1">
-                {(["admin", "founder"] as const).map((roleName) => {
-                  const has = user.roles.includes(roleName);
-                  const roleLabel = roleName === "founder" ? "sayfa yöneticisi" : roleName;
-                  return (
-                    <Button
-                      key={roleName}
-                      size="sm"
-                      variant={has ? "secondary" : "outline"}
-                      className="rounded-full"
-                      disabled={roleMutation.isPending}
-                      onClick={() =>
-                        roleMutation.mutate({ userId: user.id, role: roleName, grant: !has })
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  disabled={user.roles.includes("founder")}
+                  onClick={() => onGrantRegion(user.id)}
+                >
+                  Bölge yetkisi ver
+                </Button>
+                {/* Eski "admin" rolünün paneli yok; artık verilmiyor, yalnız kaldırılabilir. */}
+                {user.roles.includes("admin") ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-full"
+                    disabled={roleMutation.isPending}
+                    onClick={() =>
+                      roleMutation.mutate({ userId: user.id, role: "admin", grant: false })
+                    }
+                  >
+                    admin kaldır
+                  </Button>
+                ) : null}
+                {!user.roles.includes("founder") ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="rounded-full text-muted-foreground"
+                    disabled={roleMutation.isPending}
+                    onClick={() => {
+                      const confirmed = window.confirm(
+                        `${user.email} sizinle aynı tam kurucu yetkisini alacak ve bu yetki panelden geri alınamaz. Yalnız bir bölgeyi yönetecekse "Bölge yetkisi ver" kullanın. Yine de kurucu yapılsın mı?`,
+                      );
+                      if (confirmed) {
+                        roleMutation.mutate({ userId: user.id, role: "founder", grant: true });
                       }
-                    >
-                      {has ? `${roleLabel} kaldır` : `${roleLabel} ver`}
-                    </Button>
-                  );
-                })}
+                    }}
+                  >
+                    Kurucu yap
+                  </Button>
+                ) : null}
                 <Button
                   size="icon"
                   variant="outline"

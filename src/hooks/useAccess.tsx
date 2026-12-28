@@ -31,6 +31,7 @@ export function useAccess() {
   const accountPath = accountPathForAccess({
     isVendor: query.data?.isVendor ?? false,
     isFounder: query.data?.isFounder ?? false,
+    isPageManager: query.data?.isPageManager ?? false,
   });
 
   return {
@@ -46,7 +47,7 @@ export function useAccess() {
     restaurantId: query.data?.restaurantId ?? null,
     /** Rolün varsayılan giriş sonrası hedefi. */
     homePath,
-    /** Hesabım bağlantısının hedefi; kurucu kişisel hesabını korur. */
+    /** Hesabım bağlantısının hedefi; kurucu ve bölge yöneticisi kişisel hesabını korur. */
     accountPath,
   };
 }

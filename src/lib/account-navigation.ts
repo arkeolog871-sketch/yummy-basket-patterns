@@ -1,15 +1,17 @@
 /**
  * İşletme hesaplarında kişisel Hesabım alanı yerine işletme paneli açılır.
- * Kurucu bilinçli olarak muaf tutulur: aynı hesapla kişisel hesabına,
- * işletme paneline ve sayfa yöneticisi paneline gidebilir.
+ * Kurucu ve bölge yöneticisi bilinçli olarak muaf tutulur: aynı hesapla
+ * kişisel hesabına, (varsa) işletme paneline ve yönetim paneline gidebilir.
  */
 export type AccountNavigationAccess = {
   isVendor: boolean;
   isFounder: boolean;
+  /** Kurucunun bölge yetkisi verdiği yönetici. */
+  isPageManager: boolean;
 };
 
 export function usesBusinessPanelAsAccount(access: AccountNavigationAccess): boolean {
-  return access.isVendor && !access.isFounder;
+  return access.isVendor && !access.isFounder && !access.isPageManager;
 }
 
 export function accountPathForAccess(
@@ -18,10 +20,13 @@ export function accountPathForAccess(
   return usesBusinessPanelAsAccount(access) ? "/vendor/dashboard" : "/hesabim";
 }
 
-/** Kurucunun Hesabım açılışı üç bölümü gösterir; sekme seçiliyse kişisel hesap açılır. */
-export function shouldShowFounderAccountChooser(
-  access: Pick<AccountNavigationAccess, "isFounder">,
+/**
+ * Panel yetkisi olanların (kurucu, bölge yöneticisi) Hesabım açılışı bölüm
+ * seçtirir; sekme seçiliyse kişisel hesap açılır.
+ */
+export function shouldShowAccountChooser(
+  access: Pick<AccountNavigationAccess, "isFounder" | "isPageManager">,
   tab: string | undefined,
 ): boolean {
-  return access.isFounder && tab === undefined;
+  return (access.isFounder || access.isPageManager) && tab === undefined;
 }

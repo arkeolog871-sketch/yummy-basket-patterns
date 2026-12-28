@@ -93,7 +93,7 @@ YALNIZ yetkililere (kurucu + aktif bölge sayfa yöneticisi) ve YALNIZ iki olayd
 gider: yeni işletme başvurusu (kurucu + başvurunun ilçesinin yöneticisi) ve yeni
 hesap silme talebi (yalnız kurucu). Kod: `src/lib/fcm.server.ts`,
 `src/lib/staff-push*.ts`; kurucu paneli → Ayarlar → Bildirimler (bölge
-yöneticisinde Başvurular sekmesinin üstünde).
+yöneticisinde de aynı yerde).
 
 - Müşteri veya işletmeye bildirim, yayın konusu ("herkese duyuru") ya da izin
   istemi ekleme; yeni bir olay eklemeden önce sahibine sor.
@@ -103,6 +103,20 @@ yöneticisinde Başvurular sekmesinin üstünde).
 - Bildirim metni kilit ekranında görünür: e-posta/telefon gibi kişisel veri yazma.
 - Gönderim için Lovable gizli anahtarı `FIREBASE_SERVICE_ACCOUNT_JSON` gerekir;
   iOS teslimatı Firebase'deki APNs anahtarına bağlıdır.
+
+## Bölge yöneticisinin paneli (28 Aralık 2026, sahibin kararı)
+
+Kurucunun bölge yetkisi verdiği kişi (`page_manager_roles`) Hesabım'da "Kişisel
+hesap" yanında "Yönetici paneli" kartını görür ve `/kurucu` adresinde kurucuyla
+aynı düzende çalışır: Bugün, İşletmeler, Siparişler, Ayarlar (Yetkilerim,
+Bildirimler). Bütün sayılar ve listeler yalnız kendi bölgesinden gelir
+(`src/lib/region-overview.server.ts`, `assertPanelAccess`).
+
+- Kullanıcılar, reklam, site görünümü, güvenlik ve hesap geneli sayılar yöneticiye
+  açılmaz; yeni sekme eklerken `ownerOnly` varsayılanını koru.
+- `user_roles` içindeki `founder` tam kurucu yetkisidir, "yönetici" değildir;
+  arayüzde "Kurucu yap" diye, onay sorularak verilir. `admin` rolünün paneli yok,
+  arayüzden artık verilmez. Yönetici yetkisi yalnız Yetkiler sekmesinden verilir.
 
 ## Telefon doğrulaması: WhatsApp kodu (8 Aralık 2026, sahibin kararı)
 

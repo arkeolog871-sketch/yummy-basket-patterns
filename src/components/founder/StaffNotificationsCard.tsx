@@ -74,7 +74,7 @@ export function StaffPushRefresher() {
  * Yetkili bildirimleri kartı: bu telefonda aç, deneme gönder, cihazları gör.
  * Yalnız kurucu ve bölge yöneticisi görür (sunucu da her işlemde denetler).
  */
-export function StaffNotificationsCard({ compact = false }: { compact?: boolean }) {
+export function StaffNotificationsCard({ isOwner }: { isOwner: boolean }) {
   const queryClient = useQueryClient();
   const fetchStatus = useServerFn(getStaffPushStatus);
   const register = useServerFn(registerStaffDevice);
@@ -168,8 +168,10 @@ export function StaffNotificationsCard({ compact = false }: { compact?: boolean 
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Bildirimler</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Yeni işletme başvurusu ve hesap silme talebi geldiğinde telefonunuza anında bildirim
-            gelir. Yalnız yetkililer alır; müşteri ve işletmelere bildirim gönderilmez.
+            {isOwner
+              ? "Yeni işletme başvurusu ve hesap silme talebi geldiğinde telefonunuza anında bildirim gelir."
+              : "Bölgenizden yeni işletme başvurusu geldiğinde telefonunuza anında bildirim gelir."}{" "}
+            Yalnız yetkililer alır; müşteri ve işletmelere bildirim gönderilmez.
           </p>
         </div>
       </div>
@@ -214,41 +216,39 @@ export function StaffNotificationsCard({ compact = false }: { compact?: boolean 
         </p>
       ) : null}
 
-      {!compact || devices.length > 0 ? (
-        <div className="mt-5">
-          <h3 className="text-sm font-semibold">Bildirim alan cihazlarınız</h3>
-          {status.isPending ? (
-            <p className="mt-2 text-sm text-muted-foreground">Yükleniyor…</p>
-          ) : devices.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Henüz cihaz yok.</p>
-          ) : (
-            <ul className="mt-2 space-y-2">
-              {devices.map((device) => (
-                <li
-                  key={device.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border p-3"
-                >
-                  <span className="flex min-w-0 items-center gap-2 text-sm">
-                    <Smartphone className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="truncate">
-                      {device.isThisDevice ? "Bu telefon" : "Telefon"} ·{" "}
-                      {formatDateTime(device.createdAt)}
-                    </span>
+      <div className="mt-5">
+        <h3 className="text-sm font-semibold">Bildirim alan cihazlarınız</h3>
+        {status.isPending ? (
+          <p className="mt-2 text-sm text-muted-foreground">Yükleniyor…</p>
+        ) : devices.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">Henüz cihaz yok.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {devices.map((device) => (
+              <li
+                key={device.id}
+                className="flex items-center justify-between gap-3 rounded-xl border p-3"
+              >
+                <span className="flex min-w-0 items-center gap-2 text-sm">
+                  <Smartphone className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate">
+                    {device.isThisDevice ? "Bu telefon" : "Telefon"} ·{" "}
+                    {formatDateTime(device.createdAt)}
                   </span>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Cihazı kaldır"
-                    onClick={() => void remove(device.id, device.isThisDevice)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ) : null}
+                </span>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Cihazı kaldır"
+                  onClick={() => void remove(device.id, device.isThisDevice)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
