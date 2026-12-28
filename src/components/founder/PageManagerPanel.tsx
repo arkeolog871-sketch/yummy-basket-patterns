@@ -27,7 +27,14 @@ type UserOption = {
  * işletme, ürün, sipariş ve başvurularla sınırlıdır; kullanıcı/rol yönetimi ve
  * sahip hesabı bu yetkinin dışındadır.
  */
-export function PageManagerPanel({ users }: { users: UserOption[] }) {
+export function PageManagerPanel({
+  users,
+  initialUserId = "",
+}: {
+  users: UserOption[];
+  /** Kullanıcılar listesinden "Bölge yetkisi ver" ile gelen kişi. */
+  initialUserId?: string;
+}) {
   const queryClient = useQueryClient();
   const fetchGrants = useServerFn(listPageManagers);
   const grant = useServerFn(grantPageManager);
@@ -35,22 +42,26 @@ export function PageManagerPanel({ users }: { users: UserOption[] }) {
   const { areas } = useServiceAreas({ includeHidden: true });
 
   const [search, setSearch] = useState("");
-  const [userId, setUserId] = useState("");
+  const [userId, setUserId] = useState(initialUserId);
   const [areaId, setAreaId] = useState("");
 
   const grants = useQuery({ queryKey: ["page-managers"], queryFn: () => fetchGrants() });
 
   const filteredUsers = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("tr");
-    if (!term) return users.slice(0, 30);
-    return users
+    // Seçili kişi, arama ya da 30 kişilik sınır dışında kalsa da listede durur.
+    const selected = users.filter((user) => user.id === userId);
+    const others = users.filter((user) => user.id !== userId);
+    if (!term) return [...selected, ...others].slice(0, 30);
+    const matches = others
       .filter(
         (user) =>
           (user.email ?? "").toLocaleLowerCase("tr").includes(term) ||
           (user.full_name ?? "").toLocaleLowerCase("tr").includes(term),
       )
       .slice(0, 30);
-  }, [users, search]);
+    return [...selected, ...matches];
+  }, [users, search, userId]);
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ["page-managers"] });
@@ -93,7 +104,8 @@ export function PageManagerPanel({ users }: { users: UserOption[] }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Seçtiğiniz kişi yalnızca atadığınız bölgedeki işletme, ürün, sipariş ve başvuruları
           yönetebilir. Kullanıcı yönetimi, tema ayarları ve ana hesap bilgileriniz bu yetkiye
-          kapalıdır.
+          kapalıdır. Kişi uygulamaya Google veya Apple hesabıyla girer; paneli Hesabım → Yönetici
+          paneli altında bulur.
         </p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

@@ -8,6 +8,7 @@ import {
   resolveBusinessTab,
   resolveFounderView,
   visibleFounderSections,
+  visibleSettingsGroups,
 } from "@/lib/founder-nav";
 import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 
@@ -38,29 +39,42 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
     expect([...panelTabValues()].sort()).toEqual([...menuTabs, ...hidden].sort());
   });
 
-  it("Ayarlar grupları: görünüm, katalog, reklam, yetkili bildirimleri, güvenlik (duyuru sekmesi kaldırıldı)", () => {
+  it("Ayarlar grupları: yetki (yalnız yönetici), görünüm, katalog, reklam, yetkili bildirimleri, güvenlik (duyuru sekmesi kaldırıldı)", () => {
     expect(FOUNDER_SETTINGS_GROUPS.map((group) => group.title)).toEqual([
+      "Yetki",
       "Site görünümü",
       "Katalog",
       "Reklam",
       "Bildirimler",
       "Güvenlik ve kayıtlar",
     ]);
+    expect(visibleSettingsGroups(true).map((group) => group.title)).not.toContain("Yetki");
+    expect(visibleSettingsGroups(false).map((group) => group.title)).toEqual([
+      "Yetki",
+      "Bildirimler",
+    ]);
   });
 
-  it("bölge yöneticisi yalnız işletme ve sipariş bölümlerini görüyor", () => {
+  it("bölge yöneticisi aynı düzeni görür ama Kullanıcılar ve site ayarları yok", () => {
     const sections = visibleFounderSections(false);
-    expect(sections.map((section) => section.id)).toEqual(["isletmeler", "siparisler"]);
+    expect(sections.map((section) => section.id)).toEqual([
+      "bugun",
+      "isletmeler",
+      "siparisler",
+      "ayarlar",
+    ]);
     expect(sections.flatMap((section) => section.tabs.map((item) => item.id))).toEqual([
       "isletmeler",
       "basvurular",
       "siparisler",
+      "yetkilerim",
+      "bildirimler",
     ]);
   });
 
-  it("açılış: sahip Bugün'de, bölge yöneticisi İşletmeler'de", () => {
+  it("açılış: sahip de bölge yöneticisi de Bugün'de", () => {
     expect(resolveFounderView({}, true)).toEqual({ section: "bugun", tab: null });
-    expect(resolveFounderView({}, false)).toEqual({ section: "isletmeler", tab: "isletmeler" });
+    expect(resolveFounderView({}, false)).toEqual({ section: "bugun", tab: null });
   });
 
   it("Ayarlar sekmesiz açılınca liste, sekmeyle açılınca o sayfa", () => {
@@ -88,10 +102,15 @@ describe("sayfa yöneticisi paneli: 5 bölümlü gezinme", () => {
   });
 
   it("bölge yöneticisi adresi değiştirerek sahip bölümlerine giremiyor", () => {
-    expect(resolveFounderView({ bolum: "ayarlar", sekme: "guvenlik" }, false).section).toBe(
-      "isletmeler",
-    );
-    expect(resolveFounderView({ sekme: "kullanicilar" }, false).tab).toBe("isletmeler");
+    // Ayarlar açılır ama yetkisiz sayfa yerine kendi listesi gösterilir.
+    expect(resolveFounderView({ bolum: "ayarlar", sekme: "guvenlik" }, false)).toEqual({
+      section: "ayarlar",
+      tab: null,
+    });
+    for (const sekme of ["kullanicilar", "yetkiler", "reklamlar", "denetim", "yonlendirmeler"]) {
+      expect(resolveFounderView({ sekme }, false)).toEqual({ section: "bugun", tab: null });
+    }
+    expect(resolveFounderView({ bolum: "kullanicilar" }, false).section).toBe("bugun");
   });
 
   it("panel bölümü adreste tutuyor (geri tuşu) ve eski sekme şeridi kalktı", () => {

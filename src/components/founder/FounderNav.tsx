@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  BadgeCheck,
   ChevronRight,
   ClipboardList,
   Home,
@@ -23,8 +24,8 @@ import {
   BellRing,
 } from "lucide-react";
 import {
-  FOUNDER_SETTINGS_GROUPS,
   founderTabLabel,
+  visibleSettingsGroups,
   type FounderSection,
   type FounderSectionId,
 } from "@/lib/founder-nav";
@@ -49,6 +50,7 @@ const SETTING_ICONS: Record<string, IconType> = {
   sektorler: Tags,
   bolgeler: MapPin,
   bildirimler: BellRing,
+  yetkilerim: BadgeCheck,
   reklamlar: Megaphone,
   guvenlik: ShieldCheck,
   uyum: Scale,
@@ -158,10 +160,16 @@ export function FounderSectionTabs({
 }
 
 /** Ayarlar: telefon ayarları gibi gruplu liste. */
-export function FounderSettingsList({ onSelect }: { onSelect: (tab: string) => void }) {
+export function FounderSettingsList({
+  isOwner,
+  onSelect,
+}: {
+  isOwner: boolean;
+  onSelect: (tab: string) => void;
+}) {
   return (
     <div className="mt-6 space-y-6">
-      {FOUNDER_SETTINGS_GROUPS.map((group) => (
+      {visibleSettingsGroups(isOwner).map((group) => (
         <section key={group.title}>
           <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {group.title}

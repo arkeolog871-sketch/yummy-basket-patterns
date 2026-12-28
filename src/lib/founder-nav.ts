@@ -8,15 +8,22 @@
  *
  * Sekme değerleri (gorunum, isletmeler…) paneldeki içeriklerin değerleriyle
  * birebir aynı; içerikler değişmedi, yalnız onlara nasıl gidildiği değişti.
- * Sahip olmayan bölge yöneticisi eskiden olduğu gibi yalnız işletme, menü,
- * ürün ve sipariş sekmelerini görür.
+ * Bölge yöneticisi aynı düzeni görür (28 Aralık 2026): Bugün, İşletmeler,
+ * Siparişler ve Ayarlar. Ayarlar'ında yalnız Yetkilerim ve Bildirimler var;
+ * bütün içerik kendi bölgesiyle sınırlı, sunucu her işlemde ayrıca denetler.
  */
 
 import { PLATFORM_WHATSAPP_ACTIVE } from "./whatsapp";
 
 export type FounderSectionId = "bugun" | "isletmeler" | "siparisler" | "kullanicilar" | "ayarlar";
 
-export type FounderTab = { id: string; label: string; ownerOnly: boolean };
+export type FounderTab = {
+  id: string;
+  label: string;
+  ownerOnly: boolean;
+  /** Yalnız bölge yöneticisinde görünür (kurucuya anlamsız olan sekmeler). */
+  managerOnly?: boolean;
+};
 
 export type FounderSettingsGroup = { title: string; tabs: FounderTab[] };
 
@@ -31,6 +38,10 @@ export type FounderSection = {
 const tab = (id: string, label: string, ownerOnly = true): FounderTab => ({ id, label, ownerOnly });
 
 export const FOUNDER_SETTINGS_GROUPS: FounderSettingsGroup[] = [
+  {
+    title: "Yetki",
+    tabs: [{ id: "yetkilerim", label: "Yetkilerim", ownerOnly: false, managerOnly: true }],
+  },
   {
     title: "Site görünümü",
     tabs: [
@@ -53,7 +64,7 @@ export const FOUNDER_SETTINGS_GROUPS: FounderSettingsGroup[] = [
   {
     // Yetkili bildirimleri: yeni başvuru ve hesap silme talebi (13 Aralık 2026).
     title: "Bildirimler",
-    tabs: [tab("bildirimler", "Bildirimler")],
+    tabs: [tab("bildirimler", "Bildirimler", false)],
   },
   {
     title: "Güvenlik ve kayıtlar",
@@ -67,7 +78,7 @@ export const FOUNDER_SETTINGS_GROUPS: FounderSettingsGroup[] = [
 ];
 
 export const FOUNDER_SECTIONS: FounderSection[] = [
-  { id: "bugun", label: "Bugün", ownerOnly: true, tabs: [] },
+  { id: "bugun", label: "Bugün", ownerOnly: false, tabs: [] },
   {
     id: "isletmeler",
     label: "İşletmeler",
@@ -106,16 +117,53 @@ export const FOUNDER_SECTIONS: FounderSection[] = [
   {
     id: "ayarlar",
     label: "Ayarlar",
-    ownerOnly: true,
+    ownerOnly: false,
     tabs: FOUNDER_SETTINGS_GROUPS.flatMap((group) => group.tabs),
   },
 ];
+
+/** Bölge yöneticisinin yapabildikleri (Ayarlar → Yetkilerim). Sunucudaki izinlerle aynı. */
+export const MANAGER_PERMISSIONS = [
+  {
+    title: "İşletmeler",
+    detail: "Bölgenizdeki işletmeleri ekleyin, düzenleyin, sıralayın, silin.",
+  },
+  {
+    title: "Menü ve ürünler",
+    detail: "Kategori ve ürün ekleyin, fiyatları güncelleyin, toplu yükleyin.",
+  },
+  {
+    title: "İşletme başvuruları",
+    detail: "Bölgenize yapılan başvuruları onaylayın veya reddedin.",
+  },
+  {
+    title: "Siparişler",
+    detail: "Bölgenizdeki işletmelerin siparişlerini görün, durumunu değiştirin.",
+  },
+  {
+    title: "İşletme panel hesabı",
+    detail: "İşletme sahibini kendi paneline bağlayan kodu oluşturun.",
+  },
+  { title: "Bildirimler", detail: "Bölgenizden yeni başvuru gelince telefonunuza bildirim alın." },
+] as const;
+
+function tabVisible(item: FounderTab, isOwner: boolean): boolean {
+  return isOwner ? !item.managerOnly : !item.ownerOnly;
+}
+
+/** Ayarlar listesindeki gruplar; boş kalan grup gösterilmez. */
+export function visibleSettingsGroups(isOwner: boolean): FounderSettingsGroup[] {
+  return FOUNDER_SETTINGS_GROUPS.map((group) => ({
+    ...group,
+    tabs: group.tabs.filter((item) => tabVisible(item, isOwner)),
+  })).filter((group) => group.tabs.length > 0);
+}
 
 /** Bu kullanıcının görebileceği bölümler. */
 export function visibleFounderSections(isOwner: boolean): FounderSection[] {
   return FOUNDER_SECTIONS.filter((section) => isOwner || !section.ownerOnly).map((section) => ({
     ...section,
-    tabs: section.tabs.filter((item) => isOwner || !item.ownerOnly),
+    tabs: section.tabs.filter((item) => tabVisible(item, isOwner)),
   }));
 }
 
@@ -124,7 +172,7 @@ export type FounderView = { section: FounderSectionId; tab: string | null };
 /**
  * Adres çubuğundaki `bolum` / `sekme` değerlerini geçerli bir görünüme
  * çevirir. Bilinmeyen ya da yetkisiz değer sessizce varsayılana düşer:
- * sahip için Bugün, bölge yöneticisi için İşletmeler.
+ * Bugün.
  *
  * - Bugün'ün sekmesi yok (tab: null).
  * - Ayarlar'da sekme seçilmemişse gruplu liste gösterilir (tab: null).

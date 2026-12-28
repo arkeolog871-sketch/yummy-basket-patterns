@@ -25,3 +25,9 @@ export function founderSectionBadges(queue: FounderQueue | undefined) {
     kullanicilar: queue.deletions,
   };
 }
+
+/** Bölge yöneticisinin rozetleri: yalnız kendi bölgesinin bekleyen başvuruları. */
+export function regionSectionBadges(queue: { applications: number } | undefined) {
+  if (!queue) return {};
+  return { bugun: queue.applications, isletmeler: queue.applications };
+}
