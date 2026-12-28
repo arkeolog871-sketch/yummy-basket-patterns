@@ -28,7 +28,7 @@ export const Route = createFileRoute("/uygulama")({
       {
         name: "description",
         content:
-          "SüperCep uygulamasını Google Play veya App Store'dan indirin. Mahallenin esnafı tek uygulamada.",
+          "SüperCep uygulamasını Google Play veya App Store'dan indirin. Şehrinizde ne ararsanız cebinizde.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "SüperCep" },
@@ -78,7 +78,7 @@ function UygulamaPage() {
         SüperCep uygulaması
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        Mahallenin esnafı tek uygulamada: ürünler, hizmetler, sipariş ve iletişim.
+        Şehrinizde ne ararsanız cebinizde: ürünler, hizmetler, sipariş ve iletişim.
       </p>
 
       {inApp ? (

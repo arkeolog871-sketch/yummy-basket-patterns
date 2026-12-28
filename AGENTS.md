@@ -61,8 +61,11 @@ Kurulu uygulamalar ve mağaza güncellemeleri bunlara bağlı. Meta'da onaylı
 WhatsApp şablonunun metni de Meta'dakiyle aynı kalmalı (`src/lib/whatsapp.ts`).
 
 - Ulusal dil (27 Aralık 2026, sahibin kararı): genel tanıtım metinlerinde şehir adı
-  geçmez ("Mahallenin esnafı tek uygulamada", "Mahallen, tek uygulamada"). Bölge
-  adları yalnız gerçek veriden gelir (seçili bölge, işletme adresi).
+  geçmez. Bölge adları yalnız gerçek veriden gelir (seçili bölge, işletme adresi).
+- Tanıtım dili "şehir" (28 Aralık 2026, sahibin kararı): site, uygulama, mağaza ve
+  reklam metinlerinde "mahalle" ifadesi KULLANILMAZ. Mesaj: şehrinde ne ararsan
+  cebinde. Ana slogan "Şehrin cebinde"; açıklama "Şehrinde ne ararsan cebinde".
+  (Adres alanlarındaki "Mahalle, sokak, no" ve arama eş anlamlıları tanıtım değildir.)
 - Lovable kredisi harcatan hiçbir işlem (ajana mesaj, yeni proje) sahibin açık
   onayı olmadan yapılmaz.
 

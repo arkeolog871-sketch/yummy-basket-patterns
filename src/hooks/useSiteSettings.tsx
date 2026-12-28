@@ -68,7 +68,7 @@ export const DEFAULT_FOUNDER_CONTACT: FounderContactInfo = {
 };
 
 export const DEFAULT_FOOTER: FooterContent = {
-  footer_tagline: "Mahallenin esnafı tek uygulamada.",
+  footer_tagline: "Şehrinde ne ararsan cebinde.",
   footer_delivery_hours: "Her gün 10:00 – 23:30",
 };
 

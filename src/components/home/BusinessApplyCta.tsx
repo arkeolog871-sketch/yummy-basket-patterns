@@ -19,7 +19,7 @@ export function BusinessApplyCta() {
             İşletmenizi platforma ekleyin
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Menünüzü, ürünlerinizi ve siparişlerinizi tek panelden yönetin; mahallenizdeki
+            Menünüzü, ürünlerinizi ve siparişlerinizi tek panelden yönetin; şehrinizdeki
             müşterilere ulaşın.
           </p>
         </div>
