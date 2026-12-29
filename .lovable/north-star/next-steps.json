@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "run_id": "01a2c282-963c-7f15-9d18-3974bee1e297",
+  "refreshed_at": "2026-12-29T15:59:02.020105196Z",
+  "nudged_at": "2026-12-29T15:34:28.473Z",
+  "title": "Kapıya kadar teslimat için sonraki adımlar",
+  "period": "22-29 Aralık 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 1282
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "keep-product-after-sign-in",
+      "lane": "drop-off",
+      "title": "Girişten sonra seçilen ürünü sepete ekle",
+      "status": "open",
+      "why": "İşletme sayfası açan 565 ziyaretten 68'i giriş sayfasına gitti, bunların yalnız 14'ü sepete ulaştı.",
+      "problem": "Giriş yapmamış ziyaretçiler seçtikleri ürünü sepette bulamıyor",
+      "cause": "Giriş yapmamış biri ürüne dokununca giriş sayfası açılıyor; girişten sonra işletme sayfasına dönüyor ama ürün sepete eklenmemiş oluyor.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Her hafta teslim edildi olarak işaretlenen siparişler",
+        "window_days": 14
+      },
+      "cta": "Seçilen ürünü sakla",
+      "change": "Dokunulan ürünü ve bedenini girişten sonra sepete ekle, ziyaretçi doğrudan siparişe geçsin.",
+      "message": "Giriş yapmamış bir ziyaretçi işletme sayfasında bir ürüne dokunup giriş yaptığında, dokunduğu ürün ve seçtiği beden sepete kendiliğinden eklensin. Son 7 günde işletme sayfası açan 565 ziyaretten 68'i giriş sayfasına gitti, yalnız 14'ü sepete ulaştı. Adım: keep-product-after-sign-in (.lovable/north-star/next-steps.json).",
+      "surface": "builder",
+      "journey_step": "İşletme sayfası",
+      "context": "Rakamlar 22-29 Aralık 2026, insan ziyaretleri: 1.176 ziyaret (ABD'den, Android uygulamasında 3 seferde gelen 105 otomatik test ziyareti çıkarıldı), 565'i bir işletme sayfası açtı, 68'i ardından giriş sayfasına gitti, 14'ü sepete ulaştı; sepete ulaşan 82 ziyaretten 9'u ödeme sayfasını açtı. Kodda src/routes/restoran.$slug.tsx içindeki add(), giriş yoksa yalnız işletme sayfasına dönüş adresiyle giriş sayfasına yönlendiriyor; dokunulan ürün ve beden saklanmıyor. Sepet ve sipariş için giriş zorunluluğu sahibin kararı (hafıza: Kayıt olmadan gezinme); o kural kalır, yalnız seçim girişten sonra korunur. Kapalı işletme, beden ve yerinde hizmet kontrolleri ekleme anında yine çalışmalı."
+    },
+    {
+      "id": "fresh-prices-in-whatsapp-order",
+      "lane": "polish",
+      "title": "WhatsApp sipariş mesajındaki fiyat ve bedeni yenile",
+      "status": "open",
+      "problem": "Müşteri işletmeye eski fiyat veya tükenmiş beden gönderebiliyor",
+      "cause": "Ödeme sayfası WhatsApp mesajını sepette kayıtlı fiyat ve bedenlerle hazırlıyor; sepet beklerken değişen fiyat ya da tükenen beden mesaja girebiliyor.",
+      "kind": "change",
+      "source": "dreaming",
+      "target": {
+        "metric": "Her hafta teslim edildi olarak işaretlenen siparişler",
+        "window_days": 14
+      },
+      "cta": "Fiyatları yenile",
+      "change": "Mesajı hazırlamadan önce fiyatı ve bedenin satışta olduğunu yenile, işletmeye doğru sipariş gitsin.",
+      "message": "Ödeme sayfasında \"Siparişi WhatsApp'tan gönder\" düğmesine basılmadan önce sepetteki fiyatlar ve bedenlerin satışta olup olmadığı yenilensin; değişen bir şey varsa müşteriye gösterilsin. Şu an mesaj sepette kayıtlı eski bilgilerle hazırlanıyor. WhatsApp yine dokununca hemen açılsın. Adım: fresh-prices-in-whatsapp-order (.lovable/north-star/next-steps.json).",
+      "surface": "builder",
+      "journey_step": "Sipariş gönderme sayfası",
+      "context": "Kod incelemesinin kaydı: id BJI2S4M2ZNW3EU4R; files: src/routes/odeme.tsx; fix: Share a fresh checkout quote for prices and eligibility while keeping the WhatsApp draft separate and preserving its immediate opening on tap. sendViaWhatsApp() mesajı cart.lines içindeki fiyat ve bedenlerle kuruyor. WhatsApp'tan doğrudan sipariş sahibin kararı (8 Aralık 2026): sipariş uygulamada oluşmaz, mesajı müşteri gönderir; bu kalır. Tarayıcının açılışı engellememesi için WhatsApp tıklamanın içinde açılmalı, bu yüzden yenileme düğme etkinleşmeden önce yapılabilir. Son 7 günde 9 ziyaret ödeme sayfasını açtı."
+    },
+    {
+      "id": "same-service-type-everywhere",
+      "lane": "polish",
+      "title": "İşletmenin hizmet türünü her yerde aynı göster",
+      "status": "open",
+      "problem": "Teslimat yapan işletme kendi sayfasında siparişe kapalı görünebilir",
+      "cause": "Ürünler bir an yüklenemeyince işletme listede teslimat yapıyor, kendi sayfasında “Yerinde hizmet” görünüyor ve ürün eklemek engelleniyor.",
+      "kind": "change",
+      "source": "dreaming",
+      "target": {
+        "metric": "Her hafta teslim edildi olarak işaretlenen siparişler",
+        "window_days": 14
+      },
+      "cta": "Hizmet türünü eşitle",
+      "change": "Ürünler yüklenemezse işletmeyi ürünsüz sayma, yeniden dene; müşteri sepete ürün ekleyebilsin.",
+      "message": "Bir işletmenin ürünleri yüklenemediğinde işletme sayfası onu “Yerinde hizmet” gibi göstermesin ve ürün eklemeyi engellemesin; liste, işletme sayfası ve paylaşım görseli hizmet türünü aynı kuralla göstersin. Son 7 günde 565 ziyaret bir işletme sayfası açtı. Adım: same-service-type-everywhere (.lovable/north-star/next-steps.json).",
+      "surface": "builder",
+      "journey_step": "İşletme sayfası",
+      "context": "Kod incelemesinin kaydı: id F7NUJN576AEKPI5M; files: src/lib/catalog.functions.ts, src/lib/home-shelves.ts, src/lib/share-card/data.server.ts, src/routes/restoran.$slug.tsx; fix: Derive the display status from one catalog rule with explicit available, empty and unknown product states and use it in all four consumers. restoran.$slug.tsx satır 152: isOnsiteOnly = onsite_only || items.length === 0, bu yüzden ürün sorgusu boş dönerse add() \"Bu işletme sipariş almıyor\" uyarısı veriyor. Son 7 günde 1.176 insan ziyaretinden 565'i bir işletme sayfası açtı."
+    },
+    {
+      "id": "instagram-posts-for-local-shops",
+      "lane": "reach",
+      "title": "Instagram'da Silvan işletmelerini tanıtan paylaşımlar yap",
+      "status": "open",
+      "why": "Son 7 günde 1.176 ziyaretten 31'i Instagram'dan geldi.",
+      "problem": "Uygulamayı henüz tanımayan Silvanlılar ona az ulaşıyor",
+      "cause": "Olası neden, gelenlerin çoğunun uygulamayı zaten bilmesi; yeni kişiler işletmeleri ve ürünleri Instagram'da görmüyor. Ziyaretler önceki 7 günün 1.526'sından 1.282'ye düştü.",
+      "kind": "change",
+      "source": "growth",
+      "cta": "Paylaşımları hazırla",
+      "change": "Haftada birkaç kez bir işletmeyi ve ürünlerini gösteren Instagram paylaşımı yap, yeniler gelsin.",
+      "message": "Instagram için Silvan'daki işletmeleri ve ürünlerini tanıtan, uygulamaya çağıran paylaşımlar hazırlayalım. Son 7 günde 1.176 ziyaretten yalnız 31'i Instagram'dan geldi. Hangi işletmelerle başlamak istediğimi bana sor. Adım: instagram-posts-for-local-shops (.lovable/north-star/next-steps.json).",
+      "surface": "builder",
+      "journey_step": "Uygulamaya gelen ziyaretler",
+      "context": "Kaynaklar 22-29 Aralık 2026: doğrudan 1.116, kendi adresinden 116, Instagram 31, Google 8 ziyaret. Toplam 1.282 ziyaret (105'i otomatik test), önceki 7 gün 1.526. Paylaşımları social-post becerisi yapar. Hafızadaki marka ve tanıtım dili kurallarına uy: abartısız, platformun tamamını (yemek dışı işletmeler de) anlatan metin, teslimat süresi sözü yok; reklam müziği tercihi hafızada. İndirme yönlendirmesi yalnız Google Play ve App Store."
+    },
+    {
+      "id": "see-delivered-whatsapp-orders",
+      "lane": "measurement",
+      "title": "WhatsApp siparişlerinden kaçının teslim edildiğini görün",
+      "status": "open",
+      "problem": "Haftalık teslim edilen siparişler WhatsApp siparişlerini saymıyor",
+      "cause": "Siparişler WhatsApp'tan işletmeye gidiyor ve uygulamada sipariş olarak durmuyor; işletme panelinde onları “Teslim Edildi” işaretleyecek bir yer yok.",
+      "kind": "instrumentation",
+      "source": "code",
+      "target": {
+        "metric": "Her hafta teslim edildi olarak işaretlenen siparişler",
+        "window_days": 28
+      },
+      "cta": "Teslimatları saymaya başla",
+      "change": "İşletme panelinde WhatsApp'tan gelen siparişleri listele, işletme teslim edileni işaretleyebilsin.",
+      "message": "İşletme panelinde müşterilerin WhatsApp'tan gönderdiği siparişler görünsün ve işletme teslim ettiğini işaretleyebilsin; böylece haftalık teslim edilen siparişleri sayabileyim. Şu an bu siparişler uygulamada durmadığı için sayılamıyor. İşletmenin siparişi nasıl onaylayacağını bana sor. Adım: see-delivered-whatsapp-orders (.lovable/north-star/next-steps.json).",
+      "surface": "builder",
+      "context": "Yol gösteren yıldızın ölçütü \"Her hafta teslim edildi olarak işaretlenen siparişler\". 8 Aralık 2026'dan beri tüm işletmelerde sipariş WhatsApp'tan gidiyor ve uygulamada sipariş oluşmuyor (sahibin kararı, src/lib/order-contact.ts); sabit hatlı işletmelerde telefonla. Ödeme sayfası WhatsApp dokunuşunu ürün ve adetle birlikte kaydediyor (kind whatsapp_order, kurucu raporunda görünüyor), ama dokunuş mesajın gönderildiğini göstermez; işletmenin onayı gerekir. İşletme panelindeki durumlar arasında \"Teslim Edildi\" var, yalnız uygulama siparişleri için. Sipariş akışını değiştirme; yalnız işletmenin teslim edileni işaretlemesini ekle."
+    }
+  ]
+}
