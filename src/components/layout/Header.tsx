@@ -1,15 +1,14 @@
 import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import {
-  MapPin,
-  Search,
-  ChevronDown,
-  ChevronLeft,
-} from "lucide-react";
+import { MapPin, Search, ChevronDown, ChevronLeft, LocateFixed } from "lucide-react";
 import { isIosNativeShell } from "@/lib/native-shell";
 import { brandLogoSrc, DEFAULT_LOGO } from "@/lib/brand-logo";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { useServiceAreas, areaLabel } from "@/hooks/useTaxonomy";
+import { useServiceAreas } from "@/hooks/useTaxonomy";
+import { detectVisitorRegion, useRegion } from "@/hooks/useRegion";
+import { chooseRegion } from "@/lib/region-store";
+import { regionLabel } from "@/lib/region-view";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShareAppButton } from "@/components/share/ShareAppButton";
@@ -17,6 +16,7 @@ import { DesktopCustomerNavigation } from "@/components/layout/BottomNavigation"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -40,29 +40,29 @@ export function Header() {
   // Yığında gerçekten geri gidilecek bir adım varsa düğme çizilir.
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const [city, setCity] = useState<string>("");
-  const [hydrated, setHydrated] = useState(false);
+  // Konumdan bulunan ya da müşterinin seçtiği bölge (bkz. region-store.ts).
+  const { region } = useRegion();
   const [term, setTerm] = useState("");
   // Ana sayfada zaten büyük bir arama çubuğu ("Ne arıyorsun?") var; üst
   // çubuktaki ikinci arama orada her ekran boyutunda gizlenir (tek arama).
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isHome = pathname === "/";
-  const areaOptions = areas.map(areaLabel);
-  const activeCity = (hydrated && city) || areaOptions[0] || "Bölge seçin";
+  const activeCity = region ? regionLabel(region) : "Bölge seçin";
   const [activeDistrict = activeCity, ...provinceParts] = activeCity.split(",");
   const activeProvince = provinceParts.join(",").trim();
 
-  useEffect(() => {
-    setHydrated(true);
-    const saved = window.localStorage.getItem("teslimat-bolgesi");
-    if (saved) setCity(saved);
-  }, []);
-
   function selectCity(value: string) {
-    setCity(value);
-    window.localStorage.setItem("teslimat-bolgesi", value);
+    const area = areas.find((option) => regionLabel(option) === value);
+    if (area) chooseRegion(area);
   }
 
+  async function followLocation() {
+    if (!(await detectVisitorRegion(true))) {
+      toast.error("Konumunuz alınamadı", {
+        description: "Konum iznini açıp tekrar deneyin veya listeden bölge seçin.",
+      });
+    }
+  }
 
   return (
     // iOS'ta başlık YAPIŞKAN DEĞİL, bilerek.
@@ -168,17 +168,20 @@ export function Header() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
               <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                Teslimat bölgesi
+                Bölge
               </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void followLocation()}>
+                <LocateFixed className="size-4 text-primary" /> Konumuma göre
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuRadioGroup value={activeCity} onValueChange={selectCity}>
-                {areaOptions.map((option) => (
-                  <DropdownMenuRadioItem key={option} value={option}>
-                    {option}
+                {areas.map((area) => (
+                  <DropdownMenuRadioItem key={area.id} value={regionLabel(area)}>
+                    {regionLabel(area)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
-              {areaOptions.length === 0 ? (
+              {areas.length === 0 ? (
                 <p className="px-2 py-2 text-xs text-muted-foreground">
                   Henüz teslimat bölgesi tanımlanmadı. Sayfa yöneticisi panelinden ekleyebilirsiniz.
                 </p>
@@ -224,7 +227,6 @@ export function Header() {
             adı 15px eksik kalıp "SİL…" diye kesiliyordu (ölçüldü). */}
         <div className="flex shrink-0 items-center gap-2 min-[380px]:gap-2.5 sm:ml-auto sm:gap-2">
           <ShareAppButton />
-
         </div>
       </div>
       <DesktopCustomerNavigation />

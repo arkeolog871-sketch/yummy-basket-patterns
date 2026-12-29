@@ -14,6 +14,9 @@ import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAppCategories } from "@/hooks/useTaxonomy";
+import { useRegion } from "@/hooks/useRegion";
+import { businessesInRegion } from "@/lib/region-view";
+import { RegionNotice } from "@/components/home/RegionNotice";
 
 /** Liste adresi: arama, kategori ve tek dokunuşluk süzgeçler (?adres=true). */
 type ListSearch = RestoranSearch & {
@@ -103,9 +106,12 @@ function RestaurantsPage() {
     siparis: Boolean(search.siparis),
     adres: Boolean(search.adres),
   };
-  const restaurants = allRestaurants.filter((restaurant) =>
-    matchesQuickFilters(restaurant, quick),
-  );
+  const regionState = useRegion({ detect: true });
+  const inRegion = businessesInRegion(allRestaurants, regionState.region);
+  // Bölge belli olmadan başka bölgelerin işletmeleri gösterilmez.
+  const restaurants = regionState.ready
+    ? inRegion.filter((restaurant) => matchesQuickFilters(restaurant, quick))
+    : [];
   const { data: categories } = useSuspenseQuery(categoriesQuery);
   const { categories: sectors } = useAppCategories();
   const [term, setTerm] = useState(search.q ?? "");
@@ -125,8 +131,11 @@ function RestaurantsPage() {
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
       <h1 className="text-3xl">İşletmeler</h1>
       <p className="mt-2 text-sm text-muted-foreground" data-testid="business-count">
-        {restaurants.length} işletme listeleniyor
+        {regionState.ready
+          ? `${restaurants.length} işletme listeleniyor`
+          : "Bölgenizdeki işletmeler bulunuyor…"}
       </p>
+      <RegionNotice state={regionState} />
 
       <form
         className="mt-6 flex max-w-xl gap-2"
@@ -217,11 +226,11 @@ function RestaurantsPage() {
         </ClientOnly>
       </div>
 
-      {restaurants.length === 0 ? (
+      {!regionState.ready ? null : restaurants.length === 0 ? (
         <div className="mt-12 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
           <p className="font-semibold">Aramanıza uygun işletme bulamadık</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Farklı bir kelime deneyin veya seçili süzgeçleri kaldırın.
+            Farklı bir kelime deneyin, süzgeçleri kaldırın veya yukarıdan başka bir bölge seçin.
           </p>
           <Button className="mt-5 rounded-full" onClick={clearAll}>
             Süzgeçleri temizle

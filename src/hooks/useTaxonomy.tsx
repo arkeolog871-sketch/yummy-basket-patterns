@@ -119,10 +119,6 @@ export function useServiceAreas(options?: { includeHidden?: boolean }) {
   };
 }
 
-export function areaLabel(area: ServiceArea) {
-  return `${area.district}, ${area.city}`;
-}
-
 /**
  * İşletme kategori kataloğu ("Alt tür" arama motoru): işletme başvurusu ve
  * Sayfa Yöneticisi Paneli aynı tablodan okur. Tablo okunamazsa ya da boşsa
