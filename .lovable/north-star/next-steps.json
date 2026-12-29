@@ -16,22 +16,14 @@
       "id": "keep-product-after-sign-in",
       "lane": "drop-off",
       "title": "Girişten sonra seçilen ürünü sepete ekle",
-      "status": "open",
-      "why": "İşletme sayfası açan 565 ziyaretten 68'i giriş sayfasına gitti, bunların yalnız 14'ü sepete ulaştı.",
-      "problem": "Giriş yapmamış ziyaretçiler seçtikleri ürünü sepette bulamıyor",
-      "cause": "Giriş yapmamış biri ürüne dokununca giriş sayfası açılıyor; girişten sonra işletme sayfasına dönüyor ama ürün sepete eklenmemiş oluyor.",
+      "status": "done",
+      "date": "2026-12-29",
       "kind": "change",
       "source": "code",
       "target": {
         "metric": "Her hafta teslim edildi olarak işaretlenen siparişler",
         "window_days": 14
-      },
-      "cta": "Seçilen ürünü sakla",
-      "change": "Dokunulan ürünü ve bedenini girişten sonra sepete ekle, ziyaretçi doğrudan siparişe geçsin.",
-      "message": "Giriş yapmamış bir ziyaretçi işletme sayfasında bir ürüne dokunup giriş yaptığında, dokunduğu ürün ve seçtiği beden sepete kendiliğinden eklensin. Son 7 günde işletme sayfası açan 565 ziyaretten 68'i giriş sayfasına gitti, yalnız 14'ü sepete ulaştı. Adım: keep-product-after-sign-in (.lovable/north-star/next-steps.json).",
-      "surface": "builder",
-      "journey_step": "İşletme sayfası",
-      "context": "Rakamlar 22-29 Aralık 2026, insan ziyaretleri: 1.176 ziyaret (ABD'den, Android uygulamasında 3 seferde gelen 105 otomatik test ziyareti çıkarıldı), 565'i bir işletme sayfası açtı, 68'i ardından giriş sayfasına gitti, 14'ü sepete ulaştı; sepete ulaşan 82 ziyaretten 9'u ödeme sayfasını açtı. Kodda src/routes/restoran.$slug.tsx içindeki add(), giriş yoksa yalnız işletme sayfasına dönüş adresiyle giriş sayfasına yönlendiriyor; dokunulan ürün ve beden saklanmıyor. Sepet ve sipariş için giriş zorunluluğu sahibin kararı (hafıza: Kayıt olmadan gezinme); o kural kalır, yalnız seçim girişten sonra korunur. Kapalı işletme, beden ve yerinde hizmet kontrolleri ekleme anında yine çalışmalı."
+      }
     },
     {
       "id": "fresh-prices-in-whatsapp-order",

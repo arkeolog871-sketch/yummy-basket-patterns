@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -34,6 +34,12 @@ import { CategoryAccordion } from "@/components/menu/CategoryAccordion";
 import { groupByCategory } from "@/lib/menu-groups";
 import { useAuth } from "@/hooks/useAuth";
 import { lineKey, useCart } from "@/hooks/useCart";
+import { rememberPostLoginIntent } from "@/lib/post-login-intent";
+import {
+  rememberPendingCartItem,
+  takePendingCartItem,
+  type PendingCartItem,
+} from "@/lib/pending-cart-item";
 import { nameWithSize, type PublicProductSize } from "@/lib/product-sizes";
 import { formatPrice, formatDateTime, hasListedPrice, PRICE_ON_REQUEST_LABEL } from "@/lib/format";
 import { deliverySummary } from "@/lib/delivery";
@@ -124,6 +130,23 @@ function RestaurantNotFound() {
   );
 }
 
+/** Oturum açılınca bir kez çalışır: girişten önce seçilen ürünü sepete ekletir. */
+function AddPendingProduct({
+  slug,
+  onPending,
+}: {
+  slug: string;
+  onPending: (pending: PendingCartItem) => void;
+}) {
+  useEffect(() => {
+    const pending = takePendingCartItem(slug);
+    if (pending) onPending(pending);
+    // Seçim okununca silindiği için yalnız işletme değişince yeniden bakılır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+  return null;
+}
+
 function RestaurantDetail() {
   const { slug } = Route.useParams();
   const loaderData = Route.useLoaderData();
@@ -177,17 +200,17 @@ function RestaurantDetail() {
     deliveryMinutes: restaurant.delivery_minutes,
   };
 
-  function add(item: {
-    id: string;
-    name: string;
-    price: number;
-    image_url: string | null;
-    sizes?: PublicProductSize[] | null;
-  }) {
-    if (!user) {
-      void navigate({ to: "/auth", search: { redirect: `/restoran/${slug}` } });
-      return;
-    }
+  function add(
+    item: {
+      id: string;
+      name: string;
+      price: number;
+      image_url: string | null;
+      in_stock?: boolean;
+      sizes?: PublicProductSize[] | null;
+    },
+    chosenSize: string | null = chosenSizes[item.id] ?? null,
+  ) {
     if (isOnsiteOnly) {
       toast.error("Bu işletme sipariş almıyor", {
         description: "Yalnızca yerinde hizmet veriyor.",
@@ -198,11 +221,23 @@ function RestaurantDetail() {
       toast.error("İşletme şu an kapalı", { description: closedReason(restaurant) });
       return;
     }
+    if (item.in_stock === false) {
+      toast.error("Ürün tükendi", { description: `${item.name} şu an sipariş alınamıyor.` });
+      return;
+    }
     if (!hasListedPrice(item.price)) return;
     const hasSizes = Boolean(item.sizes && item.sizes.length > 0);
-    const size = hasSizes ? (chosenSizes[item.id] ?? null) : null;
+    const size = hasSizes ? chosenSize : null;
     if (hasSizes && !item.sizes?.some((entry) => entry.label === size && entry.in_stock)) {
       toast.error("Önce beden seçin", { description: `${item.name} için bir beden seçmelisiniz.` });
+      return;
+    }
+    // Giriş, sepete dokunmadan önce istenir; seçim girişten sonra eklenir.
+    if (!user) {
+      const path = `/restoran/${slug}`;
+      rememberPendingCartItem({ slug, menuItemId: item.id, size });
+      rememberPostLoginIntent(path);
+      void navigate({ to: "/auth", search: { redirect: path } });
       return;
     }
     const switching = cart.restaurant && cart.restaurant.id !== restaurant.id;
@@ -218,8 +253,22 @@ function RestaurantDetail() {
     });
   }
 
+  function addPending(pending: PendingCartItem) {
+    const item = items.find((entry) => entry.id === pending.menuItemId);
+    if (!item) {
+      toast.error("Seçtiğiniz ürün artık satışta değil");
+      return;
+    }
+    if (pending.size) {
+      const size = pending.size;
+      setChosenSizes((prev) => ({ ...prev, [item.id]: size }));
+    }
+    add(item, pending.size);
+  }
+
   return (
     <div>
+      {user ? <AddPendingProduct slug={slug} onPending={addPending} /> : null}
       {/* Kapak fotoğrafının üstünde artık hiç yazı yok: işletmeler tanıtım
           görselini (menü, kampanya, logo vb.) metinle örtülmeden
           kullanabiliyor. İşletme adı/etiket/tanıtım yazısı fotoğrafın
