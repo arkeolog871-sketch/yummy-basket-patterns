@@ -25,6 +25,9 @@ import { CategoryShelves, FeaturedStrip } from "@/components/home/HomeShelves";
 import { buildHomeShelves, featuredBusinesses } from "@/lib/home-shelves";
 import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { useAppCategories } from "@/hooks/useTaxonomy";
+import { useRegion } from "@/hooks/useRegion";
+import { businessesInRegion } from "@/lib/region-view";
+import { RegionNotice } from "@/components/home/RegionNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -115,8 +118,16 @@ function Index() {
     refetchOnWindowFocus: true,
     staleTime: 30_000,
   });
-  const results = useMemo(() => homeQueryResult.data ?? [], [homeQueryResult.data]);
-  const loadingFirst = homeQueryResult.isPending;
+  // Liste her zaman tek bölgenindir: konumdaki ilçe ya da başlıktan seçilen.
+  const regionState = useRegion({ detect: true });
+  const { region } = regionState;
+  const results = useMemo(
+    () => businessesInRegion(homeQueryResult.data ?? [], region),
+    [homeQueryResult.data, region],
+  );
+  // Bölge belli olmadan liste çizilmez: önce bütün bölgeler görünüp sonra
+  // tek bölgeye düşmesin.
+  const loadingFirst = homeQueryResult.isPending || !regionState.ready;
   const loadFailed = homeQueryResult.isError && results.length === 0;
   const bannersQuery = useQuery({
     queryKey: ["public-banners"],
@@ -253,10 +264,13 @@ function Index() {
             </div>
           ) : results.length === 0 ? (
             <p className="mx-4 mt-8 rounded-3xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
-              Henüz listelenen işletme yok.
+              {region ? "Bu bölgede henüz işletme yok." : "Henüz listelenen işletme yok."}
             </p>
           ) : (
             <>
+              <div className="px-4 pt-5">
+                <RegionNotice state={regionState} />
+              </div>
               <FeaturedStrip businesses={featured} />
               <CategoryShelves
                 shelves={shelves}
@@ -284,6 +298,7 @@ function Index() {
                   {search.q ? ` · “${search.q}” için` : ""}
                 </p>
               ) : null}
+              {!loadFailed && !loadingFirst ? <RegionNotice state={regionState} /> : null}
             </div>
             <div
               role="group"
@@ -381,7 +396,8 @@ function Index() {
             <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
               <p className="font-semibold">Aramanıza uygun işletme bulamadık</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                Farklı bir kelime deneyin veya kategori filtresini kaldırın.
+                Farklı bir kelime deneyin, kategori filtresini kaldırın veya yukarıdan başka bir
+                bölge seçin.
               </p>
               <Button
                 className="mt-5 rounded-full"
@@ -428,7 +444,7 @@ function Index() {
         </section>
       )}
 
-      {results.length > 0 ? (
+      {!loadingFirst && results.length > 0 ? (
         <section className="mx-auto w-full max-w-6xl px-4 pb-16">
           <ClientOnly fallback={<MapSkeleton />}>
             <Suspense fallback={<MapSkeleton />}>
