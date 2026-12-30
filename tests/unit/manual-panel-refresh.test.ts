@@ -35,6 +35,35 @@ describe("yetkili panellerde elle ve otomatik yenileme", () => {
     client.clear();
   });
 
+  it("yenileme çevredeki ayar sorgularını beklemez", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let reads = 0;
+    const observer = new QueryObserver(client, {
+      queryKey: ["site-settings"],
+      queryFn: () => {
+        reads += 1;
+        return Promise.resolve({});
+      },
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await observer.refetch();
+    await refreshActivePanelQueries(client);
+    expect(reads).toBe(1);
+    unsubscribe();
+    client.clear();
+  });
+
+  it("her panel bölümü yalnız kendi verisini ister", () => {
+    const source = read("src/routes/kurucu.tsx");
+    expect(source).toContain(
+      'enabled: ["isletmeler", "kullanicilar", "sektorler"].includes(view.tab ?? "")',
+    );
+    expect(source).toContain('enabled: view.tab === "siparisler"');
+    expect(source).toContain(
+      'enabled: isOwner && (view.tab === "kullanicilar" || view.tab === "yetkiler")',
+    );
+  });
+
   it("sayfa yöneticisi ve işletme panellerinde ortak yenileme düğmesi bulunur", () => {
     for (const path of ["src/routes/kurucu.tsx", "src/routes/vendor.dashboard.tsx"]) {
       const source = read(path);

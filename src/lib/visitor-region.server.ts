@@ -1,6 +1,6 @@
 import { normalizeBoundaryGeometry } from "./official-boundary";
 import { findStoredOfficialRegion, type StoredOfficialBoundary } from "./official-region";
-import { fetchAllPages } from "./paged-fetch";
+import { loadActiveCatalog } from "./catalog-list.server";
 import { pickVisitorRegion } from "./region-view";
 import type { VisitorRegion } from "./visitor-region.functions";
 
@@ -18,16 +18,7 @@ export async function lookupVisitorRegion(lat: number, lng: number): Promise<Vis
       .gte("max_lng", lng)
       .lte("min_lat", lat)
       .gte("max_lat", lat),
-    fetchAllPages(async (from, to) => {
-      const { data, error } = await supabaseAdmin
-        .from("restaurants")
-        .select("city, district, latitude, longitude")
-        .eq("is_active", true)
-        .order("id", { ascending: true })
-        .range(from, to);
-      if (error) throw new Error(error.message);
-      return data ?? [];
-    }),
+    loadActiveCatalog(),
   ]);
   if (near.error) throw new Error(near.error.message);
   const boundaries: StoredOfficialBoundary[] = [];

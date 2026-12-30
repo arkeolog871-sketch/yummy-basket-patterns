@@ -21,7 +21,7 @@ export type RegionState = {
 
 const STORAGE_KEY = "supercep.bolge";
 /** Konum izni sorusu yanıtsız kalırsa liste sonsuza kadar beklemesin. */
-export const DETECT_WAIT_MS = 8_000;
+export const DETECT_WAIT_MS = 3_000;
 const REDETECT_AFTER_MS = 5 * 60_000;
 
 export const PENDING_REGION: RegionState = {

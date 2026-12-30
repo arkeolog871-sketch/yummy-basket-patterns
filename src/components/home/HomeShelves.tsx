@@ -10,6 +10,7 @@ import { isWithinHours } from "@/lib/hours";
 import { isOnsiteOnlyBusiness, type HomeShelf } from "@/lib/home-shelves";
 import { thumbnailUrl } from "@/lib/media-thumbs";
 import { advanceCarousel } from "@/lib/carousel-cycle";
+import { LazyMount } from "@/components/system/InView";
 import { BusinessCover, BusinessMonogram } from "@/components/business/BusinessVisual";
 
 /**
@@ -314,6 +315,11 @@ function ShelfCard({ business, color }: { business: RestaurantSummary; color: st
   );
 }
 
+/** Açılışta hemen çizilen raf sayısı. */
+const EAGER_SHELVES = 2;
+/** Çizilmemiş rafın tuttuğu yer; sayfa boyu kaymasın diye gerçek yüksekliğe yakın. */
+const SHELF_HEIGHT = 188;
+
 /** Kategori rafları; başlıkta kategori renginde çizgi, sonda "tümü" kartı. */
 export function CategoryShelves({
   shelves,
@@ -326,10 +332,10 @@ export function CategoryShelves({
 }) {
   return (
     <>
-      {shelves.map(({ category, items, total }) => {
+      {shelves.map(({ category, items, total }, index) => {
         const color = tone(category.color, pageBackground);
         const openAll = () => onOpenCategory(category.slug);
-        return (
+        const shelf = (
           <section key={category.slug} className="pt-6" data-testid={`home-shelf-${category.slug}`}>
             <SectionTitle
               title={category.label}
@@ -354,6 +360,14 @@ export function CategoryShelves({
               ) : null}
             </div>
           </section>
+        );
+        // İlk ekrandaki raflar hemen, gerisi (fotoğraflarıyla) yaklaşınca çizilir.
+        return index < EAGER_SHELVES ? (
+          shelf
+        ) : (
+          <LazyMount key={category.slug} height={SHELF_HEIGHT}>
+            {shelf}
+          </LazyMount>
         );
       })}
     </>

@@ -54,8 +54,12 @@ export async function assertFounder(
   claims: JwtClaims,
 ): Promise<void> {
   const { assertVerifiedEmail } = await import("./otp.server");
-  await assertVerifiedEmail(userId);
-  if (!(await isFounderUser(supabase, userId))) throw new Error("Forbidden");
+  // İki denetim birbirini beklemez; ikisi de geçmeden devam edilmez.
+  const [, founder] = await Promise.all([
+    assertVerifiedEmail(userId),
+    isFounderUser(supabase, userId),
+  ]);
+  if (!founder) throw new Error("Forbidden");
 
   const aal = claims?.aal ?? null;
   const amrHasTotp = (claims?.amr ?? []).some((entry) => entry?.method === "totp");

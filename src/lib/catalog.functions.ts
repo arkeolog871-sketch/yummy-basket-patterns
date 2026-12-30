@@ -1,176 +1,75 @@
 import type { PublicProductSize } from "./product-sizes";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-  matchesSearchTerms,
-  productIlikePattern,
-  rankSearchMatch,
-  searchTokens,
-} from "@/lib/catalog-search";
-import { chunk, fetchAllPages } from "@/lib/paged-fetch";
+import { buildHomeFeed, pageOf, selectBusinesses, toPin } from "@/lib/catalog-list";
+import { businessesInRegion } from "@/lib/region-view";
 
-const LIST_COLUMNS =
-  "id, slug, name, tagline, category, sector, cuisines, rating, review_count, delivery_fee, delivery_type, delivery_minutes, min_order, cover_image_url, logo_url, address, district, city, latitude, longitude, maps_url, mobile_service, onsite_only, opens_at, closes_at, is_open_manual, is_featured";
+const regionSchema = z
+  .object({ city: z.string().trim().min(1).max(60), district: z.string().trim().min(1).max(60) })
+  .nullish();
 
-const listSchema = z.object({
+const filterSchema = z.object({
   search: z.string().trim().max(80).optional(),
   category: z.string().trim().max(40).optional(),
   sector: z.string().trim().max(40).optional(),
+  quick: z
+    .object({
+      acik: z.boolean().optional(),
+      siparis: z.boolean().optional(),
+      adres: z.boolean().optional(),
+    })
+    .optional(),
+  region: regionSchema,
 });
 
-export const listRestaurants = createServerFn({ method: "GET" })
-  .validator((input: unknown) => listSchema.parse(input ?? {}))
+const pageSchema = filterSchema.extend({
+  offset: z.number().int().min(0).max(50_000).default(0),
+});
+
+/** Süzgeçlere uyan işletmeler; liste ve harita aynı sonucu kullanır. */
+async function matchingBusinesses(data: z.infer<typeof filterSchema>) {
+  const { loadActiveCatalog, searchCatalog } = await import("./catalog-list.server");
+  const rows = (await loadActiveCatalog()).filter(
+    (row) =>
+      (!data.category || row.category === data.category) &&
+      (!data.sector || row.sector === data.sector),
+  );
+  const found = data.search ? await searchCatalog(rows, data.search) : rows;
+  const { acik = false, siparis = false, adres = false } = data.quick ?? {};
+  return selectBusinesses(found, data.region ?? null, { acik, siparis, adres });
+}
+
+/** Ana sayfa vitrini: bölgenin öne çıkanları ve her rafın ilk işletmeleri. */
+export const getHomeFeed = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ region: regionSchema }).parse(input ?? {}))
   .handler(async ({ data }) => {
-    const { createPublicClient } = await import("./catalog.server");
-    const supabase = createPublicClient();
-
-    // Liste sayfa sayfa sonuna kadar okunur: tek istekte 100 kayıtla
-    // sınırlıyken 101. işletme ne listede ne aramada görünüyordu.
-    const base = await fetchAllPages(async (from, to) => {
-      let query = supabase
-        .from("restaurants")
-        .select(LIST_COLUMNS)
-        .eq("is_active", true)
-        // Elle sıralanan işletmeler önce (NULL en sona), sonra puana göre.
-        .order("display_order", { ascending: true, nullsFirst: false })
-        .order("rating", { ascending: false })
-        // Sayfalar arasında sıra kaymasın diye sabit son anahtar.
-        .order("id", { ascending: true })
-        .range(from, to);
-
-      if (data.category) query = query.eq("category", data.category);
-      if (data.sector) query = query.eq("sector", data.sector);
-
-      const { data: rows, error } = await query;
-      if (error) throw new Error(error.message);
-      return rows ?? [];
-    });
-
-    // Ürün eklememiş işletme zaten sipariş alamaz (sepete eklenecek bir şey
-    // yok); müşteri tarafı bunu manuel "yerinde hizmet" (onsite_only) ile
-    // aynı şekilde gösteriyor — aksi hâlde teslimat süresi/ücreti gibi
-    // yanıltıcı bilgiler boş bir işletme için de görünüyordu.
-    const withProducts = new Set<string>();
-    if (base.length > 0) {
-      try {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        // Kimlikler parçalara bölünür (istek adresi uzamasın) ve her parça
-        // sonuna kadar okunur (varsayılan 1000 satır sınırı işletmeyi yanlışlıkla
-        // "ürünsüz" göstermesin).
-        for (const ids of chunk(
-          base.map((row) => row.id),
-          100,
-        )) {
-          const productRows = await fetchAllPages(
-            async (from, to) => {
-              const { data: page, error: productsError } = await supabaseAdmin
-                .from("menu_items")
-                .select("restaurant_id")
-                .eq("is_available", true)
-                .in("restaurant_id", ids)
-                .order("id", { ascending: true })
-                .range(from, to);
-              if (productsError) throw new Error(productsError.message);
-              return page ?? [];
-            },
-            1000,
-            20_000,
-          );
-          for (const item of productRows) withProducts.add(item.restaurant_id);
-        }
-      } catch (productsError) {
-        // Servis anahtarı yoksa (yerel/ön izleme) hiçbir işletmeyi "ürünsüz"
-        // sayma — var olan davranış bozulmasın.
-        console.error("[catalog] ürün durumu kontrol edilemedi:", productsError);
-        for (const row of base) withProducts.add(row.id);
-      }
-    }
-
-    const all: Array<
-      (typeof base)[number] & { matched_products?: string[]; has_products: boolean }
-    > = base.map((row) => ({ ...row, has_products: withProducts.has(row.id) }));
-    if (!data.search) return all;
-
-    // Arama bellekte yapılır: `ilike` aksana duyarlı ("kuafor" "Kuaför"ü
-    // bulamıyordu) ve cümle aramasında kelimeler ayrı ayrı aranmalı.
-    const tokens = searchTokens(data.search);
-    if (tokens.length === 0) {
-      return all.filter((row) =>
-        matchesSearchTerms(
-          [row.name, row.tagline, row.category, row.sector, row.district, row.city],
-          data.search as string,
-        ),
-      );
-    }
-
-    // Ürün adları da aranır (kutu "İşletme, mutfak veya ürün ara" diyor;
-    // canlıda "keratin" hiçbir işletme döndürmüyordu). Veritabanı jokerli
-    // desenle daraltır, kesin eşleşme `rankSearchMatch`'te.
-    const productsByRestaurant = new Map<string, string[]>();
-    if (all.length > 0) {
-      const { data: items, error: itemsError } = await supabase
-        .from("menu_items")
-        .select("restaurant_id, name")
-        .eq("is_available", true)
-        // İşletme kimliğiyle daraltılmaz: yüzlerce kimlik istek adresini
-        // taşırır. Listede olmayan işletmenin ürünü aşağıda zaten eşleşmez.
-        .or(tokens.map((token) => `name.ilike.${productIlikePattern(token)}`).join(","))
-        .limit(1000);
-      if (itemsError) {
-        // Ürün araması düşerse işletme araması yine çalışsın.
-        console.error("[catalog] ürün araması:", itemsError.message);
-      }
-      for (const item of items ?? []) {
-        const list = productsByRestaurant.get(item.restaurant_id) ?? [];
-        list.push(item.name);
-        productsByRestaurant.set(item.restaurant_id, list);
-      }
-    }
-
-    return all
-      .map((row, order) => ({
-        row,
-        order,
-        match: rankSearchMatch(
-          tokens,
-          [
-            { text: row.name, weight: 4 },
-            { text: row.category, weight: 3 },
-            { text: row.sector, weight: 3 },
-            { text: (row.cuisines ?? []).join(" "), weight: 3 },
-            { text: row.tagline, weight: 2 },
-            { text: row.district, weight: 1 },
-            { text: row.city, weight: 1 },
-          ],
-          productsByRestaurant.get(row.id) ?? [],
-        ),
-      }))
-      .filter(({ match }) => match.matched > 0)
-      .sort(
-        (a, b) =>
-          b.match.matched - a.match.matched || b.match.score - a.match.score || a.order - b.order,
-      )
-      .map(({ row, match }) =>
-        match.products.length > 0 ? { ...row, matched_products: match.products.slice(0, 3) } : row,
-      );
+    const { loadActiveCatalog } = await import("./catalog-list.server");
+    return buildHomeFeed(await loadActiveCatalog(), data.region ?? null);
   });
 
-export const listCategories = createServerFn({ method: "GET" }).handler(async () => {
-  const { createPublicClient } = await import("./catalog.server");
-  const supabase = createPublicClient();
+/** İşletme listesinin bir sayfası; devamı kaydırdıkça istenir. */
+export const listRestaurants = createServerFn({ method: "GET" })
+  .validator((input: unknown) => pageSchema.parse(input ?? {}))
+  .handler(async ({ data }) => pageOf(await matchingBusinesses(data), data.offset));
 
-  const { data, error } = await supabase
-    .from("restaurants")
-    .select("category")
-    .eq("is_active", true);
-  if (error) throw new Error(error.message);
+/** Haritadaki iğneler: yalnız ad ve konum. */
+export const listBusinessPins = createServerFn({ method: "GET" })
+  .validator((input: unknown) => filterSchema.parse(input ?? {}))
+  .handler(async ({ data }) => (await matchingBusinesses(data)).map(toPin));
 
-  const counts = new Map<string, number>();
-  for (const row of data ?? []) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "tr"));
-});
+/** Bölgedeki işletme türleri ve sayıları. */
+export const listCategories = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ region: regionSchema }).parse(input ?? {}))
+  .handler(async ({ data }) => {
+    const { loadActiveCatalog } = await import("./catalog-list.server");
+    const counts = new Map<string, number>();
+    for (const row of businessesInRegion(await loadActiveCatalog(), data.region ?? null)) {
+      counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "tr"));
+  });
 
 export const getRestaurantBySlug = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ slug: z.string().min(1).max(80) }).parse(input))

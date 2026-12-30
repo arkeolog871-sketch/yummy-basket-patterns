@@ -27,26 +27,16 @@ describe("sunucu yanıtına gömülen işletme verisi: oturum ipucu olmadan asla
     expect(sessionHint).toContain("export const SESSION_HINT_COOKIE");
   });
 
-  it("sunucu tarafı kontrol createIsomorphicFn ile yapılıyor (dinamik import değil — bundler istemciye sızdırmayı derleme zamanında reddeder)", () => {
-    expect(sessionHint).toContain('from "@tanstack/react-start"');
-    expect(sessionHint).toContain("export const skipEagerServerFetch = createIsomorphicFn()");
-    // Hız: liste sunucuda hiç çekilmiyor (kayıt duvarı zaten SSR'da
-    // "Yükleniyor…" basıyor); ilk yanıt veritabanını beklemiyor.
-    expect(sessionHint).toContain(".server(() => true)");
-    // İstemci tarafında ipucuna bakmaya gerek yok: veri zaten yalnızca
-    // tarayıcıya gidiyor, HTML'e gömülmüyor.
-    expect(sessionHint).toContain(".client(() => false)");
-  });
-
   it("oturum değiştikçe (giriş/çıkış) ipucu çerezi yazılıyor", () => {
     expect(useAuth).toContain("writeSessionHintCookie(Boolean(nextSession))");
     expect(useAuth).toContain("writeSessionHintCookie(Boolean(current.session))");
   });
 
-  it("anasayfa ve restoran listesi yükleyicileri, ipucu yoksa toplu veriyi hiç çekmiyor", () => {
-    expect(index).toContain(
-      "if (skipEagerServerFetch()) return { businesses: undefined, loadedAt: 0 };",
-    );
-    expect(restoranlar).toContain("if (skipEagerServerFetch()) return;");
+  it("anasayfa ve işletme listesi sunucu HTML'ine işletme verisi gömmüyor", () => {
+    for (const page of [index, restoranlar]) {
+      expect(page).not.toContain("loader:");
+      expect(page).not.toContain("useSuspenseQuery");
+    }
+    expect(restoranlar).toContain("enabled: ready");
   });
 });

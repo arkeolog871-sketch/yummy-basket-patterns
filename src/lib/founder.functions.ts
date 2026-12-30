@@ -411,45 +411,65 @@ export const listAdminData = createServerFn({ method: "GET" })
       // kataloğu çekmiyor — her işletmenin binlerce ürünü olabileceğinden
       // listBusinessCatalog ile tek işletme seçildiğinde ayrıca çekiliyor.
       const CATALOG_LIMIT = 1000;
+      // Panel, müşterinin gördüğü etkin sırayla dizilir ki yukarı/aşağı
+      // taşıma sezgisel olsun: elle sıra (NULL en sona), sonra puan, sonra ad.
+      const { data: businesses, error } = await supabaseAdmin
+        .from("restaurants")
+        .select("*")
+        .order("display_order", { ascending: true, nullsFirst: false })
+        .order("rating", { ascending: false })
+        .order("name")
+        .limit(CATALOG_LIMIT);
+      if (error) throw new Error(error.message);
+
+      // Bölge yöneticisi yalnızca kendisine atanan şehir/ilçedekileri görür.
+      return {
+        businesses: (businesses ?? []).filter((business) =>
+          accessAllowsRegion(access, business.city, business.district),
+        ),
+      };
+    }),
+  );
+
+/** Son siparişler; işletme listesinden ayrı ki sipariş ekranı onu beklemesin. */
+export const listAdminOrders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      const { assertPanelAccess, accessAllowsRegion } = await import("./founder.server");
+      const access = await assertPanelAccess(
+        context.supabase,
+        context.userId,
+        context.claims as never,
+      );
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const ORDER_COLUMNS =
         "id, restaurant_id, status, payment_status, total, recipient_name, phone, street, district, city, created_at, restaurants(name)";
-      const [businesses, orders] = await Promise.all([
-        // Panel, müşterinin gördüğü etkin sırayla dizilir ki yukarı/aşağı
-        // taşıma sezgisel olsun: elle sıra (NULL en sona), sonra puan, sonra ad.
-        supabaseAdmin
-          .from("restaurants")
-          .select("*")
-          .order("display_order", { ascending: true, nullsFirst: false })
-          .order("rating", { ascending: false })
-          .order("name")
-          .limit(CATALOG_LIMIT),
+      const recentOrders = () =>
         supabaseAdmin
           .from("orders")
           .select(ORDER_COLUMNS)
           .order("created_at", { ascending: false })
-          // Bölge yöneticisinin siparişleri aşağıda kendi işletmeleriyle çekilir.
-          .limit(access.isOwner ? 50 : 1),
-      ]);
-
-      const firstError = businesses.error ?? orders.error ?? null;
-      if (firstError) throw new Error(firstError.message);
-
-      // Bölge yöneticisi yalnızca kendisine atanan şehir/ilçedeki işletmeleri ve
-      // bu işletmelere ait siparişleri görür.
-      const visibleBusinesses = (businesses.data ?? []).filter((business) =>
-        accessAllowsRegion(access, business.city, business.district),
-      );
+          .limit(50);
       if (access.isOwner) {
-        return { businesses: visibleBusinesses, orders: orders.data ?? [] };
+        const { data, error } = await recentOrders();
+        if (error) throw new Error(error.message);
+        return data ?? [];
       }
-      // Ada göre değil kimliğe göre süzülür: başka bölgede aynı adlı bir işletme
-      // varsa onun siparişleri bölge yöneticisine görünmesin.
+      // Bölge yöneticisi: ada göre değil kimliğe göre süzülür; başka bölgede
+      // aynı adlı bir işletme varsa onun siparişleri görünmesin.
+      const { data: rows, error } = await supabaseAdmin
+        .from("restaurants")
+        .select("id, city, district")
+        .limit(1000);
+      if (error) throw new Error(error.message);
       const { loadRegionOrders } = await import("./region-overview.server");
-      const visibleOrders = (await loadRegionOrders(
-        visibleBusinesses.map((business) => business.id),
+      return (await loadRegionOrders(
+        (rows ?? [])
+          .filter((row) => accessAllowsRegion(access, row.city, row.district))
+          .map((row) => row.id),
         ORDER_COLUMNS,
-      )) as unknown as NonNullable<typeof orders.data>;
-      return { businesses: visibleBusinesses, orders: visibleOrders };
+      )) as unknown as NonNullable<Awaited<ReturnType<typeof recentOrders>>["data"]>;
     }),
   );
 
@@ -1200,16 +1220,16 @@ export const listUsers = createServerFn({ method: "GET" })
     // Kullanıcılar ve profiller sonuna kadar sayfalanır: tek istek en fazla
     // 1000 profil satırı döndürür, fazlasının adı ve telefonu görünmezdi.
     const { listAllAuthUsers, listAllProfileContacts } = await import("./admin-users.server");
-    const [allUsers, profiles] = await Promise.all([listAllAuthUsers(), listAllProfileContacts()]);
-
-    const { data: roles, error: rolesError } = await supabaseAdmin
-      .from("user_roles")
-      .select("user_id, role");
+    // Dört okuma birbirini beklemez.
+    const [allUsers, profiles, roleRows, assignmentRows] = await Promise.all([
+      listAllAuthUsers(),
+      listAllProfileContacts(),
+      supabaseAdmin.from("user_roles").select("user_id, role"),
+      supabaseAdmin.from("vendor_assignments").select("user_id, restaurant_id"),
+    ]);
+    const { data: roles, error: rolesError } = roleRows;
     if (rolesError) throw new Error(rolesError.message);
-
-    const { data: assignments, error: assignError } = await supabaseAdmin
-      .from("vendor_assignments")
-      .select("user_id, restaurant_id");
+    const { data: assignments, error: assignError } = assignmentRows;
     if (assignError) throw new Error(assignError.message);
 
     const phoneByUser = new Map(profiles.map((row) => [row.id, row.phone]));
@@ -1661,6 +1681,8 @@ export const getFounderOverview = createServerFn({ method: "GET" })
       userToday,
       orderToday,
       openErrors,
+      restaurantRows,
+      lastOrderRow,
     ] = await Promise.all([
       countOf(() => supabaseAdmin.from("profiles").select("id", { count: "exact", head: true })),
       countOf(() =>
@@ -1713,17 +1735,14 @@ export const getFounderOverview = createServerFn({ method: "GET" })
           .select("id", { count: "exact", head: true })
           .eq("resolved", false),
       ),
-    ]);
-
-    // Aşağıdaki tablolar küçük ve birbirine bağlı; tek tek sayım yerine
-    // satırları çekip eşleştirmek hem daha az gidiş geliş hem de "hangi
-    // işletme" sorusunu cevaplamayı mümkün kılıyor.
-    const [restaurantRows, itemRows, lastOrderRow] = await Promise.all([
+      // Satırlar çekilir ki "hangi işletme" sorusu da cevaplansın. Vitrin
+      // durumu aynı sorguda: her işletmenin satıştaki en çok bir ürünü.
       supabaseAdmin
         .from("restaurants")
-        .select("id, name, contact_phone, whatsapp_order_alerts")
-        .eq("is_active", true),
-      supabaseAdmin.from("menu_items").select("restaurant_id").eq("is_available", true),
+        .select("id, name, contact_phone, menu_items(id)")
+        .eq("is_active", true)
+        .eq("menu_items.is_available", true)
+        .limit(1, { referencedTable: "menu_items" }),
       supabaseAdmin
         .from("orders")
         .select("created_at")
@@ -1732,15 +1751,14 @@ export const getFounderOverview = createServerFn({ method: "GET" })
         .maybeSingle(),
     ]);
 
-    for (const row of [restaurantRows, itemRows, lastOrderRow]) {
+    for (const row of [restaurantRows, lastOrderRow]) {
       if (row.error) throw new Error(row.error.message);
     }
 
-    const stockedRestaurants = new Set((itemRows.data ?? []).map((row) => row.restaurant_id));
     const { toWhatsAppId } = await import("./whatsapp");
 
     const active = restaurantRows.data ?? [];
-    const emptyCatalog = active.filter((row) => !stockedRestaurants.has(row.id));
+    const emptyCatalog = active.filter((row) => row.menu_items.length === 0);
     // WhatsApp'tan doğrudan sipariş (8 Aralık 2026): cep numarası olan
     // işletmeye sipariş müşterinin kendi WhatsApp'ından gider; 0850 bildirim
     // ayarı bunu etkilemez. Cep numarası olmayan işletmeye WhatsApp'tan

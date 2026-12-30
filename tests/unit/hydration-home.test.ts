@@ -7,21 +7,16 @@ import { describe, expect, it } from "vitest";
  * sunucu `index.tsx`'teki "N işletme listeleniyor" satırını basmış, istemci
  * basmamış. Sebep: yükleyici listeyi sunucunun sorgu önbelleğine koyuyordu ama
  * sorgu önbelleği istemciye taşınmıyor; istemci hidrasyonda listeyi
- * "yükleniyor" sanıyordu. Yükleyici verisi ise taşınır: liste oradan verilir.
+ * "yükleniyor" sanıyordu. Artık sunucu listeyi hiç basmaz.
  */
 describe("ana sayfa hidrasyonu", () => {
   const page = readFileSync("src/routes/index.tsx", "utf8");
 
-  it("yükleyici listeyi döndürür", () => {
-    expect(page).toContain(
-      "const businesses = await context.queryClient.ensureQueryData(homeQuery(deps));",
-    );
-    expect(page).toContain("return { businesses, loadedAt: Date.now() };");
-  });
-
-  it("bileşen sorguyu yükleyici verisiyle başlatır", () => {
-    expect(page).toContain("const loaderData = Route.useLoaderData();");
-    expect(page).toContain("initialData: () => loaderData?.businesses,");
-    expect(page).toContain("initialDataUpdatedAt: () => loaderData?.loadedAt,");
+  it("liste yalnız tarayıcıda ve bölge belli olunca istenir; ilk çizim iki tarafta aynıdır", () => {
+    expect(page).not.toContain("loader:");
+    expect(page).not.toContain("useSuspenseQuery");
+    expect(page).toContain("enabled: browsing && regionState.ready,");
+    expect(page).toContain("enabled: !browsing && regionState.ready,");
+    expect(page).toContain("const loadingFirst = current.isPending || !regionState.ready;");
   });
 });
