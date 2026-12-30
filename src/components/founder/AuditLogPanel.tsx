@@ -23,6 +23,7 @@ const ACTION_LABELS: Record<string, string> = {
   "business.update": "İşletme güncelleme",
   "business.feature": "Öne çıkarma",
   "business.unfeature": "Öne çıkanlardan çıkarma",
+  "business.publish": "İşletmeyi yayına alma",
   "business.delete": "İşletme silme",
   "menu_category.create": "Menü kategorisi ekleme",
   "menu_category.update": "Menü kategorisi güncelleme",

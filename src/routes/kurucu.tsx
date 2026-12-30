@@ -13,8 +13,8 @@ import {
   ShieldCheck,
   LogOut,
   ExternalLink,
+  Eye,
   UserPlus,
-  Search,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
@@ -90,6 +90,8 @@ import {
   listUsers,
   saveBusiness,
   deleteBusiness,
+  publishBusiness,
+  getBusinessUsageCounts,
   moveRestaurant,
   saveMenuCategory,
   deleteMenuCategory,
@@ -111,6 +113,15 @@ import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { optimisticUpdate, patchRow, removeRow } from "@/lib/optimistic";
 import { ContactDirectoryPanel } from "@/components/founder/ContactDirectoryPanel";
 import { ContactReportPanel } from "@/components/founder/ContactReportPanel";
+import { BusinessListFilters } from "@/components/founder/BusinessListFilters";
+import {
+  BUSINESS_SORTS,
+  DEFAULT_BUSINESS_LIST,
+  filterBusinesses,
+  isFullShowcaseOrder,
+  sortBusinesses,
+  type BusinessListState,
+} from "@/lib/founder-business-list";
 import { BusinessGapsBar } from "@/components/founder/BusinessGapsBar";
 import { WhatsAppInboxPanel } from "@/components/founder/WhatsAppInboxPanel";
 import { BusinessPhoneVerificationRow } from "@/components/founder/PhoneVerificationPanel";
@@ -913,6 +924,7 @@ type BusinessRow = {
   closes_at?: string | null;
   is_open_manual?: boolean | null;
   phone_verified_number?: string | null;
+  created_at?: string | null;
 };
 
 /** Bölge yöneticisinin yetkili olduğu şehir/ilçe çifti (sunucudaki PanelRegion ile aynı). */
@@ -968,20 +980,11 @@ const emptyBusiness = {
   is_open_manual: true,
 };
 
-/** İşletme adı/alt tür/URL adında arama — 300+ işletmede listeyi taranabilir tutar. */
-function matchesBusinessSearch(
-  business: { name: string; category: string; slug: string },
-  term: string,
-) {
-  if (!term) return true;
-  const needle = term.trim().toLocaleLowerCase("tr");
-  if (!needle) return true;
-  return (
-    business.name.toLocaleLowerCase("tr").includes(needle) ||
-    business.category.toLocaleLowerCase("tr").includes(needle) ||
-    business.slug.toLocaleLowerCase("tr").includes(needle)
-  );
-}
+/**
+ * Listedeki arama, süzgeç ve sıralama. İşletme sayfası açılınca liste ekrandan
+ * kalkar; geri dönünce aynı süzgeçle devam edilsin diye oturum boyunca tutulur.
+ */
+let lastBusinessList: BusinessListState = DEFAULT_BUSINESS_LIST;
 
 type BusinessPanelView = { kind: "list" } | { kind: "create" } | { kind: "edit"; id: string };
 
@@ -1077,7 +1080,25 @@ function BusinessPanel({
   const [form, setForm] = useState(blankBusiness);
   const businessQueryClient = useQueryClient();
   const [pickedCover, setPickedCover] = useState<PickedImage | null>(null);
-  const [search, setSearch] = useState("");
+  const [list, setList] = useState<BusinessListState>(() => lastBusinessList);
+  const search = list.search;
+  function changeList(next: BusinessListState) {
+    lastBusinessList = next;
+    setList(next);
+  }
+  // Kullanım sayıları (arama, WhatsApp, sipariş) yalnız kurucuya açıktır.
+  const fetchUsage = useServerFn(getBusinessUsageCounts);
+  const usageSort = isOwner && BUSINESS_SORTS.some((sort) => sort.id === list.sort && sort.usage);
+  const usage = useQuery({
+    queryKey: ["founder-business-usage"],
+    queryFn: () => fetchUsage(),
+    enabled: usageSort && view.kind === "list",
+    staleTime: 60_000,
+  });
+  const sectorLabel = useCallback(
+    (slug: string) => categories.find((item) => item.slug === slug)?.label ?? slug,
+    [categories],
+  );
   const editTarget =
     view.kind === "edit" ? (businesses.find((business) => business.id === view.id) ?? null) : null;
   const editTargetId = editTarget?.id ?? null;
@@ -1098,14 +1119,15 @@ function BusinessPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.kind, editTargetId, blankBusiness]);
   const activeSector = form.sector;
-  const visibleBusinessesBase = businesses.filter((business) =>
-    matchesBusinessSearch(business, search),
+  const visibleBusinessesBase = useMemo(
+    () => sortBusinesses(filterBusinesses(businesses, list), list.sort, usage.data),
+    [businesses, list, usage.data],
   );
-  // Sıralama yalnızca arama YOKKEN anlamlı: filtrelenmiş listede "bir üste"
-  // taşımak, ekranda görünmeyen işletmelerin arasına düşerdi. Bu yüzden arama
-  // kutusu doluyken oklar/sürükleme gizlenir; liste, sunucunun döndüğü etkin
+  // Elle taşıma yalnızca arama, süzgeç ve başka sıralama YOKKEN anlamlı:
+  // filtrelenmiş listede "bir üste" taşımak, ekranda görünmeyen işletmelerin
+  // arasına düşerdi. O durumda oklar/sürükleme gizlenir; liste, sunucunun döndüğü etkin
   // sırayı yansıtır.
-  const canReorder = search.trim().length === 0;
+  const canReorder = search.trim().length === 0 && isFullShowcaseOrder(list);
   // Sürükleyip bıraktıktan sonra, sunucu kaydedip liste tazelenene kadar
   // sırayı burada gösteriyoruz; aksi hâlde eski sıraya kısa bir "geri sıçrama"
   // olurdu. `businesses` prop'u tazelenince (invalidate sonrası) temizlenir.
@@ -1212,6 +1234,34 @@ function BusinessPanel({
       }
     },
     onError: (error: Error) => toast.error(toPublicErrorMessage(error)),
+  });
+
+  const publish = useServerFn(publishBusiness);
+  const publishMutation = useMutation({
+    mutationFn: (id: string) => publish({ data: { id } }),
+    onMutate: async (id) => ({
+      rollback: await optimisticUpdate(
+        businessQueryClient,
+        ["admin-data"],
+        (
+          current: { businesses?: Array<{ id: string; is_active?: boolean | null }> } | undefined,
+        ) =>
+          current?.businesses
+            ? {
+                ...current,
+                businesses: patchRow(current.businesses, id, { is_active: true }) ?? [],
+              }
+            : current,
+      ),
+    }),
+    onSuccess: () => {
+      toast.success("İşletme yeniden yayında. Müşteriler görebilir.");
+      onDone();
+    },
+    onError: (error: Error, _id, context) => {
+      context?.rollback();
+      toast.error(toPublicErrorMessage(error, "İşletme yayına alınamadı."));
+    },
   });
 
   const [deleteTarget, setDeleteTarget] = useState<BusinessDeleteTarget | null>(null);
@@ -1739,21 +1789,29 @@ function BusinessPanel({
           <Button type="button" className="self-start rounded-full" onClick={onCreate}>
             <Plus className="size-4" /> Yeni işletme
           </Button>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder={`İşletme ara (ad, alt tür, /url) — ${businesses.length} işletme`}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="pl-9"
-            />
-          </div>
+          <BusinessListFilters
+            businesses={businesses}
+            state={list}
+            onChange={changeList}
+            resultCount={visibleBusinesses.length}
+            sectorLabel={sectorLabel}
+            showUsageSorts={isOwner}
+          />
+          {usageSort ? (
+            <p className="text-xs text-muted-foreground">
+              {usage.isError
+                ? "Kullanım sayıları yüklenemedi; liste ada göre dizildi."
+                : usage.isLoading
+                  ? "Kullanım sayıları yükleniyor…"
+                  : "Kullanım: Ara ve WhatsApp dokunuşları ile iptal edilmeyen siparişler (11 Aralık 2026'dan beri)."}
+            </p>
+          ) : null}
           <div className="overflow-hidden rounded-3xl border border-border bg-card">
             {businesses.length === 0 ? (
               <p className="p-6 text-sm text-muted-foreground">Kayıtlı işletme yok.</p>
             ) : visibleBusinesses.length === 0 ? (
               <p className="p-6 text-sm text-muted-foreground">
-                "{search}" ile eşleşen işletme yok.
+                Bu arama ve filtrelerle eşleşen işletme yok. Bir filtreyi kaldırmayı deneyin.
               </p>
             ) : (
               <DndContext
@@ -1835,9 +1893,33 @@ function BusinessPanel({
                                 {business.mobile_service ? " · Adrese gelir (iş yeri yok)" : ""}
                                 {business.onsite_only ? " · Yerinde hizmet (sipariş yok)" : ""}
                               </p>
+                              <p className="text-xs text-muted-foreground">
+                                {[business.district, business.city]
+                                  .filter((part): part is string => Boolean(part?.trim()))
+                                  .map(titleCaseTr)
+                                  .join(", ")}
+                                {(list.sort === "en-yeni" || list.sort === "en-eski") &&
+                                business.created_at
+                                  ? ` · Eklendi: ${formatDateTime(business.created_at)}`
+                                  : ""}
+                                {usageSort && usage.data
+                                  ? ` · ${usage.data[business.id] ?? 0} kullanım`
+                                  : ""}
+                              </p>
                             </button>
                           </div>
                           <div className="flex gap-1">
+                            {business.is_active ? null : (
+                              <Button
+                                variant="outline"
+                                className="rounded-full"
+                                aria-label={`${business.name} işletmesini yayına al`}
+                                disabled={publishMutation.isPending}
+                                onClick={() => publishMutation.mutate(business.id)}
+                              >
+                                <Eye className="size-4" /> Yayına al
+                              </Button>
+                            )}
                             <Button
                               size="icon"
                               variant="outline"

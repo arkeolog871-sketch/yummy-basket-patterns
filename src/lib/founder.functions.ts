@@ -756,6 +756,104 @@ export const deleteBusiness = createServerFn({ method: "POST" })
   });
 
 /**
+ * Gizli işletmeyi listeden tek dokunuşla yeniden yayınlar. Formun tamamını
+ * göndermeden yalnız yayın durumunu değiştirir; yetki `deleteBusiness` ile aynı.
+ */
+export const publishBusiness = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) =>
+    runServerFn(async () => {
+      const { assertPanelAccess, assertRestaurantInScope } = await import("./founder.server");
+      const access = await assertPanelAccess(
+        context.supabase,
+        context.userId,
+        context.claims as never,
+      );
+      await assertRestaurantInScope(access, data.id);
+      const { audited } = await import("./audit.server");
+      return audited(
+        {
+          actorId: context.userId,
+          actorEmail: (context.claims as { email?: string } | null)?.email ?? null,
+          action: "business.publish",
+          entity: "restaurants",
+          entityId: data.id,
+        },
+        async () => {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: row, error } = await supabaseAdmin
+            .from("restaurants")
+            .update({ is_active: true })
+            .eq("id", data.id)
+            .select("id")
+            .maybeSingle();
+          if (error) throw new Error(error.message);
+          if (!row) throw new Error("İşletme bulunamadı.");
+          return { ok: true as const };
+        },
+      );
+    }),
+  );
+
+/**
+ * İşletme başına kullanım: müşterinin Ara/WhatsApp dokunuşları ve iptal
+ * edilmeyen siparişler. Yönlendirmeler raporu gibi yalnız kurucuya açıktır ve
+ * aynı sayaç başlangıcını (CONTACT_COUNT_START) kullanır.
+ */
+export const getBusinessUsageCounts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    runServerFn(async () => {
+      const { assertFounder } = await import("./founder.server");
+      await assertFounder(context.supabase, context.userId, context.claims as never);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { fetchAllPages } = await import("./paged-fetch");
+      const { CONTACT_COUNT_START, isMissingContactEventsTable } = await import("./contact-events");
+      const MAX_ROWS = 50_000;
+      const [contacts, orders] = await Promise.all([
+        fetchAllPages(
+          async (from, to) => {
+            const { data, error } = await supabaseAdmin
+              .from("contact_events")
+              .select("restaurant_id")
+              .gte("created_at", CONTACT_COUNT_START)
+              .order("id")
+              .range(from, to);
+            if (error) {
+              if (isMissingContactEventsTable(error)) return [];
+              throw new Error(error.message);
+            }
+            return data ?? [];
+          },
+          1000,
+          MAX_ROWS,
+        ),
+        fetchAllPages(
+          async (from, to) => {
+            const { data, error } = await supabaseAdmin
+              .from("orders")
+              .select("restaurant_id")
+              .gte("created_at", CONTACT_COUNT_START)
+              .neq("status", "cancelled")
+              .order("id")
+              .range(from, to);
+            if (error) throw new Error(error.message);
+            return data ?? [];
+          },
+          1000,
+          MAX_ROWS,
+        ),
+      ]);
+      const counts: Record<string, number> = {};
+      for (const row of [...contacts, ...orders]) {
+        if (row.restaurant_id) counts[row.restaurant_id] = (counts[row.restaurant_id] ?? 0) + 1;
+      }
+      return counts;
+    }),
+  );
+
+/**
  * İşletmeyi listede bir sıra yukarı/aşağı taşır (direction) veya doğrudan
  * belirli bir sıraya taşır (toIndex — basılı tutup sürükleme).
  *
