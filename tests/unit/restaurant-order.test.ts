@@ -6,7 +6,7 @@ const ROOT = join(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 
 const founderFns = read("src/lib/founder.functions.ts");
-const catalog = read("src/lib/catalog.functions.ts");
+const catalog = read("src/lib/catalog-list.server.ts");
 const kurucu = read("src/routes/kurucu.tsx");
 
 /**

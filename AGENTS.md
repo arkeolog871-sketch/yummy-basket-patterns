@@ -196,3 +196,16 @@ elle seçim "Konumuma göre" denene kadar geçerlidir (`region-store.ts`).
   büyükşehir açılınca merkez ilçeleri `region-view.ts` → `CENTRAL_DISTRICTS`'e ekle.
 - İşletme listeleyen her müşteri sayfası `businessesInRegion` ile süzülür.
 - Koordinat saklanmaz; sunucuya ~100 m'ye yuvarlanarak gider.
+
+## Parça parça yükleme (30 Aralık 2026, sahibin kararı)
+
+Müşteriye ve panele yalnız o an ekranda gereken veri gider.
+
+- Müşteri listeleri sunucuda bölgeye göre süzülür ve sayfalanır
+  (`catalog-list.ts`); bütün işletmeleri tarayıcıya gönderen sorgu ekleme.
+- Yayındaki işletmeler sunucuda 30 saniye hazır tutulur (`CATALOG_TTL_MS`); bu
+  bellekte yalnız herkese açık sütunlar durur, kullanıcıya özel veri konmaz.
+- `/kurucu` sekmeleri yalnız kendi sorgusunu çalıştırır (`enabled`), uzun listeler
+  `useIncremental` ile çizilir; "Yenile" açık bölümden fazlasını beklemez.
+- `tests/unit/catalog-list.test.ts` veri boyutunu sınırlar; sınırı büyütmek yerine
+  gönderilen veriyi azalt.

@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Eye,
   UserPlus,
+  Search,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
@@ -86,6 +87,7 @@ import { CategorySearchField } from "@/components/business/CategorySearchField";
 import { formatPrice, formatDateTime, ORDER_STATUS_LABELS, slugify } from "@/lib/format";
 import {
   listAdminData,
+  listAdminOrders,
   listBusinessCatalog,
   listUsers,
   saveBusiness,
@@ -113,6 +115,8 @@ import { PLATFORM_WHATSAPP_ACTIVE } from "@/lib/whatsapp";
 import { optimisticUpdate, patchRow, removeRow } from "@/lib/optimistic";
 import { ContactDirectoryPanel } from "@/components/founder/ContactDirectoryPanel";
 import { ContactReportPanel } from "@/components/founder/ContactReportPanel";
+import { LoadMore, useIncremental } from "@/components/system/InView";
+import { foldRegionName } from "@/lib/application-region";
 import { BusinessListFilters } from "@/components/founder/BusinessListFilters";
 import {
   BUSINESS_SORTS,
@@ -413,6 +417,7 @@ function FounderDashboard({
   // Yeni kapak/logoların kart kopyaları (yalnız sahip; sunucu da kurucu ister).
   useAutoThumbnailBackfill(isOwner);
   const fetchAdminData = useServerFn(listAdminData);
+  const fetchOrders = useServerFn(listAdminOrders);
   const fetchUsers = useServerFn(listUsers);
   const fetchOverview = useServerFn(getFounderOverview);
   // Bekleyen iş rozetleri; Bugün ekranı ve Genel durum aynı önbelleği kullanır.
@@ -454,7 +459,19 @@ function FounderDashboard({
     window.scrollTo({ top: 0 });
   }
 
-  const data = useQuery({ queryKey: ["admin-data"], queryFn: () => fetchAdminData() });
+  // Her bölüm yalnız kendi gösterdiği veriyi ister. YAŞANDI (30 Aralık 2026):
+  // "Yenile", Bugün ekranındaki birkaç sayı için bütün işletmeleri ve bütün
+  // kullanıcıları da yeniden indiriyor, 5-10 saniye bekletiyordu.
+  const data = useQuery({
+    queryKey: ["admin-data"],
+    queryFn: () => fetchAdminData(),
+    enabled: ["isletmeler", "kullanicilar", "sektorler"].includes(view.tab ?? ""),
+  });
+  const orders = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: () => fetchOrders(),
+    enabled: view.tab === "siparisler",
+  });
   const businessesList = data.data?.businesses ?? [];
   const openBusinessId = view.tab === "isletmeler" ? (search.isletme ?? null) : null;
   const creatingBusiness = view.tab === "isletmeler" && !openBusinessId && search.yeni === "1";
@@ -462,12 +479,13 @@ function FounderDashboard({
   const users = useQuery({
     queryKey: ["admin-users"],
     queryFn: () => fetchUsers(),
-    enabled: isOwner,
+    enabled: isOwner && (view.tab === "kullanicilar" || view.tab === "yetkiler"),
   });
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ["admin-data"] });
     void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
     void queryClient.invalidateQueries({ queryKey: ["restaurants"] });
     void queryClient.invalidateQueries({ queryKey: ["categories"] });
     void queryClient.invalidateQueries({ queryKey: ["business-catalog"] });
@@ -649,6 +667,7 @@ function FounderDashboard({
               {isOwner && !creatingBusiness ? <BusinessGapsBar /> : null}
               <BusinessPanel
                 businesses={businessesList}
+                loading={data.isLoading}
                 onDone={invalidate}
                 isOwner={isOwner}
                 regions={regions}
@@ -682,6 +701,7 @@ function FounderDashboard({
             ) : null}
             <UserPanel
               users={users.data ?? []}
+              loading={users.isLoading}
               businesses={data.data?.businesses ?? []}
               onDone={invalidate}
               onGrantRegion={(userId) => {
@@ -724,10 +744,10 @@ function FounderDashboard({
 
         <TabsContent value="siparisler" className="mt-6">
           <OrderPanel
-            orders={data.data?.orders ?? []}
-            loading={data.isFetching}
-            error={data.isError}
-            onDone={() => void queryClient.invalidateQueries({ queryKey: ["admin-data"] })}
+            orders={orders.data ?? []}
+            loading={orders.isFetching}
+            error={orders.isError && !orders.data}
+            onDone={() => void queryClient.invalidateQueries({ queryKey: ["admin-orders"] })}
           />
         </TabsContent>
 
@@ -1036,6 +1056,7 @@ function businessToForm(business: BusinessRow) {
  */
 function BusinessPanel({
   businesses,
+  loading = false,
   onDone,
   isOwner,
   regions,
@@ -1045,6 +1066,7 @@ function BusinessPanel({
   onCloseForm,
 }: {
   businesses: BusinessRow[];
+  loading?: boolean;
   onDone: () => void;
   isOwner: boolean;
   /** Bölge yöneticisinin yetkili olduğu şehir/ilçe çiftleri; sahip için boştur. */
@@ -1139,6 +1161,8 @@ function BusinessPanel({
           .map((id) => visibleBusinessesBase.find((business) => business.id === id))
           .filter((business): business is BusinessRow => Boolean(business)) as BusinessRow[])
       : visibleBusinessesBase;
+  // Bütün işletmeler değil, ekrana gelen kadarı çizilir; kaydırdıkça uzar.
+  const businessRows = useIncremental(visibleBusinesses, 25, JSON.stringify(list));
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
   );
@@ -1808,7 +1832,9 @@ function BusinessPanel({
           ) : null}
           <div className="overflow-hidden rounded-3xl border border-border bg-card">
             {businesses.length === 0 ? (
-              <p className="p-6 text-sm text-muted-foreground">Kayıtlı işletme yok.</p>
+              <p className="p-6 text-sm text-muted-foreground">
+                {loading ? "İşletmeler yükleniyor…" : "Kayıtlı işletme yok."}
+              </p>
             ) : visibleBusinesses.length === 0 ? (
               <p className="p-6 text-sm text-muted-foreground">
                 Bu arama ve filtrelerle eşleşen işletme yok. Bir filtreyi kaldırmayı deneyin.
@@ -1820,10 +1846,10 @@ function BusinessPanel({
                 onDragEnd={handleDragEnd}
               >
                 <SortableContext
-                  items={visibleBusinesses.map((business) => business.id)}
+                  items={businessRows.shown.map((business) => business.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  {visibleBusinesses.map((business, index) => (
+                  {businessRows.shown.map((business, index) => (
                     <SortableBusinessRow key={business.id} id={business.id} disabled={!canReorder}>
                       {({ attributes, listeners }) => (
                         <>
@@ -1955,6 +1981,9 @@ function BusinessPanel({
               </DndContext>
             )}
           </div>
+          {businessRows.hasMore ? (
+            <LoadMore step={businessRows.shown.length} onMore={businessRows.showMore} />
+          ) : null}
         </div>
       )}
     </div>
@@ -2550,11 +2579,13 @@ type UserRow = {
 
 function UserPanel({
   users,
+  loading,
   businesses,
   onDone,
   onGrantRegion,
 }: {
   users: UserRow[];
+  loading: boolean;
   businesses: { id: string; name: string }[];
   onDone: () => void;
   /** Bölge yetkisi formunu bu kullanıcı seçili olarak açar. */
@@ -2565,6 +2596,17 @@ function UserPanel({
   const createUser = useServerFn(createStaffUser);
   const assignVendor = useServerFn(setVendorAssignment);
   const usersQueryClient = useQueryClient();
+  const [userSearch, setUserSearch] = useState("");
+  const foundUsers = useMemo(() => {
+    const words = foldRegionName(userSearch).split(" ").filter(Boolean);
+    if (words.length === 0) return users;
+    return users.filter((user) => {
+      const text = foldRegionName(`${user.email} ${user.full_name ?? ""} ${user.phone ?? ""}`);
+      return words.every((word) => text.includes(word));
+    });
+  }, [users, userSearch]);
+  // Bütün kullanıcılar değil, ekrana gelen kadarı çizilir.
+  const userRows = useIncremental(foundUsers, 25, userSearch);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -2767,11 +2809,24 @@ function UserPanel({
         </Button>
       </form>
 
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          aria-label="Kullanıcı ara"
+          placeholder={`Kullanıcı ara: ad, e-posta, telefon — ${users.length} kişi`}
+          value={userSearch}
+          onChange={(event) => setUserSearch(event.target.value)}
+          className="h-11 pl-9"
+        />
+      </div>
+
       <div className="overflow-hidden rounded-3xl border border-border bg-card">
-        {users.length === 0 ? (
-          <p className="p-6 text-sm text-muted-foreground">Kullanıcı bulunamadı.</p>
+        {foundUsers.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">
+            {loading ? "Kullanıcılar yükleniyor…" : "Kullanıcı bulunamadı."}
+          </p>
         ) : (
-          users.map((user) => (
+          userRows.shown.map((user) => (
             <div
               key={user.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 p-4 last:border-0"
@@ -2869,6 +2924,9 @@ function UserPanel({
           ))
         )}
       </div>
+      {userRows.hasMore ? (
+        <LoadMore step={userRows.shown.length} onMore={userRows.showMore} />
+      ) : null}
     </div>
   );
 }

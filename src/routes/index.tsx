@@ -1,7 +1,7 @@
-import { createFileRoute, useNavigate, ClientOnly } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState, Suspense, lazy } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, Rows3, Columns2, Columns3 } from "lucide-react";
 import {
   BUSINESS_COLUMNS_KEY,
@@ -10,7 +10,10 @@ import {
   type BusinessColumns,
 } from "@/lib/business-grid";
 import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
-import { homeQuery, type HomeSearch } from "@/lib/catalog.queries";
+import { businessListQuery, homeFeedQuery, type HomeSearch } from "@/lib/catalog.queries";
+import { uniqueById } from "@/lib/catalog-list";
+import { BusinessMapSection } from "@/components/business/BusinessMapSection";
+import { LoadMore } from "@/components/system/InView";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { categoryChipText } from "@/lib/category-colors";
 import { seedFromHex, themeBackgroundHex } from "@/lib/theme-palette";
@@ -22,16 +25,11 @@ import {
 } from "@/components/home/HeroBannerSlider";
 import { BusinessApplyCta } from "@/components/home/BusinessApplyCta";
 import { CategoryShelves, FeaturedStrip } from "@/components/home/HomeShelves";
-import { buildHomeShelves, featuredBusinesses } from "@/lib/home-shelves";
-import { skipEagerServerFetch } from "@/lib/session-hint-cookie";
 import { useAppCategories } from "@/hooks/useTaxonomy";
 import { useRegion } from "@/hooks/useRegion";
-import { businessesInRegion } from "@/lib/region-view";
 import { RegionNotice } from "@/components/home/RegionNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-const AllBusinessesMap = lazy(() => import("@/components/business/AllBusinessesMap"));
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): HomeSearch => ({
@@ -41,28 +39,6 @@ export const Route = createFileRoute("/")({
         : undefined,
     q: typeof search["q"] === "string" && search["q"] ? search["q"] : undefined,
   }),
-  loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps }) => {
-    // Anasayfa artık kayıt duvarının arkasında (HomeAuthGate): oturum ipucu
-    // yoksa (anonim ziyaretçi/crawler) tüm işletme listesini sunucu
-    // yanıtına gömmeden geç — yalnızca kayıt tamamlandıktan sonra, istemci
-    // tarafında yüklenir. Gerçek oturumlu bir tarayıcıda bu hiç devreye
-    // girmez (bkz. session-hint-cookie.ts).
-    if (skipEagerServerFetch()) return { businesses: undefined, loadedAt: 0 };
-    try {
-      // Sonuç DÖNDÜRÜLÜR: yükleyici verisi sunucudan istemciye taşınır, sorgu
-      // önbelleği taşınmaz. Döndürülmezse istemci hidrasyonda listeyi
-      // "yükleniyor" sanıyor, sunucu "N işletme listeleniyor" basmış oluyor:
-      // React #418 (ölçüldü, canlı: ana sayfada her açılışta).
-      const businesses = await context.queryClient.ensureQueryData(homeQuery(deps));
-      return { businesses, loadedAt: Date.now() };
-    } catch {
-      // Hatada boş liste yazma: istemci "boş ama taze" sanıp yeniden denemez.
-      // Önbelleği boş bırak, bileşen hata kartını gösterip yeniden dener.
-      console.error("[catalog] ana sayfa yüklenemedi");
-      return { businesses: undefined, loadedAt: 0 };
-    }
-  },
   errorComponent: () => (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
       <p className="font-semibold">İşletmeler şu anda yüklenemedi</p>
@@ -106,29 +82,37 @@ function Index() {
     isDark ? "dark" : "light",
   );
   const { categories } = useAppCategories();
-  const loaderData = Route.useLoaderData();
-  const homeQueryResult = useQuery({
-    ...homeQuery(search),
-    // Sunucunun yüklediği liste hidrasyonda hazır olsun (bkz. loader).
-    initialData: () => loaderData?.businesses,
-    initialDataUpdatedAt: () => loaderData?.loadedAt,
-    // Yükleme başarısızsa sessizce boş liste gösterme: birkaç kez otomatik dene,
-    // olmazsa kullanıcıya hata kartı + "Tekrar dene" göster.
-    retry: 2,
-    refetchOnWindowFocus: true,
-    staleTime: 30_000,
-  });
+  const activeSector = search.kategori;
+  // Filtre ve arama yokken vitrin (öne çıkanlar + kategori rafları); biri
+  // seçilince tek listelik ızgara (sütun seçimi o görünümde).
+  const browsing = !activeSector && !search.q;
   // Liste her zaman tek bölgenindir: konumdaki ilçe ya da başlıktan seçilen.
   const regionState = useRegion({ detect: true });
   const { region } = regionState;
+  // Veri sunucu HTML'ine gömülmez ve bölge belli olunca, yalnız o bölge için
+  // istenir. Yükleme başarısızsa birkaç kez denenir, olmazsa hata kartı çıkar.
+  const live = { retry: 2, refetchOnWindowFocus: true, staleTime: 30_000 } as const;
+  const feedQuery = useQuery({
+    ...homeFeedQuery(region),
+    ...live,
+    enabled: browsing && regionState.ready,
+  });
+  const filters = { search: search.q, sector: activeSector };
+  const listQuery = useInfiniteQuery({
+    ...businessListQuery(filters, region),
+    ...live,
+    enabled: !browsing && regionState.ready,
+  });
+  const current = browsing ? feedQuery : listQuery;
   const results = useMemo(
-    () => businessesInRegion(homeQueryResult.data ?? [], region),
-    [homeQueryResult.data, region],
+    () => uniqueById(listQuery.data?.pages.flatMap((page) => page.items) ?? []),
+    [listQuery.data],
   );
+  const total = browsing ? (feedQuery.data?.total ?? 0) : (listQuery.data?.pages[0]?.total ?? 0);
   // Bölge belli olmadan liste çizilmez: önce bütün bölgeler görünüp sonra
   // tek bölgeye düşmesin.
-  const loadingFirst = homeQueryResult.isPending || !regionState.ready;
-  const loadFailed = homeQueryResult.isError && results.length === 0;
+  const loadingFirst = current.isPending || !regionState.ready;
+  const loadFailed = current.isError && !current.data;
   const bannersQuery = useQuery({
     queryKey: ["public-banners"],
     queryFn: fetchPublicBanners,
@@ -138,12 +122,14 @@ function Index() {
   });
   const [term, setTerm] = useState(search.q ?? "");
   const [columns, setColumns] = useState<BusinessColumns>(DEFAULT_BUSINESS_COLUMNS);
-  const activeSector = search.kategori;
-  // Filtre ve arama yokken vitrin (öne çıkanlar + kategori rafları); biri
-  // seçilince tek listelik ızgara (sütun seçimi o görünümde).
-  const browsing = !activeSector && !search.q;
-  const shelves = useMemo(() => buildHomeShelves(results, categories), [results, categories]);
-  const featured = useMemo(() => featuredBusinesses(results), [results]);
+  const shelves = useMemo(
+    () =>
+      categories.flatMap((category) => {
+        const shelf = feedQuery.data?.shelves[category.slug];
+        return shelf ? [{ category, ...shelf }] : [];
+      }),
+    [categories, feedQuery.data],
+  );
   const liveBanners = bannersQuery.data && bannersQuery.data.length > 0 ? bannersQuery.data : [];
   // Eski tek banner yalnız reklam listesi GELDİKTEN sonra ve boşsa yedek.
   // Yüklenirken yedeğe düşülüyordu: 2 MB'lık eski banner her açılışta
@@ -256,13 +242,13 @@ function Index() {
               </p>
               <Button
                 className="mt-5 rounded-full"
-                onClick={() => void homeQueryResult.refetch()}
-                disabled={homeQueryResult.isFetching}
+                onClick={() => void current.refetch()}
+                disabled={current.isFetching}
               >
-                {homeQueryResult.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
+                {current.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
               </Button>
             </div>
-          ) : results.length === 0 ? (
+          ) : total === 0 ? (
             <p className="mx-4 mt-8 rounded-3xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
               {region ? "Bu bölgede henüz işletme yok." : "Henüz listelenen işletme yok."}
             </p>
@@ -271,7 +257,7 @@ function Index() {
               <div className="px-4 pt-5">
                 <RegionNotice state={regionState} />
               </div>
-              <FeaturedStrip businesses={featured} />
+              <FeaturedStrip businesses={feedQuery.data?.featured ?? []} />
               <CategoryShelves
                 shelves={shelves}
                 pageBackground={pageBackground}
@@ -294,7 +280,7 @@ function Index() {
               </h2>
               {!loadFailed && !loadingFirst ? (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {results.length} işletme listeleniyor
+                  {total} işletme listeleniyor
                   {search.q ? ` · “${search.q}” için` : ""}
                 </p>
               ) : null}
@@ -386,13 +372,13 @@ function Index() {
               </p>
               <Button
                 className="mt-5 rounded-full"
-                onClick={() => void homeQueryResult.refetch()}
-                disabled={homeQueryResult.isFetching}
+                onClick={() => void current.refetch()}
+                disabled={current.isFetching}
               >
-                {homeQueryResult.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
+                {current.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
               </Button>
             </div>
-          ) : results.length === 0 ? (
+          ) : total === 0 ? (
             <div className="mt-10 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
               <p className="font-semibold">Aramanıza uygun işletme bulamadık</p>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -411,7 +397,7 @@ function Index() {
             </div>
           ) : (
             <>
-              {homeQueryResult.isError ? (
+              {current.isError ? (
                 <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-card px-4 py-3 text-sm">
                   <span className="text-muted-foreground">
                     Liste güncellenemedi, eski liste gösteriliyor.
@@ -420,10 +406,10 @@ function Index() {
                     variant="outline"
                     size="sm"
                     className="rounded-full"
-                    onClick={() => void homeQueryResult.refetch()}
-                    disabled={homeQueryResult.isFetching}
+                    onClick={() => void current.refetch()}
+                    disabled={current.isFetching}
                   >
-                    {homeQueryResult.isFetching ? "Deneniyor…" : "Tekrar dene"}
+                    {current.isFetching ? "Deneniyor…" : "Tekrar dene"}
                   </Button>
                 </div>
               ) : null}
@@ -439,34 +425,25 @@ function Index() {
                   />
                 ))}
               </div>
+              {listQuery.hasNextPage ? (
+                <LoadMore
+                  step={results.length}
+                  busy={listQuery.isFetchingNextPage}
+                  onMore={() => void listQuery.fetchNextPage()}
+                />
+              ) : null}
             </>
           )}
         </section>
       )}
 
-      {!loadingFirst && results.length > 0 ? (
+      {!loadingFirst && total > 0 ? (
         <section className="mx-auto w-full max-w-6xl px-4 pb-16">
-          <ClientOnly fallback={<MapSkeleton />}>
-            <Suspense fallback={<MapSkeleton />}>
-              <AllBusinessesMap businesses={results} />
-            </Suspense>
-          </ClientOnly>
+          <BusinessMapSection filters={filters} region={region} />
         </section>
       ) : null}
 
       <BusinessApplyCta />
-    </div>
-  );
-}
-
-function MapSkeleton() {
-  return (
-    <div className="rounded-3xl border border-border/70 bg-card p-5 shadow-card">
-      <div className="flex items-center gap-2">
-        <div className="size-4 rounded-full bg-muted" />
-        <div className="h-4 w-32 rounded bg-muted" />
-      </div>
-      <div className="mt-3 h-[360px] animate-pulse rounded-2xl bg-muted" />
     </div>
   );
 }

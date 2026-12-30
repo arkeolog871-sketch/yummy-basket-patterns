@@ -82,7 +82,7 @@ describe("açılış hızı: son bilinen veriler telefonda", () => {
     // Sayfa bağlandıktan sonra (bkz. route-hydration.test.ts).
     expect(root).toContain("stop = installQueryPersistence(queryClient);");
     expect(root).toContain('if (event === "SIGNED_OUT") clearUserScopedQueries();');
-    expect(read("src/lib/session-hint-cookie.ts")).toContain(".server(() => true)");
+    expect(read("src/routes/index.tsx")).not.toContain("loader:");
   });
 
   it("saklanan sonuç, sunucudan gelmiş taze sonucu ezmez", async () => {

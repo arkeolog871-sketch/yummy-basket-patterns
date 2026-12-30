@@ -159,6 +159,6 @@ describe("öne çıkarma yalnız kurucuda", () => {
   it("panel: anahtar yalnız sahibe görünüyor; liste sorgusu sütunu okuyor", () => {
     const route = read("src/routes/kurucu.tsx");
     expect(route).toMatch(/\{isOwner \? \([\s\S]{0,200}Öne çıkar/);
-    expect(read("src/lib/catalog.functions.ts")).toContain("is_featured");
+    expect(read("src/lib/catalog-list.server.ts")).toContain("is_featured");
   });
 });

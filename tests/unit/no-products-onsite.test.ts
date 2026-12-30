@@ -12,22 +12,14 @@ const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "
  * eklenecek bir şey yok), teslimat bilgisi göstermek yanıltıcı olurdu.
  */
 describe("ürün eklenmemiş işletme: yerinde hizmet gibi gösterilir", () => {
-  const catalog = read("src/lib/catalog.functions.ts");
+  const catalog = read("src/lib/catalog-list.server.ts");
   const card = read("src/components/restaurant/RestaurantCard.tsx");
   const page = read("src/routes/restoran.$slug.tsx");
 
-  it("anasayfa/liste sorgusu her işletme için ürün durumunu (has_products) hesaplıyor", () => {
-    const start = catalog.indexOf("export const listRestaurants");
-    const body = catalog.slice(start, catalog.indexOf("export const listCategories"));
-    expect(body).toContain('.from("menu_items")');
-    expect(body).toContain('.eq("is_available", true)');
-    expect(body).toContain("has_products: withProducts.has(row.id)");
-  });
-
-  it("servis anahtarı yoksa (yerel/ön izleme) hiçbir işletmeyi ürünsüz saymıyor", () => {
-    const start = catalog.indexOf("export const listRestaurants");
-    const body = catalog.slice(start, catalog.indexOf("export const listCategories"));
-    expect(body).toMatch(/catch[\s\S]*?withProducts\.add\(row\.id\)/);
+  it("liste sorgusu ürün durumunu (has_products) satıştaki ürünlerden hesaplıyor", () => {
+    expect(catalog).toContain("menu_items(id)");
+    expect(catalog).toContain('.eq("menu_items.is_available", true)');
+    expect(catalog).toContain("has_products: products.length > 0");
   });
 
   it("işletme kartında onsite_only VE has_products:false aynı 'yerinde hizmet' davranışını tetikliyor", () => {

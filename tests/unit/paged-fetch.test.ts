@@ -27,7 +27,7 @@ describe("işletme listesi 100 kayıtta kesilmez", () => {
   });
 
   it("katalog listesi sabit 100 sınırı kullanmaz", () => {
-    const catalog = readFileSync(join(process.cwd(), "src/lib/catalog.functions.ts"), "utf8");
+    const catalog = readFileSync(join(process.cwd(), "src/lib/catalog-list.server.ts"), "utf8");
     expect(catalog).not.toMatch(/\.limit\(100\)/);
     expect(catalog).toContain("fetchAllPages");
   });

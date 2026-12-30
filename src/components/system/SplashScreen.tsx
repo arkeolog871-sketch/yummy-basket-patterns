@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+// Küçük kopya (195 KB yerine); derlemede adı özetlenir, telefonda kalıcı saklanır.
+import splashLogo from "@/assets/logo-mark.webp";
 
 /**
  * Splash en fazla bu kadar bekler. Ayarlar isteği hiç sonuçlanmazsa (kopuk
@@ -51,7 +53,7 @@ export function SplashScreen({ ready }: { ready: boolean }) {
           viewport boyutunda olduğundan taşan piksel kırpılır, yatay kaydırma
           oluşmaz — overflow-x: clip desteğine bağlı kalmadan garanti. */}
       <img
-        src="/logo-mark.png"
+        src={splashLogo}
         alt=""
         width={256}
         height={256}
