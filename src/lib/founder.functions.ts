@@ -7,6 +7,7 @@ import {
   isTurkishMobile,
   normalizePhone,
 } from "./phone";
+import { isSlugTaken } from "./business-slug";
 import { runServerFn } from "./public-error";
 import {
   isMissingColumnError,
@@ -622,6 +623,11 @@ export const saveBusiness = createServerFn({ method: "POST" })
             : await supabaseAdmin
                 .from("restaurants")
                 .insert({ ...values, ...featuredPatch, ...whatsappPatch, id: businessId });
+          if (isSlugTaken(error)) {
+            throw new Error(
+              "Bu bağlantı adı başka bir işletmede kullanılıyor. Sonuna ilçe ekleyin (ör. taksi-cermik).",
+            );
+          }
           if (error) throw new Error(error.message);
           try {
             const vendor = await ensureBusinessVendorAccount({
