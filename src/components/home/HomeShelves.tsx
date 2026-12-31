@@ -8,6 +8,7 @@ import { CATEGORY_ICONS, FALLBACK_CATEGORY_ICON } from "@/lib/category-icons";
 import { categoryChipText } from "@/lib/category-colors";
 import { isWithinHours } from "@/lib/hours";
 import { isOnsiteOnlyBusiness, type HomeShelf } from "@/lib/home-shelves";
+import { displayRegionName } from "@/lib/application-region";
 import { isGuideListing } from "@/lib/founder-business-list";
 import { thumbnailUrl } from "@/lib/media-thumbs";
 import { advanceCarousel } from "@/lib/carousel-cycle";
@@ -244,6 +245,15 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
                         {business.name}
                       </p>
                       <p className="truncate text-xs text-white/80">{business.category}</p>
+                      {/* Şerit bütün bölgelerde aynı; işletmenin nerede olduğu yazılır. */}
+                      {business.district ? (
+                        <p className="truncate text-[11px] text-white/80">
+                          {[business.district, business.city]
+                            .filter(Boolean)
+                            .map((name) => displayRegionName(name as string))
+                            .join(", ")}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                   <span aria-label="İncele" className="shrink-0 rounded-full bg-white p-1.5 text-neutral-900">

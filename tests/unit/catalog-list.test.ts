@@ -62,6 +62,21 @@ describe("müşteriye yalnız ekranda gereken kadarı gider", () => {
     expect(large).toEqual(small);
   });
 
+  it("öne çıkanlar bölgeye bakmadan her yerde aynı işletmeler ve aynı sırayla gelir", () => {
+    const pick = (row: RestaurantSummary, id: string) => ({ ...row, id, is_featured: true });
+    const rows = [
+      pick(many(1, "Sur")[0]!, "sur"),
+      ...many(3, "Silvan"),
+      pick(many(1, "Silvan")[0]!, "silvan"),
+    ];
+    for (const district of ["Silvan", "Sur", "Ergani"]) {
+      const feed = buildHomeFeed(rows, { city: "Diyarbakır", district });
+      expect(feed.featured.map((row) => row.id)).toEqual(["sur", "silvan"]);
+    }
+    // Raflar bölgeye bağlı kalır.
+    expect(buildHomeFeed(rows, silvan).total).toBe(4);
+  });
+
   it("aynı bölge on kat büyüse de ana sayfa ve liste sayfası sınırı aşmaz", () => {
     const rows = many(2000, "Silvan");
     const feed = buildHomeFeed(rows, silvan);
