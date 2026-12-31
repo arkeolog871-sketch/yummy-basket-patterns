@@ -8,6 +8,7 @@ import { CATEGORY_ICONS, FALLBACK_CATEGORY_ICON } from "@/lib/category-icons";
 import { categoryChipText } from "@/lib/category-colors";
 import { isWithinHours } from "@/lib/hours";
 import { isOnsiteOnlyBusiness, type HomeShelf } from "@/lib/home-shelves";
+import { isGuideListing } from "@/lib/founder-business-list";
 import { thumbnailUrl } from "@/lib/media-thumbs";
 import { advanceCarousel } from "@/lib/carousel-cycle";
 import { LazyMount } from "@/components/system/InView";
@@ -233,9 +234,12 @@ export function FeaturedStrip({ businesses }: { businesses: RestaurantSummary[] 
                       />
                     ) : <BusinessMonogram name={business.name} className="size-7 rounded-full text-[10px]" />}
                     <div className="min-w-0">
-                      <span className="rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
-                        Sponsorlu
-                      </span>
+                      {/* Üye olmayan rehber kaydı ödeme yapmadı; "Sponsorlu" denmez. */}
+                      {isGuideListing(business) ? null : (
+                        <span className="rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                          Sponsorlu
+                        </span>
+                      )}
                       <p className="mt-1 line-clamp-2 text-sm font-semibold leading-tight text-white">
                         {business.name}
                       </p>
