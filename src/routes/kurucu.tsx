@@ -1290,7 +1290,7 @@ function BusinessPanel({
 
   const [deleteTarget, setDeleteTarget] = useState<BusinessDeleteTarget | null>(null);
   const deleteMutation = useMutation({
-    mutationFn: (input: { id: string; mode: "hide" | "permanent"; confirmName?: string }) =>
+    mutationFn: (input: { id: string; mode: "hide" | "permanent"; confirmed?: boolean }) =>
       remove({ data: input }),
     // Silinen işletme listeden hemen düşer (gizlenen pasif görünür); hata
     // olursa geri gelir.
@@ -1340,8 +1340,8 @@ function BusinessPanel({
         pending={deleteMutation.isPending}
         onCancel={() => setDeleteTarget(null)}
         onHide={(id) => deleteMutation.mutate({ id, mode: "hide" })}
-        onDeletePermanently={(id, confirmName) =>
-          deleteMutation.mutate({ id, mode: "permanent", confirmName })
+        onDeletePermanently={(id) =>
+          deleteMutation.mutate({ id, mode: "permanent", confirmed: true })
         }
       />
       {view.kind === "list" ? null : (
@@ -1785,7 +1785,7 @@ function BusinessPanel({
                 <span className="block text-xs text-muted-foreground">
                   {editTarget.is_active
                     ? "Müşteriler artık göremez; her şey yerinde kalır, geri açılabilir."
-                    : "İşletme gizli. Kalıcı silme geri alınamaz; adını yazarak onaylanır."}
+                    : "İşletme gizli. Kalıcı silme geri alınamaz."}
                 </span>
               </span>
               <Button

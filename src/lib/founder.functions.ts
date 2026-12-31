@@ -690,8 +690,8 @@ export const setBusinessFeatured = createServerFn({ method: "POST" })
  * - `mode: "hide"` (varsayılan): yalnızca yayından kaldırır (is_active =
  *   false). Müşteriler göremez, her şey yerinde kalır; düzenle → "Yayında"
  *   anahtarıyla geri alınır.
- * - `mode: "permanent"`: yalnızca ZATEN GİZLİ olan işletmede ve işletmenin
- *   adı birebir yazılırsa çalışır. Sipariş geçmişi olan işletme yine
+ * - `mode: "permanent"`: yalnızca ZATEN GİZLİ olan işletmede ve onay
+ *   kutucuğu işaretlenmişse çalışır. Sipariş geçmişi olan işletme yine
  *   silinmez (orders ON DELETE RESTRICT; kayıtlar korunur).
  */
 export const deleteBusiness = createServerFn({ method: "POST" })
@@ -701,7 +701,7 @@ export const deleteBusiness = createServerFn({ method: "POST" })
       .object({
         id: z.string().uuid(),
         mode: z.enum(["hide", "permanent"]).default("hide"),
-        confirmName: z.string().max(200).optional(),
+        confirmed: z.boolean().default(false),
       })
       .parse(input),
   )
@@ -738,7 +738,7 @@ export const deleteBusiness = createServerFn({ method: "POST" })
 
     const { data: business, error: readError } = await supabaseAdmin
       .from("restaurants")
-      .select("name, is_active")
+      .select("is_active")
       .eq("id", data.id)
       .maybeSingle();
     if (readError) throw new Error(readError.message);
@@ -746,9 +746,8 @@ export const deleteBusiness = createServerFn({ method: "POST" })
     if (business.is_active) {
       throw new Error("Kalıcı silmeden önce işletmeyi yayından kaldırın.");
     }
-    const { namesMatchForDelete } = await import("./business-delete");
-    if (!namesMatchForDelete(data.confirmName, business.name)) {
-      throw new Error("Onay için işletmenin adını birebir yazın.");
+    if (!data.confirmed) {
+      throw new Error("Kalıcı silmek için onay kutucuğunu işaretleyin.");
     }
 
     return audited(
