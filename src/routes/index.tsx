@@ -248,21 +248,26 @@ function Index() {
                 {current.isFetching ? "Yeniden deneniyor…" : "Tekrar dene"}
               </Button>
             </div>
-          ) : total === 0 ? (
-            <p className="mx-4 mt-8 rounded-3xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
-              {region ? "Bu bölgede henüz işletme yok." : "Henüz listelenen işletme yok."}
-            </p>
           ) : (
             <>
-              <div className="px-4 pt-5">
-                <RegionNotice state={regionState} />
-              </div>
+              {/* Öne çıkanlar her bölgede aynıdır; bölge yazısı altındaki raflara aittir. */}
               <FeaturedStrip businesses={feedQuery.data?.featured ?? []} />
-              <CategoryShelves
-                shelves={shelves}
-                pageBackground={pageBackground}
-                onOpenCategory={(slug) => apply({ kategori: slug })}
-              />
+              {total === 0 ? (
+                <p className="mx-4 mt-8 rounded-3xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+                  {region ? "Bu bölgede henüz işletme yok." : "Henüz listelenen işletme yok."}
+                </p>
+              ) : (
+                <>
+                  <div className="px-4 pt-5">
+                    <RegionNotice state={regionState} />
+                  </div>
+                  <CategoryShelves
+                    shelves={shelves}
+                    pageBackground={pageBackground}
+                    onOpenCategory={(slug) => apply({ kategori: slug })}
+                  />
+                </>
+              )}
             </>
           )}
         </div>

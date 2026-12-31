@@ -61,7 +61,9 @@ export function buildHomeFeed(
     shelves[shelf.category.slug] = { items: shelf.items.map(toCard), total: shelf.total };
   }
   return {
-    featured: featuredBusinesses(inRegion).map(toCard),
+    // Bölgeye göre süzülmez ve sıralanmaz: herkes her yerde aynı şeridi görür
+    // (sahibin kararı, 31 Aralık 2026).
+    featured: featuredBusinesses(rows).map(toCard),
     shelves,
     total: inRegion.length,
   };

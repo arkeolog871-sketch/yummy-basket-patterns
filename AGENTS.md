@@ -194,7 +194,9 @@ elle seçim "Konumuma göre" denene kadar geçerlidir (`region-store.ts`).
 
 - Merkez ilçeler tek bölge sayılır, taşra ilçeleri yalnız kendini görür. Yeni bir
   büyükşehir açılınca merkez ilçeleri `region-view.ts` → `CENTRAL_DISTRICTS`'e ekle.
-- İşletme listeleyen her müşteri sayfası `businessesInRegion` ile süzülür.
+- İşletme listeleyen her müşteri sayfası `businessesInRegion` ile süzülür. Tek istisna
+  ana sayfadaki Öne çıkanlar (31 Aralık 2026, sahibin kararı): bölgeye göre süzülmez
+  ve sıralanmaz, herkes her yerde aynı işletmeleri aynı sırayla görür.
 - Koordinat saklanmaz; sunucuya ~100 m'ye yuvarlanarak gider.
 
 ## Parça parça yükleme (30 Aralık 2026, sahibin kararı)
