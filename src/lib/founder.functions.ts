@@ -406,25 +406,34 @@ export const listAdminData = createServerFn({ method: "GET" })
       // Kurucu doğrulandıktan sonra iletişim alanlarını da okuyabilmek için yetkili istemci.
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-      // İşletme sayısı yüzlerle ifade edilse bile (300+) tek sorguda kalabilecek
-      // cömert bir üst sınır. Menü kategorileri/ürünleri artık burada tüm
+      // Sayfa sayfa sonuna kadar okunur: sabit sınır (1000) aşılınca sonraki
+      // işletmeler panelde ne listede ne filtrede görünürdü. Menü kategorileri/ürünleri artık burada tüm
       // kataloğu çekmiyor — her işletmenin binlerce ürünü olabileceğinden
       // listBusinessCatalog ile tek işletme seçildiğinde ayrıca çekiliyor.
-      const CATALOG_LIMIT = 1000;
+      const { fetchAllPages } = await import("./paged-fetch");
       // Panel, müşterinin gördüğü etkin sırayla dizilir ki yukarı/aşağı
       // taşıma sezgisel olsun: elle sıra (NULL en sona), sonra puan, sonra ad.
-      const { data: businesses, error } = await supabaseAdmin
-        .from("restaurants")
-        .select("*")
-        .order("display_order", { ascending: true, nullsFirst: false })
-        .order("rating", { ascending: false })
-        .order("name")
-        .limit(CATALOG_LIMIT);
-      if (error) throw new Error(error.message);
+      // Kimlik sırası eşit kayıtların sayfalar arasında atlanmasını önler.
+      const businesses = await fetchAllPages(
+        async (from, to) => {
+          const { data, error } = await supabaseAdmin
+            .from("restaurants")
+            .select("*")
+            .order("display_order", { ascending: true, nullsFirst: false })
+            .order("rating", { ascending: false })
+            .order("name")
+            .order("id")
+            .range(from, to);
+          if (error) throw new Error(error.message);
+          return data ?? [];
+        },
+        1000,
+        50_000,
+      );
 
       // Bölge yöneticisi yalnızca kendisine atanan şehir/ilçedekileri görür.
       return {
-        businesses: (businesses ?? []).filter((business) =>
+        businesses: businesses.filter((business) =>
           accessAllowsRegion(access, business.city, business.district),
         ),
       };

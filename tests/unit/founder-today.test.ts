@@ -70,6 +70,21 @@ describe("Bugün ekranı", () => {
     expect(dialog).toContain('queryKey: ["admin-data"]');
   });
 
+  it("Öne çıkanlar: sayı sınırı yok, il/ilçe/kategori filtresi var", () => {
+    const dialog = read("src/components/founder/FeaturedBusinessesDialog.tsx");
+    expect(dialog).not.toMatch(/slice\(0,|İlk 50/);
+    expect(dialog).toContain("<BusinessListFilters");
+    expect(dialog).toContain("filterBusinesses(candidates, list)");
+    // Pencere kendi alanında kayar; işaret yoksa uygulamada devamı yüklenmez.
+    expect(dialog).toContain("data-scroll-root");
+    expect(dialog).toContain("<LoadMore");
+    const source = read("src/lib/founder.functions.ts");
+    const start = source.indexOf("export const listAdminData");
+    const body = source.slice(start, source.indexOf("export const listAdminOrders"));
+    expect(body).toContain("fetchAllPages(");
+    expect(body).not.toContain(".limit(");
+  });
+
   it("öne çıkarma işlemi yalnız kurucuya açık ve denetim kaydına yazılıyor", () => {
     const source = read("src/lib/founder.functions.ts");
     const start = source.indexOf("export const setBusinessFeatured");
