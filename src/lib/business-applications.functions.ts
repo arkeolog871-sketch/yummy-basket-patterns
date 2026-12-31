@@ -8,6 +8,7 @@ import { normalizeSellerIdentity, sellerIdentitySchema } from "./seller-identity
 import { checkApplicationRegion, regionErrorMessage } from "./application-region";
 import { assertOfficialRegionMatches } from "./official-region";
 import { assertCanReviewApplication } from "./application-review";
+import { isSlugTaken, slugCandidates } from "./business-slug";
 
 /**
  * Başvuru formunda kurucu panelindeki işletme alanlarının TÜMÜ zorunludur:
@@ -353,10 +354,9 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
             application.applicant_user_id,
             application.contact_phone,
           );
-          const { error: insertError } = await supabaseAdmin.from("restaurants").insert({
+          const row = {
             ...phoneVerification,
             id: businessId,
-            slug: application.slug,
             name: application.name,
             tagline: application.tagline,
             category: application.category,
@@ -392,7 +392,15 @@ export const reviewBusinessApplication = createServerFn({ method: "POST" })
             whatsapp_order_alerts: isTurkishMobile(application.contact_phone),
             // Yönetici onayı yayına almak için yeterli; başka ön koşul yok.
             is_active: true,
-          });
+          };
+          // Başka bir ilçede aynı adlı işletme varsa adrese ilçe eklenir.
+          let insertError: { code?: string; message: string } | null = null;
+          for (const slug of slugCandidates(application.slug, application.district)) {
+            ({ error: insertError } = await supabaseAdmin
+              .from("restaurants")
+              .insert({ ...row, slug }));
+            if (!isSlugTaken(insertError)) break;
+          }
           if (insertError) throw new Error(insertError.message);
 
           try {
