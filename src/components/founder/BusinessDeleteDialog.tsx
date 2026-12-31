@@ -9,8 +9,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { namesMatchForDelete } from "@/lib/business-delete";
 
 export type BusinessDeleteTarget = { id: string; name: string; is_active: boolean };
 
@@ -18,7 +16,8 @@ export type BusinessDeleteTarget = { id: string; name: string; is_active: boolea
  * İşletme silme onayı (bkz. founder.functions.ts → deleteBusiness).
  *
  * - Yayındaki işletme: yalnızca "Yayından kaldır" sunulur; geri alınabilir.
- * - Zaten gizli işletme: kalıcı silme, işletmenin adı yazılınca açılır.
+ * - Zaten gizli işletme: kalıcı silme, onay kutucuğu işaretlenince açılır
+ *   (ad yazma zorunluluğu sahibin isteğiyle kaldırıldı, 31 Aralık 2026).
  *
  * YAŞANDI: çöp kutusu onaysız ve geri dönüşsüz siliyordu; "Asil Büfe"
  * yanlışlıkla silindi.
@@ -34,13 +33,13 @@ export function BusinessDeleteDialog({
   pending: boolean;
   onCancel: () => void;
   onHide: (id: string) => void;
-  onDeletePermanently: (id: string, confirmName: string) => void;
+  onDeletePermanently: (id: string) => void;
 }) {
-  const [typed, setTyped] = useState("");
-  useEffect(() => setTyped(""), [target?.id]);
+  const [confirmed, setConfirmed] = useState(false);
+  // Pencere her açılışta işaretsiz başlar; önceki onay başka işletmeye taşınmaz.
+  useEffect(() => setConfirmed(false), [target]);
 
   const hidden = target ? !target.is_active : false;
-  const canDelete = target ? namesMatchForDelete(typed, target.name) : false;
 
   return (
     <AlertDialog open={target !== null} onOpenChange={(open) => (open ? null : onCancel())}>
@@ -56,48 +55,25 @@ export function BusinessDeleteDialog({
                   silinmez, gizli kalır.
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              {/*
-                YAŞANDI: kutuya klavyenin otomatik doldurduğu başka bir metin
-                ("Lütfen geçerli işletme bilgileri giriniz") girdi; düğme soluk
-                kaldı ve "silinemiyor" sanıldı. Ne yazılacağı açıkça gösterilir,
-                klavyenin doldurma/düzeltmesi kapalıdır, eşleşmezse söylenir.
-              */}
-              <div className="space-y-1.5">
-                <p className="text-sm">
-                  Onaylamak için şunu yazın:{" "}
-                  <strong className="select-all rounded bg-muted px-1.5 py-0.5">
-                    {target.name}
-                  </strong>
-                </p>
-                <Input
-                  autoFocus
-                  value={typed}
-                  onChange={(event) => setTyped(event.target.value)}
-                  placeholder={target.name}
-                  aria-label="Onay için işletmenin adı"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  name="business-delete-confirm"
-                  data-1p-ignore
-                  data-lpignore="true"
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-destructive/30 p-4 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={pending}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                  className="size-5 shrink-0 accent-destructive"
                 />
-                {typed.trim() && !canDelete ? (
-                  <p className="text-xs text-destructive" role="status">
-                    Ad eşleşmiyor. Kutuyu temizleyip "{target.name}" yazın.
-                  </p>
-                ) : null}
-              </div>
+                Kalıcı olarak silmek istediğimden eminim
+              </label>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={pending}>Vazgeç</AlertDialogCancel>
                 <Button
                   type="button"
                   variant="destructive"
-                  disabled={!canDelete || pending}
-                  onClick={() => onDeletePermanently(target.id, typed)}
+                  disabled={!confirmed || pending}
+                  onClick={() => onDeletePermanently(target.id)}
                 >
-                  Kalıcı olarak sil
+                  Sil
                 </Button>
               </AlertDialogFooter>
             </>
