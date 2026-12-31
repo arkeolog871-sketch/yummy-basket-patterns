@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Store } from "lucide-react";
+import { CheckCircle2, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import {
   APPLICATION_EMAIL_SIGNUP_ALLOWED,
@@ -45,6 +45,14 @@ import {
   listMyBusinessApplications,
 } from "@/lib/business-applications.functions";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -300,6 +308,8 @@ function BusinessApplicationPage() {
   const { catalog } = useBusinessCategoryCatalog();
   const { user } = useAuth();
   const [form, setForm] = useState(emptyForm);
+  const [applicationSuccessOpen, setApplicationSuccessOpen] = useState(false);
+  const applicationsRef = useRef<HTMLElement>(null);
   const [seller, setSeller] = useState<SellerIdentityFormState>(EMPTY_SELLER_IDENTITY);
   // Yazıp listeden seçilen kategori. "Kategori" alanı serbest metin olduğu
   // için yazı tek başına yeterli değil: esnaf öneriye dokunmadan devam
@@ -476,7 +486,7 @@ function BusinessApplicationPage() {
         },
       }),
     onSuccess: () => {
-      toast.success("Başvurunuz alındı. Kurucu incelemesinden sonra bilgilendirileceksiniz.");
+      setApplicationSuccessOpen(true);
       setForm(emptyForm);
       setSeller(EMPTY_SELLER_IDENTITY);
       void queryClient.invalidateQueries({ queryKey: ["my-business-applications"] });
@@ -906,7 +916,35 @@ function BusinessApplicationPage() {
         />
       ) : null}
 
-      <section className="mt-8">
+      <AlertDialog open={applicationSuccessOpen} onOpenChange={setApplicationSuccessOpen}>
+        <AlertDialogContent
+          className="w-[calc(100%_-_2rem)] max-w-md rounded-3xl"
+          onEscapeKeyDown={(event) => event.preventDefault()}
+        >
+          <AlertDialogHeader className="items-center text-center">
+            <CheckCircle2 className="size-12 text-success" aria-hidden />
+            <AlertDialogTitle className="text-xl">Tebrikler, başvurunuz alınmıştır!</AlertDialogTitle>
+            <AlertDialogDescription className="leading-6">
+              Başvurunuz ekibimiz tarafından inceleniyor ve genellikle birkaç dakika ile birkaç
+              saat arasında sonuçlanır. Durumunu bu sayfadaki “Başvurularım” bölümünden takip
+              edebilirsiniz.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogAction
+            className="w-full rounded-full"
+            onClick={() => {
+              setApplicationSuccessOpen(false);
+              window.requestAnimationFrame(() => {
+                applicationsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              });
+            }}
+          >
+            Tamam
+          </AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <section ref={applicationsRef} className="mt-8 scroll-mt-24">
         <h2 className="text-lg font-semibold">Başvurularım</h2>
         {mine.isLoading ? (
           <p className="mt-2 text-sm text-muted-foreground">Yükleniyor…</p>
