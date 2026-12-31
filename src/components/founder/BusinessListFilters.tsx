@@ -59,6 +59,7 @@ export function BusinessListFilters({
   resultCount,
   sectorLabel,
   showUsageSorts,
+  pickerOnly = false,
 }: {
   businesses: ListedBusiness[];
   state: BusinessListState;
@@ -67,6 +68,8 @@ export function BusinessListFilters({
   sectorLabel: (slug: string) => string;
   /** Kullanım sayıları yalnız kurucuya açıktır. */
   showUsageSorts: boolean;
+  /** Yalnız arama ve il/ilçe/kategori: sıralama ve durum düğmeleri çizilmez. */
+  pickerOnly?: boolean;
 }) {
   const filterCount = activeFilterCount(state);
   const [open, setOpen] = useState(filterCount > 0);
@@ -146,27 +149,29 @@ export function BusinessListFilters({
             </span>
           ) : null}
         </Button>
-        <div className="relative min-w-0">
-          <ArrowDownUp className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" />
-          <select
-            aria-label="Sıralama"
-            value={state.sort}
-            onChange={(event) => set({ sort: event.target.value as BusinessSort })}
-            className={`${SELECT_CLASS} truncate pl-9 ${state.sort === "vitrin" ? "" : "border-primary"}`}
-          >
-            {BUSINESS_SORTS.filter((sort) => showUsageSorts || !sort.usage).map((sort) => (
-              <option key={sort.id} value={sort.id}>
-                {sort.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {pickerOnly ? null : (
+          <div className="relative min-w-0">
+            <ArrowDownUp className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" />
+            <select
+              aria-label="Sıralama"
+              value={state.sort}
+              onChange={(event) => set({ sort: event.target.value as BusinessSort })}
+              className={`${SELECT_CLASS} truncate pl-9 ${state.sort === "vitrin" ? "" : "border-primary"}`}
+            >
+              {BUSINESS_SORTS.filter((sort) => showUsageSorts || !sort.usage).map((sort) => (
+                <option key={sort.id} value={sort.id}>
+                  {sort.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {open ? (
         <div
           id="business-filter-fields"
-          className="grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-3 lg:grid-cols-4"
+          className={`grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-3 ${pickerOnly ? "" : "lg:grid-cols-4"}`}
         >
           <FilterSelect
             label="İl"
@@ -199,26 +204,28 @@ export function BusinessListFilters({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Duruma göre süz">
-        {BUSINESS_STATUS_FILTERS.map((status) => {
-          const active = state.status === status.id;
-          return (
-            <button
-              key={status.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => set({ status: status.id })}
-              className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${
-                active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card hover:bg-muted/40"
-              }`}
-            >
-              {status.label} <span className="tabular-nums">{counts[status.id]}</span>
-            </button>
-          );
-        })}
-      </div>
+      {pickerOnly ? null : (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Duruma göre süz">
+          {BUSINESS_STATUS_FILTERS.map((status) => {
+            const active = state.status === status.id;
+            return (
+              <button
+                key={status.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => set({ status: status.id })}
+                className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card hover:bg-muted/40"
+                }`}
+              >
+                {status.label} <span className="tabular-nums">{counts[status.id]}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground" role="status">

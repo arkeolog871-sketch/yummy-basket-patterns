@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { listAdminData, setBusinessFeatured } from "@/lib/founder.functions";
 import { toPublicErrorMessage } from "@/lib/public-error";
@@ -12,30 +12,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { thumbnailUrl } from "@/lib/media-thumbs";
 import { BusinessMonogram } from "@/components/business/BusinessVisual";
+import { BusinessListFilters } from "@/components/founder/BusinessListFilters";
+import { LoadMore, useIncremental } from "@/components/system/InView";
+import { useAppCategories } from "@/hooks/useTaxonomy";
+import { displayRegionName } from "@/lib/application-region";
+import {
+  DEFAULT_BUSINESS_LIST,
+  filterBusinesses,
+  type ListedBusiness,
+} from "@/lib/founder-business-list";
 
-type Business = {
-  id: string;
-  name: string;
-  category: string;
-  slug: string;
-  is_active: boolean;
-  is_featured?: boolean | null;
-  cover_image_url: string | null;
-};
-
-function matches(business: Business, needle: string) {
-  if (!needle) return true;
-  const value = needle.toLocaleLowerCase("tr");
-  return (
-    business.name.toLocaleLowerCase("tr").includes(value) ||
-    business.category.toLocaleLowerCase("tr").includes(value) ||
-    business.slug.toLocaleLowerCase("tr").includes(value)
-  );
-}
+type Business = ListedBusiness & { cover_image_url: string | null };
 
 function Row({
   business,
@@ -63,7 +53,9 @@ function Row({
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{business.name}</span>
         <span className="block truncate text-xs text-muted-foreground">
-          {business.category}
+          {[business.category, business.district && displayRegionName(business.district)]
+            .filter(Boolean)
+            .join(" · ")}
           {business.is_active ? "" : " · gizli (ana sayfada görünmez)"}
           {business.cover_image_url ? "" : " · standart kapak"}
         </span>
@@ -80,8 +72,9 @@ function Row({
 
 /**
  * Bugün > Hızlı işlemler > Öne çıkanlar: ana sayfanın "Öne çıkanlar"
- * şeridini tek yerden yönetir. Öne çıkanlar üstte; arama ile başka işletme
- * bulunup tek dokunuşla eklenir. İşletme listesi panelin genel listesiyle
+ * şeridini tek yerden yönetir. Öne çıkanlar üstte; altta kalan bütün
+ * işletmeler durur (sayı sınırı yok, kaydırdıkça çizilir), il, ilçe ve
+ * kategoriyle süzülüp tek dokunuşla eklenir. İşletme listesi panelin genel listesiyle
  * aynı önbellekten gelir (ek istek yok).
  */
 export function FeaturedBusinessesDialog({
@@ -94,7 +87,12 @@ export function FeaturedBusinessesDialog({
   const fetchAdminData = useServerFn(listAdminData);
   const toggle = useServerFn(setBusinessFeatured);
   const queryClient = useQueryClient();
-  const [term, setTerm] = useState("");
+  const [list, setList] = useState(DEFAULT_BUSINESS_LIST);
+  const { categories } = useAppCategories();
+  const sectorLabel = useCallback(
+    (slug: string) => categories.find((item) => item.slug === slug)?.label ?? slug,
+    [categories],
+  );
   const data = useQuery({
     queryKey: ["admin-data"],
     queryFn: () => fetchAdminData(),
@@ -105,10 +103,12 @@ export function FeaturedBusinessesDialog({
     [data.data?.businesses],
   );
   const featured = businesses.filter((business) => business.is_featured);
-  const needle = term.trim();
-  const others = businesses.filter(
-    (business) => !business.is_featured && matches(business, needle),
+  const candidates = useMemo(
+    () => businesses.filter((business) => !business.is_featured),
+    [businesses],
   );
+  const others = useMemo(() => filterBusinesses(candidates, list), [candidates, list]);
+  const rows = useIncremental(others, 25, JSON.stringify(list));
 
   const mutation = useMutation({
     mutationFn: (vars: { id: string; featured: boolean }) => toggle({ data: vars }),
@@ -136,7 +136,7 @@ export function FeaturedBusinessesDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+        <div data-scroll-root className="min-h-0 flex-1 space-y-4 overflow-y-auto">
           {data.isLoading ? (
             <p className="text-sm text-muted-foreground">İşletmeler yükleniyor…</p>
           ) : data.isError ? (
@@ -172,21 +172,24 @@ export function FeaturedBusinessesDialog({
                 <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   İşletme ekle
                 </h3>
-                <div className="relative mt-2">
-                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={term}
-                    onChange={(event) => setTerm(event.target.value)}
-                    placeholder="İşletme adı veya kategori ara"
-                    aria-label="İşletme ara"
-                    className="pl-9"
+                <div className="mt-2">
+                  <BusinessListFilters
+                    businesses={candidates}
+                    state={list}
+                    onChange={setList}
+                    resultCount={others.length}
+                    sectorLabel={sectorLabel}
+                    showUsageSorts={false}
+                    pickerOnly
                   />
                 </div>
                 {others.length === 0 ? (
-                  <p className="mt-2 px-1 text-sm text-muted-foreground">Eşleşen işletme yok.</p>
+                  <p className="mt-2 px-1 text-sm text-muted-foreground">
+                    Bu arama ve filtrelerle eşleşen işletme yok. Bir filtreyi kaldırmayı deneyin.
+                  </p>
                 ) : (
                   <ul className="mt-2 overflow-hidden rounded-2xl border border-border bg-card">
-                    {others.slice(0, 50).map((business) => (
+                    {rows.shown.map((business) => (
                       <Row
                         key={business.id}
                         business={business}
@@ -196,11 +199,7 @@ export function FeaturedBusinessesDialog({
                     ))}
                   </ul>
                 )}
-                {others.length > 50 ? (
-                  <p className="mt-2 px-1 text-xs text-muted-foreground">
-                    İlk 50 işletme gösteriliyor; aradığınızı bulmak için adını yazın.
-                  </p>
-                ) : null}
+                {rows.hasMore ? <LoadMore step={rows.shown.length} onMore={rows.showMore} /> : null}
               </section>
             </>
           )}

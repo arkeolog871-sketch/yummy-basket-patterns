@@ -8,8 +8,12 @@ const AHEAD = "600px 0px";
 /**
  * Uygulamada belge değil içerik alanı kayar. Pay (rootMargin) yalnız kayan
  * alan kök verilince işler; yoksa yükleme öğe ekrana girince başlardı.
+ * Pencereler (Dialog) içerik alanının dışında çizilir; kendi kayan alanlarını
+ * `data-scroll-root` ile bildirir, yoksa uygulamada devamı hiç yüklenmezdi.
  */
-function scrollRoot(): Element | null {
+function scrollRoot(element: Element): Element | null {
+  const own = element.closest("[data-scroll-root]");
+  if (own) return own;
   return document.documentElement.hasAttribute(NATIVE_SHELL_ATTRIBUTE)
     ? document.getElementById(APP_SCROLL_ID)
     : null;
@@ -24,7 +28,7 @@ function observeNear(element: Element, onNear: () => void): () => void {
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) onNear();
     },
-    { root: scrollRoot(), rootMargin: AHEAD },
+    { root: scrollRoot(element), rootMargin: AHEAD },
   );
   observer.observe(element);
   return () => observer.disconnect();
