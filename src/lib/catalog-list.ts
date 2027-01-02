@@ -33,16 +33,12 @@ export type BusinessPin = Pick<
   "id" | "slug" | "name" | "address" | "latitude" | "longitude" | "maps_url"
 >;
 
-/** Kartta kullanılmayan konum alanları gönderilmez; harita onları ayrı ister. */
+/**
+ * Kartın konum satırı ve "Yol tarifi al" düğmesi adres, koordinat ve harita
+ * bağlantısını kullanır; bu herkese açık alanlar kartta korunur.
+ */
 export function toCard(row: RestaurantSummary): RestaurantSummary {
-  const {
-    address: _address,
-    latitude: _latitude,
-    longitude: _longitude,
-    maps_url: _mapsUrl,
-    ...card
-  } = row;
-  return card;
+  return row;
 }
 
 export function buildHomeFeed(

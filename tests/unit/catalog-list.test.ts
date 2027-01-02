@@ -6,6 +6,7 @@ import {
   resetCatalogCacheForTests,
 } from "@/lib/catalog-list.server";
 import type { RestaurantSummary } from "@/components/restaurant/RestaurantCard";
+import { hasDirections, locationLabel } from "@/lib/maps";
 
 const db = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>>, requests: 0 }));
 vi.mock("@/lib/catalog.server", () => ({
@@ -100,10 +101,16 @@ describe("müşteriye yalnız ekranda gereken kadarı gider", () => {
     expect(seen).toEqual(rows.map((row) => row.id));
   });
 
-  it("kart verisinde adres/konum yok, harita iğnesinde var", () => {
-    const [card] = pageOf(many(1, "Silvan"), 0).items;
-    expect(card).not.toHaveProperty("latitude");
-    expect(card).not.toHaveProperty("address");
+  it("kartta yol tarifi için kesin konum ve adres korunur", () => {
+    const card = pageOf(many(1, "Silvan"), 0).items[0]!;
+    expect(card).toMatchObject({
+      address: "Uzun bir açık adres satırı No: 1",
+      latitude: 38.1,
+      longitude: 41.1,
+      maps_url: "https://maps.example/x",
+    });
+    expect(hasDirections(card)).toBe(true);
+    expect(locationLabel({ ...card, district: null, city: null })).toBe(card.address);
     expect(toPin(make(1, "Silvan"))).toMatchObject({ latitude: 38.1, slug: "Silvan-1" });
   });
 
